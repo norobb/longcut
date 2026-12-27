@@ -33,9 +33,9 @@
     <string name="guide_onto_ferry">cap al ferri</string>
     <string name="guide_onto_bridleway">cap al camí de ferradura</string>
     <string name="guide_onto_corridor">cap al passatge</string>
-    <string name="guide_say_in_m">D’aquí a %1$d metres: %2$s</string>
-    <string name="guide_say_in_km">D’aquí a %1$s quilòmetres: %2$s</string>
-    <string name="guide_say_now">Ara: %1$s</string>
+    <string name="guide_say_in_m">D’aquí a %1$d metres, %2$s</string>
+    <string name="guide_say_in_km">D’aquí a %1$s quilòmetres, %2$s</string>
+    <string name="guide_say_now">Ara %1$s</string>
     <string name="guide_say_exit">Agafa la sortida %1$s</string>
     <string name="guide_say_then">%1$s, després %2$s</string>
     <string name="guide_say_off">T’has desviat de la ruta.</string>

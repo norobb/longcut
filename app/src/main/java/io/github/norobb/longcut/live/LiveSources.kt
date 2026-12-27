@@ -189,3 +189,25 @@ class NdwSource(http: LiveHttp = defaultHttp, clock: () -> Instant = Instant::no
 
     override fun parse(url: String, input: InputStream) = parseDatex(input, id)
 }
+
+/**
+ * Catalonia's roads belong to the Servei Català de Trànsit; the Spanish feed leaves them out. Every report is a single
+ * point. Reuse with credit under the Generalitat's open data terms.
+ */
+class SctSource(http: LiveHttp = defaultHttp, clock: () -> Instant = Instant::now) :
+    HttpLiveSource("sct", BBox(40.5, 0.1, 42.9, 3.4), 4L shl 20, http, clock) {
+    override fun urls(bbox: BBox) = listOf(listOf("https://www.gencat.cat/transit/opendata/incidenciesGML.xml"))
+
+    override fun parse(url: String, input: InputStream): List<LiveEvent> = parseSct(input, id)
+}
+
+/** Events on France's national roads without a toll concession. Licence Ouverte 2.0. */
+class BisonFuteSource(http: LiveHttp = defaultHttp, clock: () -> Instant = Instant::now) :
+    HttpLiveSource("bison-fute", BBox(41.3, -5.2, 51.1, 9.6), 16L shl 20, http, clock) {
+    override fun urls(bbox: BBox) =
+        listOf(listOf("https://tipi.bison-fute.gouv.fr/bison-fute-ouvert/publicationsDIR/Evenementiel-DIR/grt/RRN/content.xml"))
+
+    // Which side of the road a single point means is not said; it must not close the other one.
+    override fun parse(url: String, input: InputStream) =
+        parseDatex(input, id).map { if (it.closed && it.line.size == 1) it.copy(closed = false, kind = LiveKind.Hazard) else it }
+}

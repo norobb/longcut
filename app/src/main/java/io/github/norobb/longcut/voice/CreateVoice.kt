@@ -5,6 +5,8 @@ import android.media.AudioAttributes
 import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.media.audiofx.LoudnessEnhancer
+import android.os.Handler
+import android.os.Looper
 import io.github.norobb.longcut.data.Settings
 import io.github.norobb.longcut.data.Volume
 
@@ -22,9 +24,11 @@ fun createVoice(ctx: Context, settings: () -> Settings): Voice {
     val session = audio.generateAudioSessionId()
     val boost = runCatching { LoudnessEnhancer(session).apply { setTargetGain(BOOST_MB) } }.getOrNull()
     val gain = { if (settings().volume == Volume.SOFT) 0.4f else 1f }
+    val rate = { settings().pace.rate }
+    val main = Handler(Looper.getMainLooper())
     return Speaker(
-        system = SystemTts(app, attrs, gender, session, gain),
-        neural = Supertonic(app.filesDir, attrs, gender, session, gain),
+        system = SystemTts(app, attrs, gender, session, gain, { settings().systemVoice }, rate),
+        neural = Supertonic(app.filesDir, attrs, gender, session, gain, rate),
         duck = {
             if (it) {
                 runCatching { boost?.enabled = settings().volume == Volume.LOUD }
@@ -34,5 +38,6 @@ fun createVoice(ctx: Context, settings: () -> Settings): Voice {
         // Während eines Anrufs (auch VoIP) nur, wenn es so gewollt ist.
         allowed = { settings().speakInCalls || audio.mode == AudioManager.MODE_NORMAL },
         released = { boost?.release() },
+        later = { ms, then -> main.postDelayed(then, ms) },
     )
 }

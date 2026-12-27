@@ -52,6 +52,9 @@ Logic tests (`ios/Tests`) run there too, against the real core.
 | Natural voice freed after guidance | Freed when memory gets short | |
 | Region and voice downloads in the background | Regions only | |
 
+## Not yet ported (Android, 2026-12-27)
+The core's quicker notice of a missed turn comes with the next build. Missing on the iPhone: points on the map and the parked car, contacts, places from files, search in the visible part of the map, turns ahead, other ways and stops while guiding, the gliding position and the compass, the shorter wait before a new route, voice pace and choice, Catalonia, France and the Spanish camera list, the destinations widget. The texts for them are already in `Localizable.xcstrings`.
+
 ## Building without a Mac
 `.github/workflows/ios.yml` runs on macOS runners (free for public repositories) for pushes to `ios` and for relevant changes on `main` and in pull requests: tests in the simulator (light and dark, with screenshots as artifacts) and the artifact `Longcut-unsigned-ipa`.
 

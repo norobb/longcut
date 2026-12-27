@@ -15,6 +15,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.semantics.selected
+import io.github.norobb.longcut.ui.Sign
+import io.github.norobb.longcut.ui.sign.Plate
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -71,13 +78,15 @@ enum class Category(val label: Int, vararg val cats: String) {
     FOOD(R.string.places_food, "supermarket", "shop=convenience", "shop=greengrocer"),
     BAKERY(R.string.places_bakery, "bakery"),
     CAFE(R.string.places_cafe, "cafe"),
-    RESTAURANT(R.string.places_restaurant, "restaurant"),
+    RESTAURANT(R.string.places_restaurant, "restaurant", "fast_food"),
     PHARMACY(R.string.places_pharmacy, "pharmacy"),
     ATM(R.string.places_atm, "bank"),
     TOILETS(R.string.places_toilets, "toilets"),
     WATER(R.string.places_water, "drinking_water"),
     BIKE(R.string.places_bike, "bike_shop"),
     FUEL(R.string.places_fuel, "fuel"),
+    CHARGING(R.string.places_kind_charging, "charging"),
+    PARKING(R.string.places_kind_parking, "parking"),
     SHOPS(R.string.places_shops, "shop", "supermarket", "bakery", "bike_shop", "mall"),
 }
 
@@ -88,7 +97,7 @@ data class Nearby(val category: Category, val openNow: Boolean, val located: Boo
 
 private val KIND_LABELS = mapOf(
     "supermarket" to R.string.places_kind_supermarket, "bakery" to R.string.places_bakery, "cafe" to R.string.places_cafe,
-    "restaurant" to R.string.places_restaurant, "pharmacy" to R.string.places_pharmacy, "bank" to R.string.places_atm,
+    "restaurant" to R.string.places_restaurant, "fast_food" to R.string.places_restaurant, "pharmacy" to R.string.places_pharmacy, "bank" to R.string.places_atm,
     "toilets" to R.string.places_toilets, "drinking_water" to R.string.places_water, "bike_shop" to R.string.places_bike,
     "fuel" to R.string.places_fuel, "shop" to R.string.places_kind_shop, "mall" to R.string.places_kind_mall,
     "beach" to R.string.search_cat_beach, "viewpoint" to R.string.search_cat_viewpoint, "ferry" to R.string.places_kind_ferry,
@@ -104,9 +113,9 @@ fun Hit.named(res: Resources) = if (name.isNotBlank()) this else copy(name = res
 fun Place.title(res: Resources): String = name.ifBlank { brand.ifBlank { res.getString(kindLabel(kind)) } }
 fun Place.hit(res: Resources) = Hit(title(res), area, kind, at, distM, id)
 
-private val MARK_KINDS = setOf("cafe", "drinking_water", "toilets")
+private val MARK_KINDS = setOf("cafe", "restaurant", "drinking_water", "toilets")
 
-fun placeMark(p: Place) = Mark(p.at, if (p.kind in MARK_KINDS) "poi-${p.kind}" else "shop-${shopIcon(p.kind)}", p.name)
+fun placeMark(p: Place) = Mark(p.at, if (p.kind == "fast_food") "poi-restaurant" else if (p.kind in MARK_KINDS) "poi-${p.kind}" else "shop-${shopIcon(p.kind)}", p.name)
 
 private fun shopIcon(kind: String) = ShopCategory.entries.find { it.name.equals(kind, true) } ?: ShopCategory.OTHER
 
@@ -194,20 +203,33 @@ private fun MapLibreMap.nearest(tap: LatLng, at: List<LatLon>, reach: Float): In
         .filter { it.second <= reach }.minByOrNull { it.second }?.first
 }
 
-/** Karte mit den Treffern: Tipp auf eine Marke öffnet die Ortsansicht. */
+/** Karte mit den Treffern: Tipp auf eine Marke öffnet die Ortsansicht. Above it the kinds, and the search in what the map shows. */
 @Composable
 fun PlacesOverlay(m: AppModel, map: MapState) {
     val places = m.mapPlaces
-    fun close() { m.mapPlaces = emptyList(); m.category = null }
-    BackHandler(m.pages.size == 1, ::close)
+    BackHandler(m.pages.size == 1, m::closePlaces)
     // Nach einer Drehung steht die Karte erst etwas später.
     var ready by remember { mutableStateOf(map.map) }
     val density = LocalDensity.current.density
-    LaunchedEffect(places) {
+    /** Moved since the last search: what is shown and what is on the screen no longer belong together. */
+    var elsewhere by remember { mutableStateOf(false) }
+    fun find(c: Category) {
+        val box = map.box() ?: return
+        elsewhere = false
+        // From one's own position where the map shows it, else from its middle.
+        val here = m.here?.at?.takeIf { it[0] in box[0]..box[2] && it[1] in box[1]..box[3] }
+        m.findIn(c, here ?: map.center ?: return, box)
+    }
+    LaunchedEffect(places, m.fitPlaces) {
         while (map.map == null) delay(50)
         ready = map.map
-        map.inset = intArrayOf((48 * density).toInt(), (96 * density).toInt(), (48 * density).toInt(), (160 * density).toInt())
-        map.fit(places.map { it.at } + listOfNotNull(m.here?.at))
+        map.inset = intArrayOf((48 * density).toInt(), (120 * density).toInt(), (48 * density).toInt(), (160 * density).toInt())
+        // Hits of the map's own part leave it where it is; only a list brings the map to its places.
+        if (m.browsing && !m.fitPlaces || places.isEmpty()) return@LaunchedEffect
+        map.fit(places.map { it.at } + if (m.browsing) emptyList() else listOfNotNull(m.here?.at))
+        m.fitPlaces = false
+        delay(1_000)
+        elsewhere = false
     }
     // MapLibre meldet Tipps nur über die Karte selbst; LongcutMap bietet dafür nichts an.
     DisposableEffect(ready, places) {
@@ -216,22 +238,52 @@ fun PlacesOverlay(m: AppModel, map: MapState) {
             if (i != null && m.pages.size == 1) m.open(Page.Place(places[i].id))
             i != null
         }
+        val moved = MapLibreMap.OnCameraMoveStartedListener { if (it == MapLibreMap.OnCameraMoveStartedListener.REASON_API_GESTURE) elsewhere = true }
         val on = ready
         on?.addOnMapClickListener(listener)
+        on?.addOnCameraMoveStartedListener(moved)
         onDispose {
             on?.removeOnMapClickListener(listener)
-            map.inset = intArrayOf(0, 0, 0, 0)
+            on?.removeOnCameraMoveStartedListener(moved)
         }
     }
-    PlacesBar(places.size, list = { m.open(Page.Search()) }, close = ::close)
+    DisposableEffect(map) { onDispose { map.inset = intArrayOf(0, 0, 0, 0) } }
+    PlacesBar(
+        places.size, m.category, m.finding, elsewhere,
+        pick = ::find, again = { m.category?.let(::find) }, list = { m.open(Page.Search()) }, close = m::closePlaces,
+    )
 }
 
+/** Kinds worth looking for on the map, most asked for first. */
+private val ON_MAP = listOf(
+    Category.RESTAURANT, Category.CAFE, Category.FOOD, Category.BAKERY, Category.FUEL, Category.CHARGING, Category.PARKING, Category.TOILETS,
+    Category.WATER, Category.PHARMACY, Category.ATM, Category.SHOPS, Category.BIKE,
+)
+
 @Composable
-fun PlacesBar(count: Int, list: () -> Unit, close: () -> Unit) {
-    Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing), Alignment.BottomCenter) {
-        Row(Modifier.widthIn(max = 600.dp).fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+fun PlacesBar(
+    count: Int, category: Category? = null, finding: Boolean = false, elsewhere: Boolean = false,
+    pick: (Category) -> Unit = {}, again: () -> Unit = {}, list: () -> Unit, close: () -> Unit,
+) {
+    val board = RoundedCornerShape(12.dp)
+    Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
+        Column(Modifier.align(Alignment.TopCenter).fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterHorizontally) {
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 8.dp), Arrangement.spacedBy(8.dp)) {
+                ON_MAP.forEach { c ->
+                    val on = c == category
+                    PlainButton({ pick(c) }, (if (on) Modifier else Modifier.background(Sign.sheet, board)).semantics { selected = on }, filled = on) { Text(stringResource(c.label)) }
+                }
+            }
+            if (finding) Box(Modifier.background(Sign.sheet, board).padding(horizontal = 16.dp, vertical = 12.dp)) { Waiting() }
+            else if (category != null && elsewhere) Plate(onClick = again) { Text(stringResource(R.string.area_search)) }
+            else if (category != null && count == 0) Text(
+                stringResource(R.string.area_none), Modifier.background(Sign.sheet, board).padding(horizontal = 16.dp, vertical = 12.dp).semantics { liveRegion = LiveRegionMode.Polite },
+                color = Sign.ink, style = MaterialTheme.typography.titleMedium,
+            )
+        }
+        Row(Modifier.align(Alignment.BottomCenter).widthIn(max = 600.dp).fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             val res = LocalContext.current.resources
-            PlainButton(list, Modifier.weight(1f), filled = true) { Text(res.getQuantityString(R.plurals.places_list, count, count)) }
+            if (count > 0) PlainButton(list, Modifier.weight(1f), filled = true) { Text(res.getQuantityString(R.plurals.places_list, count, count)) }
             PlainButton(close, Modifier.weight(1f), filled = true) { Text(stringResource(R.string.close)) }
         }
     }

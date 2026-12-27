@@ -7,12 +7,17 @@ import android.content.pm.PackageManager
 import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
+import android.location.LocationRequest
 import android.os.Build
 import android.os.Looper
+import android.os.SystemClock
 import io.github.norobb.longcut.core.Fix
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.withTimeoutOrNull
 
 fun canLocate(ctx: Context) = ctx.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
 
@@ -41,8 +46,19 @@ fun fixes(ctx: Context, everyMs: Long): Flow<Fix> = callbackFlow {
     }
     if (canLocate(ctx)) {
         val known = lm.allProviders
-        want.filter { it in known }.forEach { lm.requestLocationUpdates(it, everyMs, 0f, l, Looper.getMainLooper()) }
+        want.filter { it in known }.forEach { p ->
+            // Asked for more than once a second, a receiver that can do it delivers more often; the others stay at theirs.
+            if (Build.VERSION.SDK_INT >= 31) lm.requestLocationUpdates(
+                p, LocationRequest.Builder(everyMs).setMinUpdateIntervalMillis(everyMs / 2).setQuality(LocationRequest.QUALITY_HIGH_ACCURACY).build(), ctx.mainExecutor, l,
+            ) else lm.requestLocationUpdates(p, everyMs, 0f, l, Looper.getMainLooper())
+        }
         want.filter { it in known }.mapNotNull(lm::getLastKnownLocation).maxByOrNull { it.time }?.let { trySend(it.toFix()) }
     }
     awaitClose { lm.removeUpdates(l) }
+}
+
+/** A position of now, not the last one of yesterday; after [waitMs] any that is known. Null without permission or signal. */
+suspend fun freshFix(ctx: Context, waitMs: Long, maxAgeMs: Long = 20_000): Fix? {
+    var old: Fix? = null
+    return withTimeoutOrNull(waitMs) { fixes(ctx, 1_000).onEach { old = it }.first { SystemClock.elapsedRealtime() - it.elapsedMs < maxAgeMs } } ?: old
 }

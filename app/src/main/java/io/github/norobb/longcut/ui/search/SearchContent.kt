@@ -4,7 +4,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
@@ -66,6 +68,7 @@ import io.github.norobb.longcut.data.OnlineHit
 import io.github.norobb.longcut.data.Spot
 import io.github.norobb.longcut.data.covers
 import io.github.norobb.longcut.data.houseNumber
+import io.github.norobb.longcut.data.needsOnline
 import io.github.norobb.longcut.ui.sign.speech
 import io.github.norobb.longcut.ui.Sign
 import io.github.norobb.longcut.ui.distance
@@ -144,6 +147,11 @@ class SearchActions(
     val favourite: (Hit) -> Unit = {},
     val editFavourite: (Hit) -> Unit = {},
     val ai: () -> Unit = {},
+    /** An address from the phone's contacts. */
+    val contact: () -> Unit = {},
+    /** Ask the web about it after all. */
+    val askWeb: () -> Unit = {},
+    val saved: () -> Unit = {},
     val aiKeys: () -> Unit = {},
     val aiHintClose: () -> Unit = {},
 )
@@ -178,6 +186,8 @@ fun SearchContent(
     ai: AiSearch? = null,
     /** Say that whole sentences need a key. */
     aiHint: Boolean = false,
+    /** Somebody's address: it is only looked up on the device until the web is asked for. */
+    quiet: Boolean = false,
 ) {
     val q = field.text.toString()
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surfaceContainer) {
@@ -208,6 +218,7 @@ fun SearchContent(
                         if (aiHint) keyHint(on)
                         if (setting == null) spotRows(matched, spots, matchedFavourites, on)
                         results(q, found, web, noRegion, online, on)
+                        if (quiet && online && found?.q == q && needsOnline(q, found.hits)) message(R.string.contact_not_here, R.string.contact_ask_web, on.askWeb)
                     }
                 }
             }
@@ -381,6 +392,18 @@ private fun LazyListScope.idle(field: TextFieldState, recents: List<Hit>, start:
     }
     if (setting == null) {
         spotRows(Spot.entries, spots, favourites, on)
+        item {
+            FlowRow(Modifier.fillMaxWidth().padding(vertical = 8.dp), Arrangement.spacedBy(8.dp), Arrangement.spacedBy(8.dp)) {
+                PlainButton(on.contact) {
+                    Icon(painterResource(R.drawable.ic_contact), null, Modifier.size(22.dp))
+                    Text(stringResource(R.string.contact_pick))
+                }
+                PlainButton(on.saved) {
+                    Icon(painterResource(R.drawable.ic_place), null, Modifier.size(22.dp))
+                    Text(stringResource(R.string.car_saved))
+                }
+            }
+        }
         if (categories) item { Categories(on.category, SIGHTS.map { (label, _) -> stringResource(label) }) { field.setTextAndPlaceCursorAtEnd(it) } }
     }
     if (recents.isEmpty()) return

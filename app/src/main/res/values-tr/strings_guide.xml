@@ -33,9 +33,9 @@
     <string name="guide_onto_ferry">feribota</string>
     <string name="guide_onto_bridleway">at yoluna</string>
     <string name="guide_onto_corridor">geçide</string>
-    <string name="guide_say_in_m">%1$d metre sonra: %2$s</string>
-    <string name="guide_say_in_km">%1$s kilometre sonra: %2$s</string>
-    <string name="guide_say_now">Şimdi: %1$s</string>
+    <string name="guide_say_in_m">%1$d metre sonra, %2$s</string>
+    <string name="guide_say_in_km">%1$s kilometre sonra, %2$s</string>
+    <string name="guide_say_now">Şimdi %1$s</string>
     <string name="guide_say_exit">%1$s numaralı çıkıştan çık</string>
     <string name="guide_say_then">%1$s, ardından %2$s</string>
     <string name="guide_say_off">Rotadan saptın.</string>

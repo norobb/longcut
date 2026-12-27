@@ -6,7 +6,10 @@ import android.graphics.Canvas
 import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.PointF
 import android.graphics.RectF
+import android.graphics.Typeface
+import android.os.SystemClock
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.WindowInsets
@@ -42,6 +45,12 @@ import io.github.norobb.longcut.R
 import io.github.norobb.longcut.data.Vehicle
 import io.github.norobb.longcut.data.VehicleColour
 import io.github.norobb.longcut.core.LatLon
+import io.github.norobb.longcut.nav.Glide
+import io.github.norobb.longcut.nav.Look
+import io.github.norobb.longcut.nav.Pose
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.withContext
 import io.github.norobb.longcut.ui.placeIcon
 import io.github.norobb.longcut.ui.Sign
 import io.github.norobb.longcut.ui.SignColors
@@ -57,6 +66,7 @@ import org.maplibre.android.style.layers.Property
 import org.maplibre.android.style.layers.PropertyFactory
 import org.maplibre.android.style.sources.GeoJsonSource
 import org.maplibre.geojson.MultiPolygon
+import org.maplibre.geojson.Point
 import org.maplibre.geojson.Polygon
 
 /** Kamera der Karte. Aufrufe vor dem Laden werden nachgeholt. */
@@ -82,9 +92,42 @@ class MapState(start: LatLon, zoom: Double) {
     fun north() = run { m -> m.moveCamera(CameraUpdateFactory.newCameraPosition(CameraPosition.Builder().bearing(0.0).tilt(0.0).build())) }
     /** Läuft eine Führung? Dann stehen bei geneigter Karte die Gebäude. */
     var guiding by mutableStateOf(false)
+    /** Where the own position glides, see [Position]. */
+    internal val glide = Glide()
+    internal val wake = Channel<Unit>(Channel.CONFLATED)
+    /** On foot the marker looks where the phone looks, whatever way one walks. */
+    internal var side: Double? = null
+    /** The camera that goes along with the marker during guidance. */
+    internal var onPose: ((Pose, Long) -> Unit)? = null
+    internal var style: Style? = null
+        set(s) { field = s; marked = false; wake.trySend(Unit) }
+    /** The style holds the marker; a fresh one does not yet. */
+    internal var marked = false
+        private set
+    internal fun me(me: Me?) {
+        val source = style?.getSourceAs<GeoJsonSource>(SRC_ME) ?: return
+        source.setGeoJson(meJson(me))
+        marked = true
+    }
+    /** The camera right here, without a flight of its own. */
+    internal fun follow(at: LatLon, look: Look) {
+        val m = map ?: return
+        val c = CameraPosition.Builder().target(LatLng(at[0], at[1])).padding(inset.map(Int::toDouble).toDoubleArray()).tilt(look.tilt).bearing(look.bearing)
+        look.zoom?.let(c::zoom)
+        m.moveCamera(CameraUpdateFactory.newCameraPosition(c.build()))
+    }
     /** Freie Höhe über der Kameramitte in dp: die halbe unverdeckte Fläche. */
     val aheadDp: Double get() = map?.let { ((it.height - inset[1] - inset[3]) / 2.0 / density).coerceAtLeast(0.0) } ?: 0.0
     internal var density = 1f
+
+    /** What the map shows between the controls: south, west, north, east. Null before it is there. */
+    fun box(): List<Double>? {
+        val m = map ?: return null
+        val (l, t, r, b) = inset.toList()
+        val corners = listOf(l.toFloat() to t.toFloat(), m.width - r to t.toFloat(), l.toFloat() to m.height - b, m.width - r to m.height - b)
+            .map { (x, y) -> m.projection.fromScreenLocation(PointF(x, y)) }
+        return listOf(corners.minOf { it.latitude }, corners.minOf { it.longitude }, corners.maxOf { it.latitude }, corners.maxOf { it.longitude })
+    }
 
     /** [at] is on screen but under the controls, or so close to them that its dot would be. */
     fun covered(at: LatLon): Boolean {
@@ -122,6 +165,7 @@ fun LongcutMap(
     modifier: Modifier = Modifier,
     routes: List<MapRoute> = emptyList(),
     marks: List<Mark> = emptyList(),
+    /** A position that does not move by itself; the live one comes from [Position]. */
     me: Me? = null,
     /** What a driver is drawn as, where [Me.vehicle] asks for it. */
     vehicle: Vehicle = Vehicle.ARROW,
@@ -132,6 +176,8 @@ fun LongcutMap(
     cameras: List<SpeedCamera> = emptyList(),
     shops: List<Shop> = emptyList(),
     onShop: (String) -> Unit = {},
+    /** One of [marks] was tapped, named by its image. True = taken care of. */
+    onMark: (String, LatLon) -> Boolean = { _, _ -> false },
     onLongPress: (LatLon) -> Unit = {},
     /** Karte wurde von Hand bewegt: Mitführen beenden. */
     onMoved: () -> Unit = {},
@@ -154,6 +200,7 @@ fun LongcutMap(
     net.boxes = boxes
     net.satellite = satellite
     val tap by rememberUpdatedState(onShop)
+    val mark by rememberUpdatedState(onMark)
     var style by remember { mutableStateOf<Style?>(null) }
     val press by rememberUpdatedState(onLongPress)
     val moved by rememberUpdatedState(onMoved)
@@ -185,11 +232,16 @@ fun LongcutMap(
                     val p = m.projection.toScreenLocation(at)
                     // 48 dp um den Finger.
                     val r = 24 * resources.displayMetrics.density
+                    val hit = m.queryRenderedFeatures(RectF(p.x - r, p.y - r, p.x + r, p.y + r), M_POI).firstNotNullOfOrNull { f ->
+                        val g = f.geometry() as? Point ?: return@firstNotNullOfOrNull null
+                        f.getStringProperty("icon")?.let { it to listOf(g.latitude(), g.longitude()) }
+                    }
+                    if (hit != null && mark(hit.first, hit.second)) return@addOnMapClickListener true
                     val id = m.queryRenderedFeatures(RectF(p.x - r, p.y - r, p.x + r, p.y + r), M_SHOP).firstOrNull()?.getStringProperty("id")
                     id?.also { tap(it) } != null
                 }
                 m.addOnCameraMoveListener { net.solid(m, state.guiding); state.looked(m.cameraPosition) }
-                m.addOnCameraIdleListener { net.solid(m, state.guiding); net.look(m) }
+                m.addOnCameraIdleListener { net.solid(m, state.guiding); net.look(m, state.guiding) }
                 state.density = resources.displayMetrics.density
                 m.addOnCameraMoveStartedListener { if (it == MapLibreMap.OnCameraMoveStartedListener.REASON_API_GESTURE) moved() }
                 state.map = m
@@ -213,6 +265,7 @@ fun LongcutMap(
             if (life.currentState.isAtLeast(Lifecycle.State.RESUMED)) view.onPause()
             if (life.currentState.isAtLeast(Lifecycle.State.STARTED)) view.onStop()
             state.map = null
+            state.style = null
             view.onDestroy()
         }
     }
@@ -227,10 +280,12 @@ fun LongcutMap(
 
     LaunchedEffect(json) {
         style = null
+        state.style = null
         view.getMapAsync { m ->
             m.setStyle(Style.Builder().fromJson(json)) { s ->
                 icons(ctx, colors).forEach { (k, b) -> s.addImage(k, b) }
                 style = s
+                state.style = s
                 net.loaded(s)
                 net.solid(m, state.guiding)
                 net.look(m)
@@ -238,12 +293,13 @@ fun LongcutMap(
         }
     }
     fun put(id: String, json: String) { style?.getSourceAs<GeoJsonSource>(id)?.setGeoJson(json) }
-    LaunchedEffect(style, routes) { put(SRC_ROUTES, routesJson(routes)) }
+    // A long route takes a while to write down; the picture must not wait for it.
+    LaunchedEffect(style, routes) { val text = withContext(Dispatchers.Default) { routesJson(routes) }; put(SRC_ROUTES, text) }
     LaunchedEffect(style, marks) { put(SRC_PLACES, marksJson(marks)) }
     LaunchedEffect(style, vehicle, vehicleColour) {
         style?.addImage(VEHICLE, vehicleBitmap(ctx.resources.displayMetrics.density, vehicle, vehicleColor(vehicleColour, colors), colors))
     }
-    LaunchedEffect(style, me) { put(SRC_ME, meJson(me)) }
+    LaunchedEffect(style, me) { if (me != null) put(SRC_ME, meJson(me)) }
     LaunchedEffect(style, traffic) { put(SRC_TRAFFIC, trafficJson(traffic)) }
     LaunchedEffect(style, cameras) { put(SRC_CAMERAS, camerasJson(cameras)) }
     LaunchedEffect(style, shops) { put(SRC_SHOPS, shopsJson(shops)) }
@@ -303,7 +359,13 @@ internal class Shown {
         solid = false
     }
 
-    fun look(m: MapLibreMap) {
+    private var looked = 0L
+
+    /** [often] while the camera moves with every frame: twice a second is enough then. */
+    fun look(m: MapLibreMap, often: Boolean = false) {
+        val now = SystemClock.elapsedRealtime()
+        if (often && now - looked < 500) return
+        looked = now
         val b = m.projection.visibleRegion.latLngBounds
         val view = doubleArrayOf(b.latitudeSouth, b.longitudeWest, b.latitudeNorth, b.longitudeEast)
         local = touches(view, boxes)
@@ -329,14 +391,14 @@ internal class Shown {
     }
 }
 
-private val POI_KINDS = listOf("viewpoint", "beach", "park", "historic", "attraction", "water", "church", "art", "peak", "square", "cafe", "drinking_water", "toilets", "lighthouse", "bench")
+private val POI_KINDS = listOf("viewpoint", "beach", "park", "historic", "attraction", "water", "church", "art", "peak", "square", "cafe", "restaurant", "drinking_water", "toilets", "lighthouse", "bench")
 
 /** Bilder für die Karte: Standort, Ziel als Wegweiser und eine Wegmarke je Art von Ort. */
 internal fun icons(ctx: Context, c: SignColors): Map<String, Bitmap> {
     val dp = ctx.resources.displayMetrics.density
     fun paint(c: Color, shadow: Boolean = false) = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = c.toArgb(); if (shadow) setShadowLayer(0.01f, 0f, 1.5f, 0x4015181A) }
     fun stroke(c: Color, w: Float) = paint(c).apply { style = Paint.Style.STROKE; strokeWidth = w; strokeJoin = Paint.Join.ROUND; strokeCap = Paint.Cap.ROUND }
-    fun bitmap(w: Float, h: Float = w, draw: Canvas.() -> Unit) = Bitmap.createBitmap((w * dp).toInt(), (h * dp).toInt(), Bitmap.Config.ARGB_8888).also { Canvas(it).apply { scale(dp, dp) }.draw() }
+    fun bitmap(w: Float, h: Float = w, draw: Canvas.() -> Unit) = blank((w * dp).toInt(), (h * dp).toInt(), dp).also { Canvas(it).apply { scale(dp, dp) }.draw() }
     fun poly(vararg p: Float) = Path().apply { moveTo(p[0], p[1]); for (i in 2 until p.size step 2) lineTo(p[i], p[i + 1]); close() }
     fun Canvas.icon(res: Int, x: Float, y: Float, size: Float, c: Color) = ctx.getDrawable(res)!!.mutate().run {
         setTint(c.toArgb()); setBounds((x - size / 2).toInt(), (y - size / 2).toInt(), (x + size / 2).toInt(), (y + size / 2).toInt()); draw(this@icon)
@@ -365,6 +427,7 @@ internal fun icons(ctx: Context, c: SignColors): Map<String, Bitmap> {
                 // Zapfsäule
                 ShopCategory.FUEL -> { drawRect(10f, 9f, 18f, 23f, line); drawPath(lines(10f, 14f, 18f, 14f, 18f, 17f, 22f, 19f, 22f, 19f, 22f, 11f), line) }
                 ShopCategory.CHARGING -> drawPath(poly(18f, 7f, 10f, 18f, 15f, 18f, 14f, 25f, 22f, 14f, 17f, 14f), paint(c.ink))
+                ShopCategory.PARKING -> drawText("P", 16f, 22.5f, paint(c.ink).apply { textSize = 18f; textAlign = Paint.Align.CENTER; typeface = Typeface.DEFAULT_BOLD })
                 // Tüte
                 ShopCategory.OTHER -> { drawRect(10f, 13f, 22f, 23f, line); drawPath(lines(13f, 13f, 13f, 9f, 13f, 9f, 19f, 9f, 19f, 9f, 19f, 13f), line) }
             }
@@ -379,6 +442,19 @@ internal fun icons(ctx: Context, c: SignColors): Map<String, Bitmap> {
             val t = poly(16f, 4f, 29f, 27f, 3f, 27f)
             drawPath(t, paint(c.blaze, true)); drawPath(t, stroke(c.onBlaze, 2f))
             drawPath(lines(10f, 23f, 20f, 14f, 17f, 23f, 22f, 23f), stroke(c.onBlaze, 2.5f))
+        }
+        // Two cars that have met.
+        TrafficKind.ACCIDENT -> square(c.rowan, c.sheet).also { b ->
+            Canvas(b).run {
+                scale(dp, dp)
+                for (a in listOf(-35f, 35f)) { save(); rotate(a, 16f, 16f); drawRoundRect(if (a < 0) 8f else 17f, 13f, if (a < 0) 15f else 24f, 19f, 1.5f, 1.5f, paint(c.sheet)); restore() }
+                drawPath(lines(16f, 7f, 16f, 11f, 12f, 8f, 14f, 11f, 20f, 8f, 18f, 11f), stroke(c.sheet, 1.8f))
+            }
+        }
+        TrafficKind.HAZARD -> bitmap(32f) {
+            val t = poly(16f, 4f, 29f, 27f, 3f, 27f)
+            drawPath(t, paint(c.blaze, true)); drawPath(t, stroke(c.onBlaze, 2f))
+            drawPath(lines(16f, 12f, 16f, 19f, 16f, 23.4f, 16f, 23.6f), stroke(c.onBlaze, 2.8f))
         }
         TrafficKind.CLOSED -> square(c.rowan, c.sheet).also { b ->
             Canvas(b).run { scale(dp, dp); drawRoundRect(9f, 13.5f, 23f, 18.5f, 1f, 1f, paint(c.sheet)) }
@@ -399,6 +475,12 @@ internal fun icons(ctx: Context, c: SignColors): Map<String, Bitmap> {
         "me" to meDot(dp, false, c.water, c),
         "me-dir" to meDot(dp, true, c.water, c),
         "start" to bitmap(22f) { drawRoundRect(4f, 4f, 18f, 18f, 3f, 3f, paint(c.sheet)); drawRoundRect(4f, 4f, 18f, 18f, 3f, 3f, stroke(c.ink, 3f)) },
+        // A place of one's own, a stop on the way and the parked car stand on boards of their own.
+        "saved" to square(c.blaze, c.ink).also { Canvas(it).run { scale(dp, dp); icon(R.drawable.ic_place, 16f, 16f, 18f, c.onBlaze) } },
+        "stop" to square(c.blaze, c.ink).also { Canvas(it).run { scale(dp, dp); drawPath(poly(16f, 10f, 22f, 16f, 16f, 22f, 10f, 16f), paint(c.onBlaze)) } },
+        "parked" to square(c.water, c.sheet).also { Canvas(it).run { scale(dp, dp); icon(R.drawable.ic_car, 16f, 16f, 19f, c.ground) } },
+        // Where a turn is that one only looks at.
+        "look" to bitmap(40f) { drawCircle(20f, 20f, 15f, stroke(c.sheet, 7f)); drawCircle(20f, 20f, 15f, stroke(c.ink, 3.5f)) },
         // Kleiner Wegweiser: der Pfosten steht genau auf dem Ziel (Bildmitte unten).
         "pin" to bitmap(64f, 54f) {
             drawRoundRect(29.5f, 4f, 34.5f, 54f, 1.5f, 1.5f, paint(c.ink))

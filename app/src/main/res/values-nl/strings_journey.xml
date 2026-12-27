@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="car_add_stop">Als tussenstop toevoegen</string>
+    <string name="car_then_on">daarna verder naar %1$s</string>
+    <string name="car_ahead">Onderweg</string>
+    <string name="car_ways">Andere routes</string>
+    <string name="car_way_now">je huidige route</string>
+    <string name="car_none_ahead">Niets van deze soort onderweg.</string>
+    <string name="car_suggested">Suggesties</string>
+    <string name="car_traffic">Verkeer en parkeren</string>
+    <string name="way_quicker">%1$s sneller</string>
+    <string name="drive_offer_accident">Ongeval verderop. Er is een andere route.</string>
+    <string name="live_jam">File</string>
+    <string name="live_works">Werkzaamheden</string>
+    <string name="live_closed">Weg afgesloten</string>
+    <string name="live_accident">Ongeval</string>
+    <string name="live_hazard">Gevaar</string>
+    <string name="park_title">Geparkeerde auto</string>
+    <string name="park_since">sinds %1$s</string>
+    <string name="park_back">Terug naar de auto</string>
+    <string name="park_forget">Vergeten</string>
+    <string name="park_here">Auto staat hier</string>
+    <string name="park_kept">Je parkeerplek is bewaard.</string>
+    <string name="park_auto">Onthouden waar de auto staat</string>
+    <string name="park_auto_hint">Als je met de auto aankomt of de auto de verbinding verbreekt. Blijft op dit apparaat.</string>
+    <string name="point_edit">Bewaarde plek wijzigen</string>
+    <string name="point_share">Plek delen</string>
+    <string name="point_around">Wat is hier in de buurt</string>
+    <string name="area_search">Zoek in dit gebied</string>
+    <string name="area_none">Hier is niets van deze soort. Verschuif de kaart of zoom uit.</string>
+    <string name="contact_pick">Uit contacten</string>
+    <string name="contact_not_here">Je kaarten kennen dit adres niet precies. Het is nergens naartoe gestuurd.</string>
+    <string name="contact_ask_web">Online zoeken</string>
+    <string name="saved_empty">Nog niets bewaard. Houd de kaart ingedrukt om een plek te bewaren.</string>
+    <string name="saved_other_apps">Uit andere apps</string>
+    <string name="saved_how">Google laat andere apps je bewaarde plekken niet lezen. Exporteer ze zelf op takeout.google.com (Opgeslagen en Maps) en open het bestand hier. KML, KMZ, GPX, GeoJSON en CSV werken. Het bestand wordt op dit apparaat gelezen.</string>
+    <string name="saved_import">Bestand openen</string>
+    <string name="saved_export">Alles delen als GPX-bestand</string>
+    <string name="saved_unreadable">Dit bestand bevat geen leesbare plekken.</string>
+    <string name="saved_what">Plekken bewaren, importeren en delen</string>
+    <string name="steps_all">Alle afslagen</string>
+    <string name="steps_ahead">Afslagen na de volgende: %1$d</string>
+    <string name="steps_before">Vorige afslag</string>
+    <string name="steps_next">Volgende afslag</string>
+    <string name="steps_now">Terug naar de volgende afslag</string>
+    <string name="guide_more">Afslagen, andere routes, stops</string>
+    <string name="stop_hint">Tik op een plek om daar te stoppen.</string>
+    <string name="voice_slow">Langzamer</string>
+    <string name="voice_fast">Sneller</string>
+    <string name="voice_auto">Systeemstem: automatisch</string>
+    <string name="voice_nth">Systeemstem %1$d van %2$d</string>
+    <string name="voice_next_hint">Tik voor de volgende stem en luister ernaar.</string>
+    <string name="shared_unknown">Deze tekst zegt niet waar de plek is. Korte Google-links ook niet: deel de volledige link of de coördinaten.</string>
+    <string name="shared_here">Op de kaart tonen</string>
+    <string name="widget_places_name">Waarheen?</string>
+    <string name="widget_places_description">Je waarschijnlijkste bestemmingen, met één tik.</string>
+    <string name="widget_places_empty">Bewaar een plek in Longcut, dan staat hij hier.</string>
+    <string name="drive_camera_list">Officiële flitserlijst van Spanje</string>
+    <string name="drive_camera_list_who">Voegt de vaste flitsers en trajectcontroles van de DGT toe. De hele lijst wordt eens per week geladen en blijft hier; de DGT ziet je IP-adres, niet waar je rijdt. Zonder Catalonië en Baskenland.</string>
+    <string name="guide_say_roundabout">Neem op de rotonde de %1$s afslag</string>
+    <plurals name="saved_added">
+        <item quantity="one">%d nieuwe plek bewaard.</item>
+        <item quantity="other">%d nieuwe plekken bewaard.</item>
+    </plurals>
+    <plurals name="saved_without">
+        <item quantity="one">Bij %d item staat niet waar het is.</item>
+        <item quantity="other">Bij %d items staat niet waar ze zijn.</item>
+    </plurals>
+    <string-array name="guide_ordinals">
+        <item>eerste</item>
+        <item>tweede</item>
+        <item>derde</item>
+        <item>vierde</item>
+        <item>vijfde</item>
+        <item>zesde</item>
+        <item>zevende</item>
+        <item>achtste</item>
+    </string-array>
+</resources>

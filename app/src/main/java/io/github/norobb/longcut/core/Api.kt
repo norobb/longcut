@@ -109,7 +109,10 @@ enum class CameraType {
 
 /** `kmh` 0 = unbekannt, `m` ab Start nur bei Anfrage mit Route. */
 @Serializable
-data class Camera(val at: LatLon, val kmh: Int = 0, val kind: CameraType = CameraType.FIXED, val dir: Int? = null, val m: Double? = null)
+data class Camera(val at: LatLon, val kmh: Int = 0, val kind: CameraType = CameraType.FIXED, val dir: Int? = null, val m: Double? = null,
+    /** Section control: where it ends, and that in metres along the route. Only listed ones know; the core has the start alone. */
+    val end: LatLon? = null, val endM: Double? = null,
+)
 
 /** `kmh` 255 = ohne Begrenzung, 0 = keine Angabe. */
 @Serializable

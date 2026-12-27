@@ -33,9 +33,9 @@
     <string name="guide_onto_ferry">na prom</string>
     <string name="guide_onto_bridleway">na szlak konny</string>
     <string name="guide_onto_corridor">w przejście</string>
-    <string name="guide_say_in_m">Za %1$d metrów: %2$s</string>
-    <string name="guide_say_in_km">Za %1$s km: %2$s</string>
-    <string name="guide_say_now">Teraz: %1$s</string>
+    <string name="guide_say_in_m">Za %1$d metrów, %2$s</string>
+    <string name="guide_say_in_km">Za %1$s km, %2$s</string>
+    <string name="guide_say_now">Teraz %1$s</string>
     <string name="guide_say_exit">Zjedź zjazdem %1$s</string>
     <string name="guide_say_then">%1$s, potem %2$s</string>
     <string name="guide_say_off">Jesteś poza trasą.</string>

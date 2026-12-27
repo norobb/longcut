@@ -12,6 +12,7 @@ import io.github.norobb.longcut.data.Vehicle
 import io.github.norobb.longcut.data.VehicleColour
 import io.github.norobb.longcut.ui.Day
 import io.github.norobb.longcut.ui.SignColors
+import kotlin.math.roundToInt
 
 fun vehicleColor(v: VehicleColour, c: SignColors): Color = when (v) {
     VehicleColour.BLUE -> c.water
@@ -25,8 +26,15 @@ fun vehicleColor(v: VehicleColour, c: SignColors): Color = when (v) {
 private fun paint(c: Color, shadow: Boolean = false) =
     Paint(Paint.ANTI_ALIAS_FLAG).apply { color = c.toArgb(); if (shadow) setShadowLayer(3f, 0f, 1.5f, 0x7015181A) }
 
+/**
+ * MapLibre sizes an image by the density noted in it, and Android notes the phone's. On a car screen of 160 dpi the
+ * marker of a 420 dpi phone would shrink to well under half, so the density it is drawn for has to stand in it.
+ */
+internal fun blank(w: Int, h: Int, density: Float): Bitmap =
+    Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).apply { this.density = (density * 160).roundToInt() }
+
 private fun canvas(density: Float, size: Float, draw: Canvas.() -> Unit): Bitmap =
-    Bitmap.createBitmap((size * density).toInt(), (size * density).toInt(), Bitmap.Config.ARGB_8888).also { Canvas(it).apply { scale(density, density) }.draw() }
+    blank((size * density).toInt(), (size * density).toInt(), density).also { Canvas(it).apply { scale(density, density) }.draw() }
 
 /** The own position as a dot; [dir] adds the chevron that points the way. */
 internal fun meDot(density: Float, dir: Boolean, body: Color, c: SignColors) = canvas(density, 56f) {

@@ -6187,6 +6187,136 @@
     }
    }
   },
+  "area_none": {
+   "extractionState": "manual",
+   "localizations": {
+    "ca": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Aquí no hi ha res d’això. Mou el mapa o allunya’l."
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Hier gibt es nichts davon. Verschiebe die Karte oder zeige mehr."
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Nothing of this kind here. Move the map or zoom out."
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Aquí no hay nada de esto. Mueve el mapa o aléjalo."
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Rien de ce genre ici. Déplace la carte ou élargis la vue."
+     }
+    },
+    "it": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Qui non c’è niente del genere. Sposta la mappa o allarga la vista."
+     }
+    },
+    "nl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Hier is niets van deze soort. Verschuif de kaart of zoom uit."
+     }
+    },
+    "pl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Nic takiego tu nie ma. Przesuń mapę lub ją oddal."
+     }
+    },
+    "pt": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Aqui não há nada disto. Move o mapa ou afasta-o."
+     }
+    },
+    "tr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Burada böyle bir yer yok. Haritayı kaydır ya da uzaklaştır."
+     }
+    }
+   }
+  },
+  "area_search": {
+   "extractionState": "manual",
+   "localizations": {
+    "ca": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Cerca en aquesta zona"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Hier suchen"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Search this area"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Buscar en esta zona"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Chercher dans cette zone"
+     }
+    },
+    "it": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Cerca in questa zona"
+     }
+    },
+    "nl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Zoek in dit gebied"
+     }
+    },
+    "pl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Szukaj w tym miejscu"
+     }
+    },
+    "pt": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Procurar nesta zona"
+     }
+    },
+    "tr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Bu bölgede ara"
+     }
+    }
+   }
+  },
   "avoid_ferry": {
    "extractionState": "manual",
    "localizations": {
@@ -6577,6 +6707,136 @@
     }
    }
   },
+  "car_add_stop": {
+   "extractionState": "manual",
+   "localizations": {
+    "ca": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Afegeix com a parada"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Als Zwischenstopp"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Add as a stop"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Añadir como parada"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Ajouter comme étape"
+     }
+    },
+    "it": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Aggiungi come tappa"
+     }
+    },
+    "nl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Als tussenstop toevoegen"
+     }
+    },
+    "pl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Dodaj jako przystanek"
+     }
+    },
+    "pt": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Adicionar como paragem"
+     }
+    },
+    "tr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Ara durak olarak ekle"
+     }
+    }
+   }
+  },
+  "car_ahead": {
+   "extractionState": "manual",
+   "localizations": {
+    "ca": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Pel camí"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Unterwegs"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "On the way"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Por el camino"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "En chemin"
+     }
+    },
+    "it": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Lungo il percorso"
+     }
+    },
+    "nl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Onderweg"
+     }
+    },
+    "pl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Po drodze"
+     }
+    },
+    "pt": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Pelo caminho"
+     }
+    },
+    "tr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Yol üstünde"
+     }
+    }
+   }
+  },
   "car_allow": {
    "extractionState": "manual",
    "localizations": {
@@ -6963,6 +7223,71 @@
      "stringUnit": {
       "state": "translated",
       "value": "Önce yönlendirmeyi bitir."
+     }
+    }
+   }
+  },
+  "car_none_ahead": {
+   "extractionState": "manual",
+   "localizations": {
+    "ca": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "No hi ha res d’això pel camí."
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Davon liegt nichts am Weg."
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Nothing of this kind on the way."
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "No hay nada de esto por el camino."
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Rien de ce genre en chemin."
+     }
+    },
+    "it": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Niente del genere lungo il percorso."
+     }
+    },
+    "nl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Niets van deze soort onderweg."
+     }
+    },
+    "pl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Niczego takiego po drodze."
+     }
+    },
+    "pt": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Nada disto pelo caminho."
+     }
+    },
+    "tr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Yol üstünde böyle bir yer yok."
      }
     }
    }
@@ -7682,6 +8007,331 @@
     }
    }
   },
+  "car_suggested": {
+   "extractionState": "manual",
+   "localizations": {
+    "ca": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Suggeriments"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Vorschläge"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Suggestions"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Sugerencias"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Suggestions"
+     }
+    },
+    "it": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Suggerimenti"
+     }
+    },
+    "nl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Suggesties"
+     }
+    },
+    "pl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Propozycje"
+     }
+    },
+    "pt": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Sugestões"
+     }
+    },
+    "tr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Öneriler"
+     }
+    }
+   }
+  },
+  "car_then_on": {
+   "extractionState": "manual",
+   "localizations": {
+    "ca": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "després cap a %1$@"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "dann weiter nach %1$@"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "then on to %1$@"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "luego sigue a %1$@"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "puis vers %1$@"
+     }
+    },
+    "it": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "poi verso %1$@"
+     }
+    },
+    "nl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "daarna verder naar %1$@"
+     }
+    },
+    "pl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "potem dalej: %1$@"
+     }
+    },
+    "pt": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "depois segue para %1$@"
+     }
+    },
+    "tr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "sonra %1$@"
+     }
+    }
+   }
+  },
+  "car_traffic": {
+   "extractionState": "manual",
+   "localizations": {
+    "ca": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Trànsit i aparcament"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Verkehr und Parken"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Traffic and parking"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Tráfico y aparcamiento"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Trafic et stationnement"
+     }
+    },
+    "it": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Traffico e parcheggio"
+     }
+    },
+    "nl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Verkeer en parkeren"
+     }
+    },
+    "pl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Ruch i parkowanie"
+     }
+    },
+    "pt": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Trânsito e estacionamento"
+     }
+    },
+    "tr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Trafik ve park"
+     }
+    }
+   }
+  },
+  "car_way_now": {
+   "extractionState": "manual",
+   "localizations": {
+    "ca": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "el camí actual"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "dein jetziger Weg"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "the way you are on"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "la ruta actual"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ton trajet actuel"
+     }
+    },
+    "it": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "il percorso attuale"
+     }
+    },
+    "nl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "je huidige route"
+     }
+    },
+    "pl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "twoja obecna trasa"
+     }
+    },
+    "pt": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "o percurso atual"
+     }
+    },
+    "tr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "şu anki yolun"
+     }
+    }
+   }
+  },
+  "car_ways": {
+   "extractionState": "manual",
+   "localizations": {
+    "ca": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Altres camins"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Andere Wege"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Other ways"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Otras rutas"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Autres trajets"
+     }
+    },
+    "it": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Altri percorsi"
+     }
+    },
+    "nl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Andere routes"
+     }
+    },
+    "pl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Inne trasy"
+     }
+    },
+    "pt": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Outros percursos"
+     }
+    },
+    "tr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Diğer yollar"
+     }
+    }
+   }
+  },
   "close": {
    "extractionState": "manual",
    "localizations": {
@@ -8137,6 +8787,201 @@
     }
    }
   },
+  "contact_ask_web": {
+   "extractionState": "manual",
+   "localizations": {
+    "ca": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Cerca en línia"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Im Netz suchen"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Search online"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Buscar en línea"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Chercher en ligne"
+     }
+    },
+    "it": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Cerca online"
+     }
+    },
+    "nl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Online zoeken"
+     }
+    },
+    "pl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Szukaj w sieci"
+     }
+    },
+    "pt": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Procurar online"
+     }
+    },
+    "tr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "İnternette ara"
+     }
+    }
+   }
+  },
+  "contact_not_here": {
+   "extractionState": "manual",
+   "localizations": {
+    "ca": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Els teus mapes no coneixen bé aquesta adreça. No s’ha enviat enlloc."
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Deine Karten kennen diese Adresse nicht genau. Sie wurde nirgendwohin geschickt."
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Your maps do not know this address exactly. It has not been sent anywhere."
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Tus mapas no conocen bien esta dirección. No se ha enviado a ningún sitio."
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Tes cartes ne connaissent pas bien cette adresse. Elle n’a été envoyée nulle part."
+     }
+    },
+    "it": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Le tue mappe non conoscono bene questo indirizzo. Non è stato inviato da nessuna parte."
+     }
+    },
+    "nl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Je kaarten kennen dit adres niet precies. Het is nergens naartoe gestuurd."
+     }
+    },
+    "pl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Twoje mapy nie znają dokładnie tego adresu. Nigdzie go nie wysłano."
+     }
+    },
+    "pt": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Os teus mapas não conhecem bem esta morada. Não foi enviada para lado nenhum."
+     }
+    },
+    "tr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Haritaların bu adresi tam bilmiyor. Hiçbir yere gönderilmedi."
+     }
+    }
+   }
+  },
+  "contact_pick": {
+   "extractionState": "manual",
+   "localizations": {
+    "ca": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Dels contactes"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Aus Kontakten"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "From contacts"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "De los contactos"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Depuis les contacts"
+     }
+    },
+    "it": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Dai contatti"
+     }
+    },
+    "nl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Uit contacten"
+     }
+    },
+    "pl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Z kontaktów"
+     }
+    },
+    "pt": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Dos contactos"
+     }
+    },
+    "tr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Kişilerden"
+     }
+    }
+   }
+  },
   "crash_hint": {
    "extractionState": "manual",
    "localizations": {
@@ -8523,6 +9368,136 @@
      "stringUnit": {
       "state": "translated",
       "value": "Hız kamerası"
+     }
+    }
+   }
+  },
+  "drive_camera_list": {
+   "extractionState": "manual",
+   "localizations": {
+    "ca": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Llista oficial de radars d’Espanya"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Amtliche Blitzerliste für Spanien"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Official camera list for Spain"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Lista oficial de radares de España"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Liste officielle des radars d’Espagne"
+     }
+    },
+    "it": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Elenco ufficiale degli autovelox in Spagna"
+     }
+    },
+    "nl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Officiële flitserlijst van Spanje"
+     }
+    },
+    "pl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Oficjalna lista fotoradarów w Hiszpanii"
+     }
+    },
+    "pt": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Lista oficial de radares de Espanha"
+     }
+    },
+    "tr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "İspanya’nın resmî radar listesi"
+     }
+    }
+   }
+  },
+  "drive_camera_list_who": {
+   "extractionState": "manual",
+   "localizations": {
+    "ca": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Afegeix els radars fixos i de tram de la DGT. La llista completa es carrega un cop per setmana i es queda aquí; la DGT veu la teva adreça IP, no per on condueixes. Sense Catalunya ni el País Basc."
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Ergänzt die festen Blitzer und Abschnittskontrollen der DGT. Die ganze Liste wird einmal je Woche geladen und bleibt hier; die DGT sieht deine IP-Adresse, nicht wo du fährst. Ohne Katalonien und das Baskenland."
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Adds the fixed cameras and section controls of the DGT. The whole list is loaded once a week and kept here; the DGT sees your IP address, not where you drive. Without Catalonia and the Basque Country."
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Añade los radares fijos y de tramo de la DGT. La lista completa se carga una vez por semana y se queda aquí; la DGT ve tu dirección IP, no por dónde conduces. Sin Cataluña ni el País Vasco."
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Ajoute les radars fixes et de tronçon de la DGT. La liste entière est chargée une fois par semaine et reste ici ; la DGT voit ton adresse IP, pas où tu roules. Sans la Catalogne ni le Pays basque."
+     }
+    },
+    "it": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Aggiunge gli autovelox fissi e i tutor della DGT. L’elenco intero si carica una volta a settimana e resta qui; la DGT vede il tuo indirizzo IP, non dove guidi. Senza Catalogna e Paesi Baschi."
+     }
+    },
+    "nl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Voegt de vaste flitsers en trajectcontroles van de DGT toe. De hele lijst wordt eens per week geladen en blijft hier; de DGT ziet je IP-adres, niet waar je rijdt. Zonder Catalonië en Baskenland."
+     }
+    },
+    "pl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Dodaje stałe fotoradary i odcinkowe pomiary DGT. Cała lista jest pobierana raz w tygodniu i zostaje tutaj; DGT widzi twój adres IP, nie to, gdzie jedziesz. Bez Katalonii i Kraju Basków."
+     }
+    },
+    "pt": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Acrescenta os radares fixos e de troço da DGT. A lista completa é carregada uma vez por semana e fica aqui; a DGT vê o teu endereço IP, não por onde conduzes. Sem a Catalunha nem o País Basco."
+     }
+    },
+    "tr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "DGT’nin sabit radarlarını ve ortalama hız kontrollerini ekler. Tüm liste haftada bir yüklenir ve burada kalır; DGT IP adresini görür, nerede sürdüğünü değil. Katalonya ve Bask Ülkesi hariç."
      }
     }
    }
@@ -10347,6 +11322,71 @@
     }
    }
   },
+  "drive_offer_accident": {
+   "extractionState": "manual",
+   "localizations": {
+    "ca": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Accident més endavant. Hi ha un altre camí."
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Vor dir ist ein Unfall. Es gibt einen anderen Weg."
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Accident ahead. There is another way."
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Accidente más adelante. Hay otra ruta."
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Accident plus loin. Il y a un autre chemin."
+     }
+    },
+    "it": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Incidente più avanti. C’è un’altra via."
+     }
+    },
+    "nl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Ongeval verderop. Er is een andere route."
+     }
+    },
+    "pl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Wypadek przed tobą. Jest inna droga."
+     }
+    },
+    "pt": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Acidente mais à frente. Há outro caminho."
+     }
+    },
+    "tr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "İleride kaza var. Başka bir yol var."
+     }
+    }
+   }
+  },
   "drive_offer_closed": {
    "extractionState": "manual",
    "localizations": {
@@ -11436,61 +12476,61 @@
     "ca": {
      "stringUnit": {
       "state": "translated",
-      "value": "Quan planifiques un viatge i cada tres minuts pel camí. Autobahn GmbH (Alemanya) sap els números d’autopista de la ruta. Espanya, els Països Baixos i Nova York envien llistes completes i no saben res de la ruta. Amb la teva clau de TomTom, TomTom sap la zona de la ruta. Tots veuen la teva adreça IP."
+      "value": "Quan planifiques un viatge i cada tres minuts pel camí. Autobahn GmbH (Alemanya) sap els números d’autopista de la ruta. Espanya, Catalunya, França, els Països Baixos i Nova York envien llistes completes i no saben res de la ruta. Amb la teva clau de TomTom, TomTom sap la zona de la ruta. Tots veuen la teva adreça IP."
      }
     },
     "de": {
      "stringUnit": {
       "state": "translated",
-      "value": "Beim Planen einer Fahrt und unterwegs alle drei Minuten. Die Autobahn GmbH (Deutschland) erfährt die Autobahnnummern deiner Route. Spanien, die Niederlande und New York liefern ganze Listen und erfahren nichts über deine Route. Mit eigenem TomTom-Schlüssel erfährt TomTom die Gegend um deine Route. Alle sehen deine IP-Adresse."
+      "value": "Beim Planen einer Fahrt und unterwegs alle drei Minuten. Die Autobahn GmbH (Deutschland) erfährt die Autobahnnummern deiner Route. Spanien, Katalonien, Frankreich, die Niederlande und New York liefern ganze Listen und erfahren nichts über deine Route. Mit eigenem TomTom-Schlüssel erfährt TomTom die Gegend um deine Route. Alle sehen deine IP-Adresse."
      }
     },
     "en": {
      "stringUnit": {
       "state": "translated",
-      "value": "When you plan a drive and every three minutes on the way. Autobahn GmbH (Germany) learns the motorway numbers of your route. Spain, the Netherlands and New York send complete lists and learn nothing about your route. With your own TomTom key, TomTom learns the area around your route. All of them see your IP address."
+      "value": "When you plan a drive and every three minutes on the way. Autobahn GmbH (Germany) learns the motorway numbers of your route. Spain, Catalonia, France, the Netherlands and New York send complete lists and learn nothing about your route. With your own TomTom key, TomTom learns the area around your route. All of them see your IP address."
      }
     },
     "es": {
      "stringUnit": {
       "state": "translated",
-      "value": "Al planear un viaje en coche y cada tres minutos durante la guía. Autobahn GmbH (Alemania) conoce los números de las autopistas de tu ruta. España, Países Bajos y Nueva York envían listas completas y no saben nada de tu ruta. Con tu propia clave de TomTom, TomTom conoce la zona de tu ruta. Todos ven tu dirección IP."
+      "value": "Al planear un viaje en coche y cada tres minutos durante la guía. Autobahn GmbH (Alemania) conoce los números de las autopistas de tu ruta. España, Cataluña, Francia, Países Bajos y Nueva York envían listas completas y no saben nada de tu ruta. Con tu propia clave de TomTom, TomTom conoce la zona de tu ruta. Todos ven tu dirección IP."
      }
     },
     "fr": {
      "stringUnit": {
       "state": "translated",
-      "value": "Quand tu prépares un trajet et toutes les trois minutes en route. Autobahn GmbH (Allemagne) apprend les numéros d’autoroute de ton trajet. L’Espagne, les Pays-Bas et New York envoient des listes complètes et n’apprennent rien sur ton trajet. Avec ta propre clé TomTom, TomTom apprend la zone autour de ton trajet. Tous voient ton adresse IP."
+      "value": "Quand tu prépares un trajet et toutes les trois minutes en route. Autobahn GmbH (Allemagne) apprend les numéros d’autoroute de ton trajet. L’Espagne, la Catalogne, la France, les Pays-Bas et New York envoient des listes complètes et n’apprennent rien sur ton trajet. Avec ta propre clé TomTom, TomTom apprend la zone autour de ton trajet. Tous voient ton adresse IP."
      }
     },
     "it": {
      "stringUnit": {
       "state": "translated",
-      "value": "Quando prepari un viaggio e ogni tre minuti in marcia. Autobahn GmbH (Germania) viene a sapere i numeri delle autostrade del percorso. Spagna, Paesi Bassi e New York mandano elenchi completi e non sanno nulla del percorso. Con la tua chiave TomTom, TomTom sa la zona attorno al percorso. Tutti vedono il tuo indirizzo IP."
+      "value": "Quando prepari un viaggio e ogni tre minuti in marcia. Autobahn GmbH (Germania) viene a sapere i numeri delle autostrade del percorso. Spagna, Catalogna, Francia, Paesi Bassi e New York mandano elenchi completi e non sanno nulla del percorso. Con la tua chiave TomTom, TomTom sa la zona attorno al percorso. Tutti vedono il tuo indirizzo IP."
      }
     },
     "nl": {
      "stringUnit": {
       "state": "translated",
-      "value": "Als je een rit plant en onderweg elke drie minuten. Autobahn GmbH (Duitsland) leert de snelwegnummers van je route. Spanje, Nederland en New York sturen volledige lijsten en leren niets over je route. Met je eigen TomTom-sleutel leert TomTom het gebied rond je route. Allemaal zien ze je IP-adres."
+      "value": "Als je een rit plant en onderweg elke drie minuten. Autobahn GmbH (Duitsland) leert de snelwegnummers van je route. Spanje, Catalonië, Frankrijk, Nederland en New York sturen volledige lijsten en leren niets over je route. Met je eigen TomTom-sleutel leert TomTom het gebied rond je route. Allemaal zien ze je IP-adres."
      }
     },
     "pl": {
      "stringUnit": {
       "state": "translated",
-      "value": "Gdy planujesz przejazd i co trzy minuty w drodze. Autobahn GmbH (Niemcy) poznaje numery autostrad z twojej trasy. Hiszpania, Holandia i Nowy Jork wysyłają pełne listy i nie wiedzą nic o trasie. Z własnym kluczem TomTom poznaje okolicę trasy. Wszyscy widzą twój adres IP."
+      "value": "Gdy planujesz przejazd i co trzy minuty w drodze. Autobahn GmbH (Niemcy) poznaje numery autostrad z twojej trasy. Hiszpania, Katalonia, Francja, Holandia i Nowy Jork wysyłają pełne listy i nie wiedzą nic o trasie. Z własnym kluczem TomTom poznaje okolicę trasy. Wszyscy widzą twój adres IP."
      }
     },
     "pt": {
      "stringUnit": {
       "state": "translated",
-      "value": "Quando planeias uma viagem e de três em três minutos no caminho. A Autobahn GmbH (Alemanha) fica a saber os números das autoestradas do percurso. Espanha, Países Baixos e Nova Iorque enviam listas completas e nada sabem do teu percurso. Com a tua chave TomTom, a TomTom sabe a zona à volta do percurso. Todos veem o teu endereço IP."
+      "value": "Quando planeias uma viagem e de três em três minutos no caminho. A Autobahn GmbH (Alemanha) fica a saber os números das autoestradas do percurso. Espanha, Catalunha, França, Países Baixos e Nova Iorque enviam listas completas e nada sabem do teu percurso. Com a tua chave TomTom, a TomTom sabe a zona à volta do percurso. Todos veem o teu endereço IP."
      }
     },
     "tr": {
      "stringUnit": {
       "state": "translated",
-      "value": "Sürüş planlarken ve yolda üç dakikada bir. Autobahn GmbH (Almanya) rotanın otoyol numaralarını öğrenir. İspanya, Hollanda ve New York tam liste gönderir, rotan hakkında bir şey öğrenmez. Kendi TomTom anahtarınla TomTom rotanın çevresini öğrenir. Hepsi IP adresini görür."
+      "value": "Sürüş planlarken ve yolda üç dakikada bir. Autobahn GmbH (Almanya) rotanın otoyol numaralarını öğrenir. İspanya, Katalonya, Fransa, Hollanda ve New York tam liste gönderir, rotan hakkında bir şey öğrenmez. Kendi TomTom anahtarınla TomTom rotanın çevresini öğrenir. Hepsi IP adresini görür."
      }
     }
    }
@@ -14680,6 +15720,71 @@
     }
    }
   },
+  "guide_more": {
+   "extractionState": "manual",
+   "localizations": {
+    "ca": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Girs, altres camins, parades"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Abbiegungen, andere Wege, Stopps"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Turns, other ways, stops"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Giros, otras rutas, paradas"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Étapes, autres trajets, arrêts"
+     }
+    },
+    "it": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Svolte, altri percorsi, tappe"
+     }
+    },
+    "nl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Afslagen, andere routes, stops"
+     }
+    },
+    "pl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Manewry, inne trasy, przystanki"
+     }
+    },
+    "pt": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Viragens, outros percursos, paragens"
+     }
+    },
+    "tr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Dönüşler, diğer yollar, duraklar"
+     }
+    }
+   }
+  },
   "guide_needs_location": {
    "extractionState": "manual",
    "localizations": {
@@ -16045,6 +17150,526 @@
     }
    }
   },
+  "guide_ordinals_0": {
+   "extractionState": "manual",
+   "localizations": {
+    "ca": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "primera"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "erste"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "first"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "primera"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "première"
+     }
+    },
+    "it": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "prima"
+     }
+    },
+    "nl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "eerste"
+     }
+    },
+    "pl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "pierwszy"
+     }
+    },
+    "pt": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "primeira"
+     }
+    },
+    "tr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "birinci"
+     }
+    }
+   }
+  },
+  "guide_ordinals_1": {
+   "extractionState": "manual",
+   "localizations": {
+    "ca": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "segona"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "zweite"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "second"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "segunda"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "deuxième"
+     }
+    },
+    "it": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "seconda"
+     }
+    },
+    "nl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "tweede"
+     }
+    },
+    "pl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "drugi"
+     }
+    },
+    "pt": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "segunda"
+     }
+    },
+    "tr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ikinci"
+     }
+    }
+   }
+  },
+  "guide_ordinals_2": {
+   "extractionState": "manual",
+   "localizations": {
+    "ca": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "tercera"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "dritte"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "third"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "tercera"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "troisième"
+     }
+    },
+    "it": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "terza"
+     }
+    },
+    "nl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "derde"
+     }
+    },
+    "pl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "trzeci"
+     }
+    },
+    "pt": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "terceira"
+     }
+    },
+    "tr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "üçüncü"
+     }
+    }
+   }
+  },
+  "guide_ordinals_3": {
+   "extractionState": "manual",
+   "localizations": {
+    "ca": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "quarta"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "vierte"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "fourth"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "cuarta"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "quatrième"
+     }
+    },
+    "it": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "quarta"
+     }
+    },
+    "nl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "vierde"
+     }
+    },
+    "pl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "czwarty"
+     }
+    },
+    "pt": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "quarta"
+     }
+    },
+    "tr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "dördüncü"
+     }
+    }
+   }
+  },
+  "guide_ordinals_4": {
+   "extractionState": "manual",
+   "localizations": {
+    "ca": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "cinquena"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "fünfte"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "fifth"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "quinta"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "cinquième"
+     }
+    },
+    "it": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "quinta"
+     }
+    },
+    "nl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "vijfde"
+     }
+    },
+    "pl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "piąty"
+     }
+    },
+    "pt": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "quinta"
+     }
+    },
+    "tr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "beşinci"
+     }
+    }
+   }
+  },
+  "guide_ordinals_5": {
+   "extractionState": "manual",
+   "localizations": {
+    "ca": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "sisena"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "sechste"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "sixth"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "sexta"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "sixième"
+     }
+    },
+    "it": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "sesta"
+     }
+    },
+    "nl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "zesde"
+     }
+    },
+    "pl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "szósty"
+     }
+    },
+    "pt": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "sexta"
+     }
+    },
+    "tr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "altıncı"
+     }
+    }
+   }
+  },
+  "guide_ordinals_6": {
+   "extractionState": "manual",
+   "localizations": {
+    "ca": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "setena"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "siebte"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "seventh"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "séptima"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "septième"
+     }
+    },
+    "it": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "settima"
+     }
+    },
+    "nl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "zevende"
+     }
+    },
+    "pl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "siódmy"
+     }
+    },
+    "pt": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "sétima"
+     }
+    },
+    "tr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "yedinci"
+     }
+    }
+   }
+  },
+  "guide_ordinals_7": {
+   "extractionState": "manual",
+   "localizations": {
+    "ca": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "vuitena"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "achte"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "eighth"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "octava"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "huitième"
+     }
+    },
+    "it": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ottava"
+     }
+    },
+    "nl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "achtste"
+     }
+    },
+    "pl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ósmy"
+     }
+    },
+    "pt": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "oitava"
+     }
+    },
+    "tr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "sekizinci"
+     }
+    }
+   }
+  },
   "guide_poi_in": {
    "extractionState": "manual",
    "localizations": {
@@ -16701,61 +18326,61 @@
     "ca": {
      "stringUnit": {
       "state": "translated",
-      "value": "D'aquí a %1$ld peus: %2$@"
+      "value": "D'aquí a %1$ld peus, %2$@"
      }
     },
     "de": {
      "stringUnit": {
       "state": "translated",
-      "value": "In %1$ld Fuß: %2$@"
+      "value": "In %1$ld Fuß, %2$@"
      }
     },
     "en": {
      "stringUnit": {
       "state": "translated",
-      "value": "In %1$ld feet: %2$@"
+      "value": "In %1$ld feet, %2$@"
      }
     },
     "es": {
      "stringUnit": {
       "state": "translated",
-      "value": "En %1$ld pies: %2$@"
+      "value": "En %1$ld pies, %2$@"
      }
     },
     "fr": {
      "stringUnit": {
       "state": "translated",
-      "value": "Dans %1$ld pieds : %2$@"
+      "value": "Dans %1$ld pieds, %2$@"
      }
     },
     "it": {
      "stringUnit": {
       "state": "translated",
-      "value": "Tra %1$ld piedi: %2$@"
+      "value": "Tra %1$ld piedi, %2$@"
      }
     },
     "nl": {
      "stringUnit": {
       "state": "translated",
-      "value": "Over %1$ld voet: %2$@"
+      "value": "Over %1$ld voet, %2$@"
      }
     },
     "pl": {
      "stringUnit": {
       "state": "translated",
-      "value": "Za %1$ld stóp: %2$@"
+      "value": "Za %1$ld stóp, %2$@"
      }
     },
     "pt": {
      "stringUnit": {
       "state": "translated",
-      "value": "Daqui a %1$ld pés: %2$@"
+      "value": "Daqui a %1$ld pés, %2$@"
      }
     },
     "tr": {
      "stringUnit": {
       "state": "translated",
-      "value": "%1$ld fit sonra: %2$@"
+      "value": "%1$ld fit sonra, %2$@"
      }
     }
    }
@@ -16766,61 +18391,61 @@
     "ca": {
      "stringUnit": {
       "state": "translated",
-      "value": "D’aquí a %1$@ quilòmetres: %2$@"
+      "value": "D’aquí a %1$@ quilòmetres, %2$@"
      }
     },
     "de": {
      "stringUnit": {
       "state": "translated",
-      "value": "In %1$@ Kilometern: %2$@"
+      "value": "In %1$@ Kilometern, %2$@"
      }
     },
     "en": {
      "stringUnit": {
       "state": "translated",
-      "value": "In %1$@ kilometres: %2$@"
+      "value": "In %1$@ kilometres, %2$@"
      }
     },
     "es": {
      "stringUnit": {
       "state": "translated",
-      "value": "En %1$@ kilómetros: %2$@"
+      "value": "En %1$@ kilómetros, %2$@"
      }
     },
     "fr": {
      "stringUnit": {
       "state": "translated",
-      "value": "Dans %1$@ kilomètres : %2$@"
+      "value": "Dans %1$@ kilomètres, %2$@"
      }
     },
     "it": {
      "stringUnit": {
       "state": "translated",
-      "value": "Tra %1$@ chilometri: %2$@"
+      "value": "Tra %1$@ chilometri, %2$@"
      }
     },
     "nl": {
      "stringUnit": {
       "state": "translated",
-      "value": "Over %1$@ kilometer: %2$@"
+      "value": "Over %1$@ kilometer, %2$@"
      }
     },
     "pl": {
      "stringUnit": {
       "state": "translated",
-      "value": "Za %1$@ km: %2$@"
+      "value": "Za %1$@ km, %2$@"
      }
     },
     "pt": {
      "stringUnit": {
       "state": "translated",
-      "value": "Daqui a %1$@ quilómetros: %2$@"
+      "value": "Daqui a %1$@ quilómetros, %2$@"
      }
     },
     "tr": {
      "stringUnit": {
       "state": "translated",
-      "value": "%1$@ kilometre sonra: %2$@"
+      "value": "%1$@ kilometre sonra, %2$@"
      }
     }
    }
@@ -16831,61 +18456,61 @@
     "ca": {
      "stringUnit": {
       "state": "translated",
-      "value": "D’aquí a %1$ld metres: %2$@"
+      "value": "D’aquí a %1$ld metres, %2$@"
      }
     },
     "de": {
      "stringUnit": {
       "state": "translated",
-      "value": "In %1$ld Metern: %2$@"
+      "value": "In %1$ld Metern, %2$@"
      }
     },
     "en": {
      "stringUnit": {
       "state": "translated",
-      "value": "In %1$ld metres: %2$@"
+      "value": "In %1$ld metres, %2$@"
      }
     },
     "es": {
      "stringUnit": {
       "state": "translated",
-      "value": "En %1$ld metros: %2$@"
+      "value": "En %1$ld metros, %2$@"
      }
     },
     "fr": {
      "stringUnit": {
       "state": "translated",
-      "value": "Dans %1$ld mètres : %2$@"
+      "value": "Dans %1$ld mètres, %2$@"
      }
     },
     "it": {
      "stringUnit": {
       "state": "translated",
-      "value": "Tra %1$ld metri: %2$@"
+      "value": "Tra %1$ld metri, %2$@"
      }
     },
     "nl": {
      "stringUnit": {
       "state": "translated",
-      "value": "Over %1$ld meter: %2$@"
+      "value": "Over %1$ld meter, %2$@"
      }
     },
     "pl": {
      "stringUnit": {
       "state": "translated",
-      "value": "Za %1$ld metrów: %2$@"
+      "value": "Za %1$ld metrów, %2$@"
      }
     },
     "pt": {
      "stringUnit": {
       "state": "translated",
-      "value": "Daqui a %1$ld metros: %2$@"
+      "value": "Daqui a %1$ld metros, %2$@"
      }
     },
     "tr": {
      "stringUnit": {
       "state": "translated",
-      "value": "%1$ld metre sonra: %2$@"
+      "value": "%1$ld metre sonra, %2$@"
      }
     }
    }
@@ -16896,61 +18521,61 @@
     "ca": {
      "stringUnit": {
       "state": "translated",
-      "value": "D'aquí a %1$@: %2$@"
+      "value": "D'aquí a %1$@, %2$@"
      }
     },
     "de": {
      "stringUnit": {
       "state": "translated",
-      "value": "In %1$@: %2$@"
+      "value": "In %1$@, %2$@"
      }
     },
     "en": {
      "stringUnit": {
       "state": "translated",
-      "value": "In %1$@: %2$@"
+      "value": "In %1$@, %2$@"
      }
     },
     "es": {
      "stringUnit": {
       "state": "translated",
-      "value": "En %1$@: %2$@"
+      "value": "En %1$@, %2$@"
      }
     },
     "fr": {
      "stringUnit": {
       "state": "translated",
-      "value": "Dans %1$@ : %2$@"
+      "value": "Dans %1$@, %2$@"
      }
     },
     "it": {
      "stringUnit": {
       "state": "translated",
-      "value": "Tra %1$@: %2$@"
+      "value": "Tra %1$@, %2$@"
      }
     },
     "nl": {
      "stringUnit": {
       "state": "translated",
-      "value": "Over %1$@: %2$@"
+      "value": "Over %1$@, %2$@"
      }
     },
     "pl": {
      "stringUnit": {
       "state": "translated",
-      "value": "Za %1$@: %2$@"
+      "value": "Za %1$@, %2$@"
      }
     },
     "pt": {
      "stringUnit": {
       "state": "translated",
-      "value": "Daqui a %1$@: %2$@"
+      "value": "Daqui a %1$@, %2$@"
      }
     },
     "tr": {
      "stringUnit": {
       "state": "translated",
-      "value": "%1$@ sonra: %2$@"
+      "value": "%1$@ sonra, %2$@"
      }
     }
    }
@@ -16961,61 +18586,61 @@
     "ca": {
      "stringUnit": {
       "state": "translated",
-      "value": "D'aquí a %1$ld iardes: %2$@"
+      "value": "D'aquí a %1$ld iardes, %2$@"
      }
     },
     "de": {
      "stringUnit": {
       "state": "translated",
-      "value": "In %1$ld Yards: %2$@"
+      "value": "In %1$ld Yards, %2$@"
      }
     },
     "en": {
      "stringUnit": {
       "state": "translated",
-      "value": "In %1$ld yards: %2$@"
+      "value": "In %1$ld yards, %2$@"
      }
     },
     "es": {
      "stringUnit": {
       "state": "translated",
-      "value": "En %1$ld yardas: %2$@"
+      "value": "En %1$ld yardas, %2$@"
      }
     },
     "fr": {
      "stringUnit": {
       "state": "translated",
-      "value": "Dans %1$ld yards : %2$@"
+      "value": "Dans %1$ld yards, %2$@"
      }
     },
     "it": {
      "stringUnit": {
       "state": "translated",
-      "value": "Tra %1$ld iarde: %2$@"
+      "value": "Tra %1$ld iarde, %2$@"
      }
     },
     "nl": {
      "stringUnit": {
       "state": "translated",
-      "value": "Over %1$ld yard: %2$@"
+      "value": "Over %1$ld yard, %2$@"
      }
     },
     "pl": {
      "stringUnit": {
       "state": "translated",
-      "value": "Za %1$ld jardów: %2$@"
+      "value": "Za %1$ld jardów, %2$@"
      }
     },
     "pt": {
      "stringUnit": {
       "state": "translated",
-      "value": "Daqui a %1$ld jardas: %2$@"
+      "value": "Daqui a %1$ld jardas, %2$@"
      }
     },
     "tr": {
      "stringUnit": {
       "state": "translated",
-      "value": "%1$ld yarda sonra: %2$@"
+      "value": "%1$ld yarda sonra, %2$@"
      }
     }
    }
@@ -17026,61 +18651,61 @@
     "ca": {
      "stringUnit": {
       "state": "translated",
-      "value": "Ara: %1$@"
+      "value": "Ara %1$@"
      }
     },
     "de": {
      "stringUnit": {
       "state": "translated",
-      "value": "Jetzt: %1$@"
+      "value": "Jetzt %1$@"
      }
     },
     "en": {
      "stringUnit": {
       "state": "translated",
-      "value": "Now: %1$@"
+      "value": "Now %1$@"
      }
     },
     "es": {
      "stringUnit": {
       "state": "translated",
-      "value": "Ahora: %1$@"
+      "value": "Ahora %1$@"
      }
     },
     "fr": {
      "stringUnit": {
       "state": "translated",
-      "value": "Maintenant : %1$@"
+      "value": "Maintenant %1$@"
      }
     },
     "it": {
      "stringUnit": {
       "state": "translated",
-      "value": "Ora: %1$@"
+      "value": "Ora %1$@"
      }
     },
     "nl": {
      "stringUnit": {
       "state": "translated",
-      "value": "Nu: %1$@"
+      "value": "Nu %1$@"
      }
     },
     "pl": {
      "stringUnit": {
       "state": "translated",
-      "value": "Teraz: %1$@"
+      "value": "Teraz %1$@"
      }
     },
     "pt": {
      "stringUnit": {
       "state": "translated",
-      "value": "Agora: %1$@"
+      "value": "Agora %1$@"
      }
     },
     "tr": {
      "stringUnit": {
       "state": "translated",
-      "value": "Şimdi: %1$@"
+      "value": "Şimdi %1$@"
      }
     }
    }
@@ -17146,6 +18771,71 @@
      "stringUnit": {
       "state": "translated",
       "value": "Rotadan saptın."
+     }
+    }
+   }
+  },
+  "guide_say_roundabout": {
+   "extractionState": "manual",
+   "localizations": {
+    "ca": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "A la rotonda, agafa la %1$@ sortida"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Im Kreisverkehr die %1$@ Ausfahrt nehmen"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "At the roundabout, take the %1$@ exit"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "En la rotonda, toma la %1$@ salida"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Au rond-point, prends la %1$@ sortie"
+     }
+    },
+    "it": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Alla rotonda, prendi la %1$@ uscita"
+     }
+    },
+    "nl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Neem op de rotonde de %1$@ afslag"
+     }
+    },
+    "pl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Na rondzie %1$@ zjazd"
+     }
+    },
+    "pt": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Na rotunda, sai na %1$@ saída"
+     }
+    },
+    "tr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Döner kavşakta %1$@ çıkıştan çık"
      }
     }
    }
@@ -18911,61 +20601,61 @@
     "ca": {
      "stringUnit": {
       "state": "translated",
-      "value": "Mantén premut el mapa per triar destinació."
+      "value": "Mantén premut el mapa per marcar un punt."
      }
     },
     "de": {
      "stringUnit": {
       "state": "translated",
-      "value": "Halte die Karte gedrückt, um ein Ziel zu wählen."
+      "value": "Halte die Karte gedrückt, um einen Punkt zu setzen."
      }
     },
     "en": {
      "stringUnit": {
       "state": "translated",
-      "value": "Press and hold the map to choose a destination."
+      "value": "Press and hold the map to pick a point."
      }
     },
     "es": {
      "stringUnit": {
       "state": "translated",
-      "value": "Mantén pulsado el mapa para elegir un destino."
+      "value": "Mantén pulsado el mapa para marcar un punto."
      }
     },
     "fr": {
      "stringUnit": {
       "state": "translated",
-      "value": "Appuie longuement sur la carte pour choisir une destination."
+      "value": "Appuie longuement sur la carte pour poser un point."
      }
     },
     "it": {
      "stringUnit": {
       "state": "translated",
-      "value": "Tieni premuto sulla mappa per scegliere la destinazione."
+      "value": "Tieni premuto sulla mappa per segnare un punto."
      }
     },
     "nl": {
      "stringUnit": {
       "state": "translated",
-      "value": "Houd de kaart ingedrukt om een bestemming te kiezen."
+      "value": "Houd de kaart ingedrukt om een punt te zetten."
      }
     },
     "pl": {
      "stringUnit": {
       "state": "translated",
-      "value": "Przytrzymaj mapę, by wybrać cel."
+      "value": "Przytrzymaj mapę, by wskazać punkt."
      }
     },
     "pt": {
      "stringUnit": {
       "state": "translated",
-      "value": "Mantém o mapa premido para escolher o destino."
+      "value": "Mantém o mapa premido para marcar um ponto."
      }
     },
     "tr": {
      "stringUnit": {
       "state": "translated",
-      "value": "Hedef seçmek için haritaya basılı tut."
+      "value": "Bir nokta koymak için haritaya basılı tut."
      }
     }
    }
@@ -20725,6 +22415,201 @@
     }
    }
   },
+  "live_accident": {
+   "extractionState": "manual",
+   "localizations": {
+    "ca": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Accident"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Unfall"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Accident"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Accidente"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Accident"
+     }
+    },
+    "it": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Incidente"
+     }
+    },
+    "nl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Ongeval"
+     }
+    },
+    "pl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Wypadek"
+     }
+    },
+    "pt": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Acidente"
+     }
+    },
+    "tr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Kaza"
+     }
+    }
+   }
+  },
+  "live_closed": {
+   "extractionState": "manual",
+   "localizations": {
+    "ca": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Carretera tallada"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Gesperrt"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Road closed"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Carretera cortada"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Route fermée"
+     }
+    },
+    "it": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Strada chiusa"
+     }
+    },
+    "nl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Weg afgesloten"
+     }
+    },
+    "pl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Droga zamknięta"
+     }
+    },
+    "pt": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Estrada cortada"
+     }
+    },
+    "tr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Yol kapalı"
+     }
+    }
+   }
+  },
+  "live_hazard": {
+   "extractionState": "manual",
+   "localizations": {
+    "ca": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Perill"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Gefahr"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Hazard"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Peligro"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Danger"
+     }
+    },
+    "it": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Pericolo"
+     }
+    },
+    "nl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Gevaar"
+     }
+    },
+    "pl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Zagrożenie"
+     }
+    },
+    "pt": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Perigo"
+     }
+    },
+    "tr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Tehlike"
+     }
+    }
+   }
+  },
   "live_hint": {
    "extractionState": "manual",
    "localizations": {
@@ -20790,6 +22675,71 @@
     }
    }
   },
+  "live_jam": {
+   "extractionState": "manual",
+   "localizations": {
+    "ca": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Retenció"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Stau"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Traffic jam"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Atasco"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Embouteillage"
+     }
+    },
+    "it": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Coda"
+     }
+    },
+    "nl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "File"
+     }
+    },
+    "pl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Korek"
+     }
+    },
+    "pt": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Congestionamento"
+     }
+    },
+    "tr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Trafik sıkışıklığı"
+     }
+    }
+   }
+  },
   "live_map": {
    "extractionState": "manual",
    "localizations": {
@@ -20851,6 +22801,71 @@
      "stringUnit": {
       "state": "translated",
       "value": "Canlı harita ve rotalar"
+     }
+    }
+   }
+  },
+  "live_works": {
+   "extractionState": "manual",
+   "localizations": {
+    "ca": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Obres"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Baustelle"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Roadworks"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Obras"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Travaux"
+     }
+    },
+    "it": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Lavori"
+     }
+    },
+    "nl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Werkzaamheden"
+     }
+    },
+    "pl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Roboty drogowe"
+     }
+    },
+    "pt": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Obras"
+     }
+    },
+    "tr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Yol çalışması"
      }
     }
    }
@@ -22086,6 +24101,526 @@
      "stringUnit": {
       "state": "translated",
       "value": "Hangi yolu tercih edersin? %1$ld / %2$ld"
+     }
+    }
+   }
+  },
+  "park_auto": {
+   "extractionState": "manual",
+   "localizations": {
+    "ca": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Recorda on és el cotxe"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Parkplatz selbst merken"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Remember where the car is"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Recordar dónde está el coche"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Retenir où est la voiture"
+     }
+    },
+    "it": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Ricorda dov’è l’auto"
+     }
+    },
+    "nl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Onthouden waar de auto staat"
+     }
+    },
+    "pl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Pamiętaj, gdzie stoi samochód"
+     }
+    },
+    "pt": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Lembrar onde está o carro"
+     }
+    },
+    "tr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Arabanın yerini hatırla"
+     }
+    }
+   }
+  },
+  "park_auto_hint": {
+   "extractionState": "manual",
+   "localizations": {
+    "ca": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "En arribar amb cotxe o quan el cotxe es desconnecta. Es queda en aquest dispositiu."
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Wenn du mit dem Auto ankommst oder das Auto die Verbindung trennt. Bleibt auf diesem Gerät."
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "When you arrive by car or the car disconnects. Stays on this device."
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Al llegar en coche o cuando el coche se desconecta. Se queda en este dispositivo."
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "À l’arrivée en voiture ou quand la voiture se déconnecte. Reste sur cet appareil."
+     }
+    },
+    "it": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Quando arrivi in auto o l’auto si scollega. Resta su questo dispositivo."
+     }
+    },
+    "nl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Als je met de auto aankomt of de auto de verbinding verbreekt. Blijft op dit apparaat."
+     }
+    },
+    "pl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Gdy dojedziesz samochodem lub samochód się rozłączy. Zostaje na tym urządzeniu."
+     }
+    },
+    "pt": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Ao chegar de carro ou quando o carro se desliga. Fica neste dispositivo."
+     }
+    },
+    "tr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Arabayla vardığında ya da araba bağlantıyı kestiğinde. Bu cihazda kalır."
+     }
+    }
+   }
+  },
+  "park_back": {
+   "extractionState": "manual",
+   "localizations": {
+    "ca": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Torna al cotxe"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Zurück zum Auto"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Back to the car"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Volver al coche"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Retour à la voiture"
+     }
+    },
+    "it": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Torna all’auto"
+     }
+    },
+    "nl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Terug naar de auto"
+     }
+    },
+    "pl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Wróć do samochodu"
+     }
+    },
+    "pt": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Voltar ao carro"
+     }
+    },
+    "tr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Arabaya dön"
+     }
+    }
+   }
+  },
+  "park_forget": {
+   "extractionState": "manual",
+   "localizations": {
+    "ca": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Oblida"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Vergessen"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Forget"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Olvidar"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Oublier"
+     }
+    },
+    "it": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Dimentica"
+     }
+    },
+    "nl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Vergeten"
+     }
+    },
+    "pl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Zapomnij"
+     }
+    },
+    "pt": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Esquecer"
+     }
+    },
+    "tr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Unut"
+     }
+    }
+   }
+  },
+  "park_here": {
+   "extractionState": "manual",
+   "localizations": {
+    "ca": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "El cotxe és aquí"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Auto steht hier"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Car is parked here"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "El coche está aquí"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "La voiture est ici"
+     }
+    },
+    "it": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "L’auto è qui"
+     }
+    },
+    "nl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Auto staat hier"
+     }
+    },
+    "pl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Samochód stoi tutaj"
+     }
+    },
+    "pt": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "O carro está aqui"
+     }
+    },
+    "tr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Araba burada"
+     }
+    }
+   }
+  },
+  "park_kept": {
+   "extractionState": "manual",
+   "localizations": {
+    "ca": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Aparcament desat."
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Dein Parkplatz ist gemerkt."
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Your parking spot is saved."
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Aparcamiento guardado."
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Ta place est enregistrée."
+     }
+    },
+    "it": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Il parcheggio è salvato."
+     }
+    },
+    "nl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Je parkeerplek is bewaard."
+     }
+    },
+    "pl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Miejsce zapisane."
+     }
+    },
+    "pt": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "O lugar está guardado."
+     }
+    },
+    "tr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Park yerin kaydedildi."
+     }
+    }
+   }
+  },
+  "park_since": {
+   "extractionState": "manual",
+   "localizations": {
+    "ca": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "des de les %1$@"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "seit %1$@"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "since %1$@"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "desde las %1$@"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "depuis %1$@"
+     }
+    },
+    "it": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "dalle %1$@"
+     }
+    },
+    "nl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "sinds %1$@"
+     }
+    },
+    "pl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "od %1$@"
+     }
+    },
+    "pt": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "desde as %1$@"
+     }
+    },
+    "tr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%1$@ itibarıyla"
+     }
+    }
+   }
+  },
+  "park_title": {
+   "extractionState": "manual",
+   "localizations": {
+    "ca": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Cotxe aparcat"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Geparktes Auto"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Parked car"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Coche aparcado"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Voiture garée"
+     }
+    },
+    "it": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Auto parcheggiata"
+     }
+    },
+    "nl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Geparkeerde auto"
+     }
+    },
+    "pl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Zaparkowany samochód"
+     }
+    },
+    "pt": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Carro estacionado"
+     }
+    },
+    "tr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Park edilen araba"
      }
     }
    }
@@ -27515,6 +30050,201 @@
      "stringUnit": {
       "state": "translated",
       "value": "Tekerlekli sandalyeye uygun."
+     }
+    }
+   }
+  },
+  "point_around": {
+   "extractionState": "manual",
+   "localizations": {
+    "ca": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Què hi ha per aquí"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Was gibt es hier"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "What is around here"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Qué hay por aquí"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Autour d’ici"
+     }
+    },
+    "it": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Cosa c’è qui intorno"
+     }
+    },
+    "nl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Wat is hier in de buurt"
+     }
+    },
+    "pl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Co jest w pobliżu"
+     }
+    },
+    "pt": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "O que há por aqui"
+     }
+    },
+    "tr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Çevrede ne var"
+     }
+    }
+   }
+  },
+  "point_edit": {
+   "extractionState": "manual",
+   "localizations": {
+    "ca": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Canvia el lloc desat"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Gemerkten Ort ändern"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Change saved place"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Cambiar lugar guardado"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Modifier le lieu"
+     }
+    },
+    "it": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Modifica luogo salvato"
+     }
+    },
+    "nl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Bewaarde plek wijzigen"
+     }
+    },
+    "pl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Zmień zapisane miejsce"
+     }
+    },
+    "pt": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Alterar local guardado"
+     }
+    },
+    "tr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Kayıtlı yeri değiştir"
+     }
+    }
+   }
+  },
+  "point_share": {
+   "extractionState": "manual",
+   "localizations": {
+    "ca": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Comparteix el lloc"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Ort teilen"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Share place"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Compartir lugar"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Partager le lieu"
+     }
+    },
+    "it": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Condividi luogo"
+     }
+    },
+    "nl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Plek delen"
+     }
+    },
+    "pl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Udostępnij miejsce"
+     }
+    },
+    "pt": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Partilhar local"
+     }
+    },
+    "tr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Yeri paylaş"
      }
     }
    }
@@ -36716,6 +39446,915 @@
     }
    }
   },
+  "saved_added": {
+   "extractionState": "manual",
+   "localizations": {
+    "ca": {
+     "variations": {
+      "plural": {
+       "many": {
+        "stringUnit": {
+         "state": "translated",
+         "value": "%1$ld llocs nous desats."
+        }
+       },
+       "one": {
+        "stringUnit": {
+         "state": "translated",
+         "value": "%1$ld lloc nou desat."
+        }
+       },
+       "other": {
+        "stringUnit": {
+         "state": "translated",
+         "value": "%1$ld llocs nous desats."
+        }
+       }
+      }
+     }
+    },
+    "de": {
+     "variations": {
+      "plural": {
+       "one": {
+        "stringUnit": {
+         "state": "translated",
+         "value": "%1$ld neuer Ort gemerkt."
+        }
+       },
+       "other": {
+        "stringUnit": {
+         "state": "translated",
+         "value": "%1$ld neue Orte gemerkt."
+        }
+       }
+      }
+     }
+    },
+    "en": {
+     "variations": {
+      "plural": {
+       "one": {
+        "stringUnit": {
+         "state": "translated",
+         "value": "%1$ld new place saved."
+        }
+       },
+       "other": {
+        "stringUnit": {
+         "state": "translated",
+         "value": "%1$ld new places saved."
+        }
+       }
+      }
+     }
+    },
+    "es": {
+     "variations": {
+      "plural": {
+       "many": {
+        "stringUnit": {
+         "state": "translated",
+         "value": "%1$ld lugares nuevos guardados."
+        }
+       },
+       "one": {
+        "stringUnit": {
+         "state": "translated",
+         "value": "%1$ld lugar nuevo guardado."
+        }
+       },
+       "other": {
+        "stringUnit": {
+         "state": "translated",
+         "value": "%1$ld lugares nuevos guardados."
+        }
+       }
+      }
+     }
+    },
+    "fr": {
+     "variations": {
+      "plural": {
+       "many": {
+        "stringUnit": {
+         "state": "translated",
+         "value": "%1$ld nouveaux lieux enregistrés."
+        }
+       },
+       "one": {
+        "stringUnit": {
+         "state": "translated",
+         "value": "%1$ld nouveau lieu enregistré."
+        }
+       },
+       "other": {
+        "stringUnit": {
+         "state": "translated",
+         "value": "%1$ld nouveaux lieux enregistrés."
+        }
+       }
+      }
+     }
+    },
+    "it": {
+     "variations": {
+      "plural": {
+       "many": {
+        "stringUnit": {
+         "state": "translated",
+         "value": "%1$ld nuovi luoghi salvati."
+        }
+       },
+       "one": {
+        "stringUnit": {
+         "state": "translated",
+         "value": "%1$ld nuovo luogo salvato."
+        }
+       },
+       "other": {
+        "stringUnit": {
+         "state": "translated",
+         "value": "%1$ld nuovi luoghi salvati."
+        }
+       }
+      }
+     }
+    },
+    "nl": {
+     "variations": {
+      "plural": {
+       "one": {
+        "stringUnit": {
+         "state": "translated",
+         "value": "%1$ld nieuwe plek bewaard."
+        }
+       },
+       "other": {
+        "stringUnit": {
+         "state": "translated",
+         "value": "%1$ld nieuwe plekken bewaard."
+        }
+       }
+      }
+     }
+    },
+    "pl": {
+     "variations": {
+      "plural": {
+       "few": {
+        "stringUnit": {
+         "state": "translated",
+         "value": "Zapisano nowych miejsc: %1$ld."
+        }
+       },
+       "many": {
+        "stringUnit": {
+         "state": "translated",
+         "value": "Zapisano nowych miejsc: %1$ld."
+        }
+       },
+       "one": {
+        "stringUnit": {
+         "state": "translated",
+         "value": "Zapisano %1$ld nowe miejsce."
+        }
+       },
+       "other": {
+        "stringUnit": {
+         "state": "translated",
+         "value": "Zapisano nowych miejsc: %1$ld."
+        }
+       }
+      }
+     }
+    },
+    "pt": {
+     "variations": {
+      "plural": {
+       "many": {
+        "stringUnit": {
+         "state": "translated",
+         "value": "%1$ld locais novos guardados."
+        }
+       },
+       "one": {
+        "stringUnit": {
+         "state": "translated",
+         "value": "%1$ld local novo guardado."
+        }
+       },
+       "other": {
+        "stringUnit": {
+         "state": "translated",
+         "value": "%1$ld locais novos guardados."
+        }
+       }
+      }
+     }
+    },
+    "tr": {
+     "variations": {
+      "plural": {
+       "one": {
+        "stringUnit": {
+         "state": "translated",
+         "value": "%1$ld yeni yer kaydedildi."
+        }
+       },
+       "other": {
+        "stringUnit": {
+         "state": "translated",
+         "value": "%1$ld yeni yer kaydedildi."
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "saved_empty": {
+   "extractionState": "manual",
+   "localizations": {
+    "ca": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Encara no hi ha res desat. Mantén premut el mapa per desar un lloc."
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Noch nichts gemerkt. Halte die Karte gedrückt, um einen Ort zu merken."
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Nothing saved yet. Press and hold the map to save a place."
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Aún no hay nada guardado. Mantén pulsado el mapa para guardar un lugar."
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Rien d’enregistré. Appuie longuement sur la carte pour garder un lieu."
+     }
+    },
+    "it": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Ancora niente di salvato. Tieni premuto sulla mappa per salvare un luogo."
+     }
+    },
+    "nl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Nog niets bewaard. Houd de kaart ingedrukt om een plek te bewaren."
+     }
+    },
+    "pl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Nic jeszcze nie zapisano. Przytrzymaj mapę, by zapisać miejsce."
+     }
+    },
+    "pt": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Ainda não há nada guardado. Mantém o mapa premido para guardar um local."
+     }
+    },
+    "tr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Henüz kayıt yok. Bir yeri kaydetmek için haritaya basılı tut."
+     }
+    }
+   }
+  },
+  "saved_export": {
+   "extractionState": "manual",
+   "localizations": {
+    "ca": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Comparteix-ho tot com a GPX"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Alle als GPX-Datei teilen"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Share all as a GPX file"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Compartir todo como GPX"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Tout partager en GPX"
+     }
+    },
+    "it": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Condividi tutto come GPX"
+     }
+    },
+    "nl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Alles delen als GPX-bestand"
+     }
+    },
+    "pl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Udostępnij wszystko jako GPX"
+     }
+    },
+    "pt": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Partilhar tudo como GPX"
+     }
+    },
+    "tr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Tümünü GPX olarak paylaş"
+     }
+    }
+   }
+  },
+  "saved_how": {
+   "extractionState": "manual",
+   "localizations": {
+    "ca": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Google no deixa que altres apps llegeixin els teus llocs desats. Exporta’ls a takeout.google.com (Desats i Maps) i obre aquí el fitxer. Serveixen KML, KMZ, GPX, GeoJSON i CSV. El fitxer es llegeix en aquest dispositiu."
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Google lässt andere Apps deine gespeicherten Orte nicht lesen. Exportiere sie selbst unter takeout.google.com (Gespeichert und Maps) und öffne die Datei hier. KML, KMZ, GPX, GeoJSON und CSV gehen. Die Datei wird auf diesem Gerät gelesen."
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Google does not let other apps read your saved places. Export them yourself at takeout.google.com (Saved and Maps) and open the file here. KML, KMZ, GPX, GeoJSON and CSV work. The file is read on this device."
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Google no deja que otras apps lean tus lugares guardados. Expórtalos en takeout.google.com (Guardados y Maps) y abre aquí el archivo. Sirven KML, KMZ, GPX, GeoJSON y CSV. El archivo se lee en este dispositivo."
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Google ne laisse pas les autres applis lire tes lieux enregistrés. Exporte-les sur takeout.google.com (Enregistrés et Maps) et ouvre le fichier ici. KML, KMZ, GPX, GeoJSON et CSV conviennent. Le fichier est lu sur cet appareil."
+     }
+    },
+    "it": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Google non permette ad altre app di leggere i tuoi luoghi salvati. Esportali da takeout.google.com (Elementi salvati e Maps) e apri qui il file. Vanno bene KML, KMZ, GPX, GeoJSON e CSV. Il file viene letto su questo dispositivo."
+     }
+    },
+    "nl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Google laat andere apps je bewaarde plekken niet lezen. Exporteer ze zelf op takeout.google.com (Opgeslagen en Maps) en open het bestand hier. KML, KMZ, GPX, GeoJSON en CSV werken. Het bestand wordt op dit apparaat gelezen."
+     }
+    },
+    "pl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Google nie pozwala innym aplikacjom czytać zapisanych miejsc. Wyeksportuj je na takeout.google.com (Zapisane i Mapy) i otwórz plik tutaj. Działają KML, KMZ, GPX, GeoJSON i CSV. Plik jest czytany na tym urządzeniu."
+     }
+    },
+    "pt": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "A Google não deixa outras apps lerem os teus locais guardados. Exporta-os em takeout.google.com (Guardados e Maps) e abre aqui o ficheiro. Servem KML, KMZ, GPX, GeoJSON e CSV. O ficheiro é lido neste dispositivo."
+     }
+    },
+    "tr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Google, diğer uygulamaların kayıtlı yerlerini okumasına izin vermez. Onları takeout.google.com adresinden (Kaydedilenler ve Haritalar) dışa aktar ve dosyayı burada aç. KML, KMZ, GPX, GeoJSON ve CSV olur. Dosya bu cihazda okunur."
+     }
+    }
+   }
+  },
+  "saved_import": {
+   "extractionState": "manual",
+   "localizations": {
+    "ca": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Obre un fitxer"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Datei öffnen"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Open a file"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Abrir un archivo"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Ouvrir un fichier"
+     }
+    },
+    "it": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Apri un file"
+     }
+    },
+    "nl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Bestand openen"
+     }
+    },
+    "pl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Otwórz plik"
+     }
+    },
+    "pt": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Abrir um ficheiro"
+     }
+    },
+    "tr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Dosya aç"
+     }
+    }
+   }
+  },
+  "saved_other_apps": {
+   "extractionState": "manual",
+   "localizations": {
+    "ca": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "D’altres apps"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Aus anderen Apps"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "From other apps"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "De otras apps"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Depuis d’autres applis"
+     }
+    },
+    "it": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Da altre app"
+     }
+    },
+    "nl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Uit andere apps"
+     }
+    },
+    "pl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Z innych aplikacji"
+     }
+    },
+    "pt": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "De outras apps"
+     }
+    },
+    "tr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Diğer uygulamalardan"
+     }
+    }
+   }
+  },
+  "saved_unreadable": {
+   "extractionState": "manual",
+   "localizations": {
+    "ca": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Aquest fitxer no conté llocs llegibles."
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "In dieser Datei stehen keine lesbaren Orte."
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "This file holds no places the app can read."
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Este archivo no contiene lugares legibles."
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Ce fichier ne contient aucun lieu lisible."
+     }
+    },
+    "it": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Questo file non contiene luoghi leggibili."
+     }
+    },
+    "nl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Dit bestand bevat geen leesbare plekken."
+     }
+    },
+    "pl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "W tym pliku nie ma czytelnych miejsc."
+     }
+    },
+    "pt": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Este ficheiro não tem locais legíveis."
+     }
+    },
+    "tr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Bu dosyada okunabilir yer yok."
+     }
+    }
+   }
+  },
+  "saved_what": {
+   "extractionState": "manual",
+   "localizations": {
+    "ca": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Desar, importar i compartir llocs"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Orte merken, einlesen und teilen"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Keep, import and share places"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Guardar, importar y compartir lugares"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Garder, importer et partager des lieux"
+     }
+    },
+    "it": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Salvare, importare e condividere luoghi"
+     }
+    },
+    "nl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Plekken bewaren, importeren en delen"
+     }
+    },
+    "pl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Zapisuj, wczytuj i udostępniaj miejsca"
+     }
+    },
+    "pt": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Guardar, importar e partilhar locais"
+     }
+    },
+    "tr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Yerleri kaydet, içe aktar ve paylaş"
+     }
+    }
+   }
+  },
+  "saved_without": {
+   "extractionState": "manual",
+   "localizations": {
+    "ca": {
+     "variations": {
+      "plural": {
+       "many": {
+        "stringUnit": {
+         "state": "translated",
+         "value": "%1$ld entrades no diuen on són."
+        }
+       },
+       "one": {
+        "stringUnit": {
+         "state": "translated",
+         "value": "%1$ld entrada no diu on és."
+        }
+       },
+       "other": {
+        "stringUnit": {
+         "state": "translated",
+         "value": "%1$ld entrades no diuen on són."
+        }
+       }
+      }
+     }
+    },
+    "de": {
+     "variations": {
+      "plural": {
+       "one": {
+        "stringUnit": {
+         "state": "translated",
+         "value": "Bei %1$ld Eintrag steht nicht, wo er liegt."
+        }
+       },
+       "other": {
+        "stringUnit": {
+         "state": "translated",
+         "value": "Bei %1$ld Einträgen steht nicht, wo sie liegen."
+        }
+       }
+      }
+     }
+    },
+    "en": {
+     "variations": {
+      "plural": {
+       "one": {
+        "stringUnit": {
+         "state": "translated",
+         "value": "%1$ld entry does not say where it is."
+        }
+       },
+       "other": {
+        "stringUnit": {
+         "state": "translated",
+         "value": "%1$ld entries do not say where they are."
+        }
+       }
+      }
+     }
+    },
+    "es": {
+     "variations": {
+      "plural": {
+       "many": {
+        "stringUnit": {
+         "state": "translated",
+         "value": "%1$ld entradas no dicen dónde están."
+        }
+       },
+       "one": {
+        "stringUnit": {
+         "state": "translated",
+         "value": "%1$ld entrada no dice dónde está."
+        }
+       },
+       "other": {
+        "stringUnit": {
+         "state": "translated",
+         "value": "%1$ld entradas no dicen dónde están."
+        }
+       }
+      }
+     }
+    },
+    "fr": {
+     "variations": {
+      "plural": {
+       "many": {
+        "stringUnit": {
+         "state": "translated",
+         "value": "%1$ld entrées ne disent pas où elles sont."
+        }
+       },
+       "one": {
+        "stringUnit": {
+         "state": "translated",
+         "value": "%1$ld entrée ne dit pas où elle est."
+        }
+       },
+       "other": {
+        "stringUnit": {
+         "state": "translated",
+         "value": "%1$ld entrées ne disent pas où elles sont."
+        }
+       }
+      }
+     }
+    },
+    "it": {
+     "variations": {
+      "plural": {
+       "many": {
+        "stringUnit": {
+         "state": "translated",
+         "value": "%1$ld voci non dicono dove si trovano."
+        }
+       },
+       "one": {
+        "stringUnit": {
+         "state": "translated",
+         "value": "%1$ld voce non dice dove si trova."
+        }
+       },
+       "other": {
+        "stringUnit": {
+         "state": "translated",
+         "value": "%1$ld voci non dicono dove si trovano."
+        }
+       }
+      }
+     }
+    },
+    "nl": {
+     "variations": {
+      "plural": {
+       "one": {
+        "stringUnit": {
+         "state": "translated",
+         "value": "Bij %1$ld item staat niet waar het is."
+        }
+       },
+       "other": {
+        "stringUnit": {
+         "state": "translated",
+         "value": "Bij %1$ld items staat niet waar ze zijn."
+        }
+       }
+      }
+     }
+    },
+    "pl": {
+     "variations": {
+      "plural": {
+       "few": {
+        "stringUnit": {
+         "state": "translated",
+         "value": "Wpisy bez położenia: %1$ld."
+        }
+       },
+       "many": {
+        "stringUnit": {
+         "state": "translated",
+         "value": "Wpisy bez położenia: %1$ld."
+        }
+       },
+       "one": {
+        "stringUnit": {
+         "state": "translated",
+         "value": "%1$ld wpis nie mówi, gdzie jest."
+        }
+       },
+       "other": {
+        "stringUnit": {
+         "state": "translated",
+         "value": "Wpisy bez położenia: %1$ld."
+        }
+       }
+      }
+     }
+    },
+    "pt": {
+     "variations": {
+      "plural": {
+       "many": {
+        "stringUnit": {
+         "state": "translated",
+         "value": "%1$ld entradas não dizem onde ficam."
+        }
+       },
+       "one": {
+        "stringUnit": {
+         "state": "translated",
+         "value": "%1$ld entrada não diz onde fica."
+        }
+       },
+       "other": {
+        "stringUnit": {
+         "state": "translated",
+         "value": "%1$ld entradas não dizem onde ficam."
+        }
+       }
+      }
+     }
+    },
+    "tr": {
+     "variations": {
+      "plural": {
+       "one": {
+        "stringUnit": {
+         "state": "translated",
+         "value": "%1$ld kayıt yerini söylemiyor."
+        }
+       },
+       "other": {
+        "stringUnit": {
+         "state": "translated",
+         "value": "%1$ld kayıt yerini söylemiyor."
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "search_ai": {
    "extractionState": "manual",
    "localizations": {
@@ -42436,6 +46075,136 @@
     }
    }
   },
+  "shared_here": {
+   "extractionState": "manual",
+   "localizations": {
+    "ca": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Mostra al mapa"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Auf der Karte zeigen"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Show on the map"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Ver en el mapa"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Voir sur la carte"
+     }
+    },
+    "it": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Mostra sulla mappa"
+     }
+    },
+    "nl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Op de kaart tonen"
+     }
+    },
+    "pl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Pokaż na mapie"
+     }
+    },
+    "pt": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Ver no mapa"
+     }
+    },
+    "tr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Haritada göster"
+     }
+    }
+   }
+  },
+  "shared_unknown": {
+   "extractionState": "manual",
+   "localizations": {
+    "ca": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Aquest text no diu on és el lloc. Els enllaços curts de Google tampoc: comparteix l’enllaç complet o les coordenades."
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "In diesem Text steht nicht, wo der Ort liegt. Auch in kurzen Google-Links nicht: teile den vollen Link oder die Koordinaten."
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "This text does not say where the place is. Short Google links do not either: share the full link or the coordinates."
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Este texto no dice dónde está el lugar. Los enlaces cortos de Google tampoco: comparte el enlace completo o las coordenadas."
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Ce texte ne dit pas où est le lieu. Les liens courts de Google non plus : partage le lien complet ou les coordonnées."
+     }
+    },
+    "it": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Questo testo non dice dov’è il luogo. Nemmeno i link brevi di Google: condividi il link completo o le coordinate."
+     }
+    },
+    "nl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Deze tekst zegt niet waar de plek is. Korte Google-links ook niet: deel de volledige link of de coördinaten."
+     }
+    },
+    "pl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Ten tekst nie mówi, gdzie jest miejsce. Krótkie linki Google też nie: udostępnij pełny link lub współrzędne."
+     }
+    },
+    "pt": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Este texto não diz onde fica o local. Os links curtos da Google também não: partilha o link completo ou as coordenadas."
+     }
+    },
+    "tr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Bu metin yerin nerede olduğunu söylemiyor. Kısa Google bağlantıları da söylemez: tam bağlantıyı ya da koordinatları paylaş."
+     }
+    }
+   }
+  },
   "sources_aerial": {
    "extractionState": "manual",
    "localizations": {
@@ -47181,6 +50950,396 @@
     }
    }
   },
+  "steps_ahead": {
+   "extractionState": "manual",
+   "localizations": {
+    "ca": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Girs després del pròxim: %1$ld"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Abbiegungen nach der nächsten: %1$ld"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Turns ahead of the next one: %1$ld"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Giros después del próximo: %1$ld"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Étapes après la prochaine : %1$ld"
+     }
+    },
+    "it": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Svolte dopo la prossima: %1$ld"
+     }
+    },
+    "nl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Afslagen na de volgende: %1$ld"
+     }
+    },
+    "pl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Manewry po najbliższym: %1$ld"
+     }
+    },
+    "pt": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Viragens depois da próxima: %1$ld"
+     }
+    },
+    "tr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Sonrakinden sonraki dönüş: %1$ld"
+     }
+    }
+   }
+  },
+  "steps_all": {
+   "extractionState": "manual",
+   "localizations": {
+    "ca": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Tots els girs"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Alle Abbiegungen"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "All turns"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Todos los giros"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Toutes les étapes"
+     }
+    },
+    "it": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Tutte le svolte"
+     }
+    },
+    "nl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Alle afslagen"
+     }
+    },
+    "pl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Wszystkie manewry"
+     }
+    },
+    "pt": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Todas as viragens"
+     }
+    },
+    "tr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Tüm dönüşler"
+     }
+    }
+   }
+  },
+  "steps_before": {
+   "extractionState": "manual",
+   "localizations": {
+    "ca": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Gir anterior"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Vorige Abbiegung"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Previous turn"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Giro anterior"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Étape précédente"
+     }
+    },
+    "it": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Svolta precedente"
+     }
+    },
+    "nl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Vorige afslag"
+     }
+    },
+    "pl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Poprzedni manewr"
+     }
+    },
+    "pt": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Viragem anterior"
+     }
+    },
+    "tr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Önceki dönüş"
+     }
+    }
+   }
+  },
+  "steps_next": {
+   "extractionState": "manual",
+   "localizations": {
+    "ca": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Gir següent"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Folgende Abbiegung"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Following turn"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Giro siguiente"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Étape suivante"
+     }
+    },
+    "it": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Svolta successiva"
+     }
+    },
+    "nl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Volgende afslag"
+     }
+    },
+    "pl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Następny manewr"
+     }
+    },
+    "pt": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Viragem seguinte"
+     }
+    },
+    "tr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Sonraki dönüş"
+     }
+    }
+   }
+  },
+  "steps_now": {
+   "extractionState": "manual",
+   "localizations": {
+    "ca": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Torna al pròxim gir"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Zurück zur nächsten Abbiegung"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Back to the next turn"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Volver al próximo giro"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Revenir à la prochaine étape"
+     }
+    },
+    "it": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Torna alla prossima svolta"
+     }
+    },
+    "nl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Terug naar de volgende afslag"
+     }
+    },
+    "pl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Wróć do najbliższego manewru"
+     }
+    },
+    "pt": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Voltar à próxima viragem"
+     }
+    },
+    "tr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Sıradaki dönüşe geri git"
+     }
+    }
+   }
+  },
+  "stop_hint": {
+   "extractionState": "manual",
+   "localizations": {
+    "ca": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Toca un lloc per parar-t’hi."
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Tippe auf einen Ort, um dort Halt zu machen."
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Tap a place to stop there on the way."
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Toca un lugar para parar allí."
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Touche un lieu pour t’y arrêter."
+     }
+    },
+    "it": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Tocca un luogo per fermarti lì."
+     }
+    },
+    "nl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Tik op een plek om daar te stoppen."
+     }
+    },
+    "pl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Dotknij miejsca, by się tam zatrzymać."
+     }
+    },
+    "pt": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Toca num local para parar lá."
+     }
+    },
+    "tr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Orada durmak için bir yere dokun."
+     }
+    }
+   }
+  },
   "trip_get_map": {
    "extractionState": "manual",
    "localizations": {
@@ -49485,6 +53644,331 @@
      "stringUnit": {
       "state": "translated",
       "value": "Karavan"
+     }
+    }
+   }
+  },
+  "voice_auto": {
+   "extractionState": "manual",
+   "localizations": {
+    "ca": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Veu del sistema: automàtica"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Systemstimme: automatisch gewählt"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "System voice: chosen automatically"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Voz del sistema: automática"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Voix du système : automatique"
+     }
+    },
+    "it": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Voce di sistema: automatica"
+     }
+    },
+    "nl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Systeemstem: automatisch"
+     }
+    },
+    "pl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Głos systemowy: automatyczny"
+     }
+    },
+    "pt": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Voz do sistema: automática"
+     }
+    },
+    "tr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Sistem sesi: otomatik"
+     }
+    }
+   }
+  },
+  "voice_fast": {
+   "extractionState": "manual",
+   "localizations": {
+    "ca": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Més ràpid"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Schneller"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Faster"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Más rápido"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Plus rapide"
+     }
+    },
+    "it": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Più veloce"
+     }
+    },
+    "nl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Sneller"
+     }
+    },
+    "pl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Szybciej"
+     }
+    },
+    "pt": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Mais rápido"
+     }
+    },
+    "tr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Daha hızlı"
+     }
+    }
+   }
+  },
+  "voice_next_hint": {
+   "extractionState": "manual",
+   "localizations": {
+    "ca": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Toca per a la veu següent i escolta-la."
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Tippe für die nächste Stimme und höre sie dir an."
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Tap for the next voice, then listen to it."
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Toca para la voz siguiente y escúchala."
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Touche pour la voix suivante, puis écoute-la."
+     }
+    },
+    "it": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Tocca per la voce successiva, poi ascoltala."
+     }
+    },
+    "nl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Tik voor de volgende stem en luister ernaar."
+     }
+    },
+    "pl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Dotknij, by wybrać następny głos, i posłuchaj."
+     }
+    },
+    "pt": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Toca para a voz seguinte e ouve-a."
+     }
+    },
+    "tr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Sonraki ses için dokun, sonra dinle."
+     }
+    }
+   }
+  },
+  "voice_nth": {
+   "extractionState": "manual",
+   "localizations": {
+    "ca": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Veu del sistema %1$ld de %2$ld"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Systemstimme %1$ld von %2$ld"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "System voice %1$ld of %2$ld"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Voz del sistema %1$ld de %2$ld"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Voix du système %1$ld sur %2$ld"
+     }
+    },
+    "it": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Voce di sistema %1$ld di %2$ld"
+     }
+    },
+    "nl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Systeemstem %1$ld van %2$ld"
+     }
+    },
+    "pl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Głos systemowy %1$ld z %2$ld"
+     }
+    },
+    "pt": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Voz do sistema %1$ld de %2$ld"
+     }
+    },
+    "tr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Sistem sesi %1$ld / %2$ld"
+     }
+    }
+   }
+  },
+  "voice_slow": {
+   "extractionState": "manual",
+   "localizations": {
+    "ca": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Més lent"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Langsamer"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Slower"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Más lento"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Plus lent"
+     }
+    },
+    "it": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Più lento"
+     }
+    },
+    "nl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Langzamer"
+     }
+    },
+    "pl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Wolniej"
+     }
+    },
+    "pt": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Mais lento"
+     }
+    },
+    "tr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Daha yavaş"
      }
     }
    }
@@ -52377,6 +56861,71 @@
      "stringUnit": {
       "state": "translated",
       "value": "Evet, güzeldi"
+     }
+    }
+   }
+  },
+  "way_quicker": {
+   "extractionState": "manual",
+   "localizations": {
+    "ca": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%1$@ més ràpid"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%1$@ schneller"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%1$@ quicker"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%1$@ más rápido"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%1$@ plus rapide"
+     }
+    },
+    "it": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%1$@ più veloce"
+     }
+    },
+    "nl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%1$@ sneller"
+     }
+    },
+    "pl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "szybciej o %1$@"
+     }
+    },
+    "pt": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%1$@ mais rápido"
+     }
+    },
+    "tr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%1$@ daha hızlı"
      }
     }
    }
@@ -55758,6 +60307,201 @@
      "stringUnit": {
       "state": "translated",
       "value": "Öylesine çık"
+     }
+    }
+   }
+  },
+  "widget_places_description": {
+   "extractionState": "manual",
+   "localizations": {
+    "ca": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Les teves destinacions més probables, amb un toc."
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Deine wahrscheinlichsten Ziele, je ein Tipp."
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Your likeliest destinations, one tap each."
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Tus destinos más probables, con un toque."
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Tes destinations les plus probables, en un geste."
+     }
+    },
+    "it": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Le tue mete più probabili, con un tocco."
+     }
+    },
+    "nl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Je waarschijnlijkste bestemmingen, met één tik."
+     }
+    },
+    "pl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Najbardziej prawdopodobne cele, jednym dotknięciem."
+     }
+    },
+    "pt": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Os teus destinos mais prováveis, com um toque."
+     }
+    },
+    "tr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "En olası hedeflerin, tek dokunuşla."
+     }
+    }
+   }
+  },
+  "widget_places_empty": {
+   "extractionState": "manual",
+   "localizations": {
+    "ca": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Desa un lloc a Longcut i apareixerà aquí."
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Merke dir einen Ort in Longcut, dann steht er hier."
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Save a place in Longcut, and it stands here."
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Guarda un lugar en Longcut y aparecerá aquí."
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Enregistre un lieu dans Longcut, il s’affichera ici."
+     }
+    },
+    "it": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Salva un luogo in Longcut e comparirà qui."
+     }
+    },
+    "nl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Bewaar een plek in Longcut, dan staat hij hier."
+     }
+    },
+    "pl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Zapisz miejsce w Longcut, a pojawi się tutaj."
+     }
+    },
+    "pt": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Guarda um local no Longcut e ele aparece aqui."
+     }
+    },
+    "tr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Longcut’ta bir yer kaydet, burada görünsün."
+     }
+    }
+   }
+  },
+  "widget_places_name": {
+   "extractionState": "manual",
+   "localizations": {
+    "ca": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "On vas?"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Wohin?"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Where to?"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "¿Adónde?"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "On va où ?"
+     }
+    },
+    "it": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Dove andiamo?"
+     }
+    },
+    "nl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Waarheen?"
+     }
+    },
+    "pl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Dokąd?"
+     }
+    },
+    "pt": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Para onde?"
+     }
+    },
+    "tr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Nereye?"
      }
     }
    }

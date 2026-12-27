@@ -5,9 +5,9 @@
     <string name="settings_units_km">Kilometers</string>
     <string name="settings_units_ft">Mijlen en voet</string>
     <string name="settings_units_yd">Mijlen en yards</string>
-    <string name="guide_say_in_ft">Over %1$d voet: %2$s</string>
-    <string name="guide_say_in_yd">Over %1$d yard: %2$s</string>
-    <string name="guide_say_in_mi">Over %1$s: %2$s</string>
+    <string name="guide_say_in_ft">Over %1$d voet, %2$s</string>
+    <string name="guide_say_in_yd">Over %1$d yard, %2$s</string>
+    <string name="guide_say_in_mi">Over %1$s, %2$s</string>
     <string name="guide_mile_quarter">een kwart mijl</string>
     <string name="guide_mile_half">een halve mijl</string>
     <string name="guide_mile_three_quarters">driekwart mijl</string>

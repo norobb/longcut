@@ -33,9 +33,9 @@
     <string name="guide_onto_ferry">en el ferri</string>
     <string name="guide_onto_bridleway">por el camino de herradura</string>
     <string name="guide_onto_corridor">por el pasaje</string>
-    <string name="guide_say_in_m">En %1$d metros: %2$s</string>
-    <string name="guide_say_in_km">En %1$s kilómetros: %2$s</string>
-    <string name="guide_say_now">Ahora: %1$s</string>
+    <string name="guide_say_in_m">En %1$d metros, %2$s</string>
+    <string name="guide_say_in_km">En %1$s kilómetros, %2$s</string>
+    <string name="guide_say_now">Ahora %1$s</string>
     <string name="guide_say_exit">Toma la salida %1$s</string>
     <string name="guide_say_then">%1$s, luego %2$s</string>
     <string name="guide_say_off">Te has salido de la ruta.</string>

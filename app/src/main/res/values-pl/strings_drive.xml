@@ -39,7 +39,7 @@
     <string name="drive_map">Mapa online</string>
     <string name="drive_map_who">Uzupełnia mapę poza twoimi regionami. OpenFreeMap widzi twój adres IP i oglądany fragment mapy.</string>
     <string name="drive_traffic">Ruch na żywo w aucie</string>
-    <string name="drive_traffic_who">Gdy planujesz przejazd i co trzy minuty w drodze. Autobahn GmbH (Niemcy) poznaje numery autostrad z twojej trasy. Hiszpania, Holandia i Nowy Jork wysyłają pełne listy i nie wiedzą nic o trasie. Z własnym kluczem TomTom poznaje okolicę trasy. Wszyscy widzą twój adres IP.</string>
+    <string name="drive_traffic_who">Gdy planujesz przejazd i co trzy minuty w drodze. Autobahn GmbH (Niemcy) poznaje numery autostrad z twojej trasy. Hiszpania, Katalonia, Francja, Holandia i Nowy Jork wysyłają pełne listy i nie wiedzą nic o trasie. Z własnym kluczem TomTom poznaje okolicę trasy. Wszyscy widzą twój adres IP.</string>
     <string name="drive_cameras">Fotoradary</string>
     <string name="drive_cameras_about">Pozycje fotoradarów przychodzą z regionem i są sprawdzane na urządzeniu. Nic nie jest wysyłane. Prawo różni się między krajami, a za to, co włączysz, odpowiadasz ty.</string>
     <string name="drive_cameras_none">Pobierz region, by ustawić to dla jego kraju.</string>

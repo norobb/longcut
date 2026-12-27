@@ -91,13 +91,14 @@ internal fun trip(ctx: CarContext, s: GuideState): Trip? {
 }
 
 /** Pan and zoom, also for cars without a touch screen. */
-internal fun mapButtons(ctx: CarContext): ActionStrip {
+internal fun mapButtons(ctx: CarContext, centre: Boolean = false): ActionStrip {
     fun zoom(icon: Int, factor: Float) = Action.Builder()
         .setIcon(CarIcon.Builder(IconCompat.createWithResource(ctx, icon)).build())
         .setOnClickListener { carZoom.tryEmit(factor) }.build()
     return ActionStrip.Builder()
         // Ohne diesen Knopf reicht das Auto keine Gesten weiter.
         .addAction(Action.PAN).addAction(zoom(R.drawable.ic_zoom_in, 2f)).addAction(zoom(R.drawable.ic_zoom_out, 0.5f))
+        .apply { if (centre) addAction(Action.Builder().setIcon(CarIcon.Builder(IconCompat.createWithResource(ctx, R.drawable.ic_locate)).build()).setOnClickListener { carCentre.tryEmit(Unit) }.build()) }
         .build()
 }
 
@@ -142,26 +143,40 @@ internal class CarAlerts(private val ctx: CarContext) {
     }
 }
 
-internal fun guideTemplate(ctx: CarContext, s: GuideState?): NavigationTemplate {
+/** Everything the template says, so that it is only sent again when that changes. */
+internal fun guideKey(ctx: CarContext, s: GuideState): Any {
+    val v = s.view
+    val res = ctx.resources
+    return listOf(
+        System.identityHashCode(s.session.route), s.rerouting, s.approaching, v?.offRoute, s.weakGps && !s.coasting, v?.step,
+        v?.let { res.distance(it.stepDistM) }, v?.let { res.distance(it.leftM) }, v?.let { (it.leftS / 60).toInt() }, s.approaching && s.toStart > 0,
+    )
+}
+
+internal fun guideTemplate(ctx: CarContext, s: GuideState?, strip: ActionStrip? = null): NavigationTemplate {
     val view = s?.view
     val step = view?.let { s.session.route.steps.getOrNull(it.step) }
     val message = when {
         s?.approaching == true -> R.string.guide_to_start
-        view?.offRoute == true && !s.rerouting -> R.string.guide_off_route
+        // Said in words: a spinner alone does not tell why the turn is gone.
+        s?.rerouting == true -> R.string.guide_rerouting
+        view?.offRoute == true -> R.string.guide_off_route
         s?.weakGps == true && !s.coasting -> R.string.guide_weak_gps
         else -> null
     }
     val info = when {
-        message != null -> MessageInfo.Builder(ctx.getString(message)).apply { if (s?.approaching == true) setText(ctx.resources.distance(s.toStart)) }.build()
-        step == null || s.rerouting -> RoutingInfo.Builder().setLoading(true).build()
+        message != null -> MessageInfo.Builder(ctx.getString(message)).apply {
+            if (s?.approaching == true) setText(ctx.resources.distance(s.toStart))
+            else if (message == R.string.guide_off_route) setText(ctx.getString(R.string.guide_way_back))
+        }.build()
+        step == null -> RoutingInfo.Builder().setLoading(true).build()
         else -> RoutingInfo.Builder().setCurrentStep(carStep(ctx, step), distance(view.stepDistM)).apply {
             // Two turns close together: the car shows both, by the same rule as the voice.
             wording(s.session.profile, s.session.route.steps, view.step, now = false, s.fix?.speed).then?.let { setNextStep(carStep(ctx, it)) }
         }.build()
     }
-    val end = Action.Builder().setTitle(ctx.getString(R.string.guide_end)).setOnClickListener { Guide.stop(ctx) }.build()
-    val b = NavigationTemplate.Builder().setNavigationInfo(info).setActionStrip(ActionStrip.Builder().addAction(end).build())
-        .setMapActionStrip(mapButtons(ctx))
+    val actions = strip ?: ActionStrip.Builder().addAction(Action.Builder().setTitle(ctx.getString(R.string.guide_end)).setOnClickListener { Guide.stop(ctx) }.build()).build()
+    val b = NavigationTemplate.Builder().setNavigationInfo(info).setActionStrip(actions).setMapActionStrip(mapButtons(ctx, centre = true))
     if (view != null) b.setDestinationTravelEstimate(estimate(view.leftM, view.leftS))
     return b.build()
 }

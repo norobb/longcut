@@ -2,46 +2,76 @@ package io.github.norobb.longcut.car
 
 import android.content.Context
 import android.graphics.Rect
+import android.graphics.drawable.GradientDrawable
 import android.os.SystemClock
+import android.text.SpannableStringBuilder
+import android.text.style.AbsoluteSizeSpan
+import android.view.Choreographer
 import android.view.Gravity
 import android.view.View
 import android.widget.FrameLayout
+import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.compose.ui.graphics.toArgb
 import io.github.norobb.longcut.App
 import io.github.norobb.longcut.R
 import io.github.norobb.longcut.core.CoreError
 import io.github.norobb.longcut.core.Fix
-import io.github.norobb.longcut.core.Profile
 import io.github.norobb.longcut.core.Route
-import io.github.norobb.longcut.data.fixes
-import io.github.norobb.longcut.data.mapFiles
+import io.github.norobb.longcut.core.Turn
 import io.github.norobb.longcut.data.Vehicle
 import io.github.norobb.longcut.data.VehicleColour
+import io.github.norobb.longcut.data.fixes
+import io.github.norobb.longcut.data.mapFiles
+import io.github.norobb.longcut.map.FRAME_MS
+import io.github.norobb.longcut.map.FollowLogic
 import io.github.norobb.longcut.map.MapFiles
 import io.github.norobb.longcut.map.MapRoute
 import io.github.norobb.longcut.map.Shown
 import io.github.norobb.longcut.map.tileBounds
 import io.github.norobb.longcut.map.Mark
 import io.github.norobb.longcut.map.Me
+import io.github.norobb.longcut.map.SRC_CAMERAS
 import io.github.norobb.longcut.map.SRC_ME
 import io.github.norobb.longcut.map.SRC_PLACES
 import io.github.norobb.longcut.map.SRC_ROUTES
+import io.github.norobb.longcut.map.SRC_TRAFFIC
+import io.github.norobb.longcut.map.Shot
+import io.github.norobb.longcut.map.Travel
 import io.github.norobb.longcut.map.VEHICLE
-import io.github.norobb.longcut.map.vehicleBitmap
-import io.github.norobb.longcut.map.vehicleColor
+import io.github.norobb.longcut.map.camerasJson
 import io.github.norobb.longcut.map.icons
 import io.github.norobb.longcut.map.mapColors
 import io.github.norobb.longcut.map.mapStyle
 import io.github.norobb.longcut.map.marksJson
 import io.github.norobb.longcut.map.meJson
+import io.github.norobb.longcut.map.moved
 import io.github.norobb.longcut.map.routesJson
+import io.github.norobb.longcut.map.trafficJson
+import io.github.norobb.longcut.map.vehicleBitmap
+import io.github.norobb.longcut.map.vehicleColor
+import io.github.norobb.longcut.nav.Aim
+import io.github.norobb.longcut.nav.Glide
 import io.github.norobb.longcut.nav.GuideState
+import io.github.norobb.longcut.nav.Lens
+import io.github.norobb.longcut.nav.LimitSign
+import io.github.norobb.longcut.nav.Track
+import io.github.norobb.longcut.nav.aimOf
+import io.github.norobb.longcut.nav.facing
+import io.github.norobb.longcut.nav.limitSign
+import io.github.norobb.longcut.nav.mapCameras
+import io.github.norobb.longcut.nav.mapTraffic
+import io.github.norobb.longcut.nav.shown
 import io.github.norobb.longcut.ui.Day
 import io.github.norobb.longcut.ui.Night
+import io.github.norobb.longcut.ui.SignColors
+import kotlin.math.log2
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
@@ -50,11 +80,10 @@ import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.MapLibreMapOptions
 import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.Style
-import kotlin.math.log2
 import org.maplibre.android.style.sources.GeoJsonSource
 
-/** Dieselbe Karte wie auf dem Handy: gleicher Stil, gleiche Quellen. */
-class MapLibrePane(private val ctx: Context) : MapPane {
+/** Dieselbe Karte wie auf dem Handy: gleicher Stil, gleiche Quellen, and the same movement between the fixes ([Glide], [FollowLogic], [Lens]). */
+class MapLibrePane(private val ctx: Context, private val dpi: Float = ctx.resources.displayMetrics.density) : MapPane {
     private val scope = MainScope()
     private val app = ctx.applicationContext as App
     private var map: MapLibreMap? = null
@@ -65,14 +94,28 @@ class MapLibrePane(private val ctx: Context) : MapPane {
     private var state: GuideState? = null
     private var area = Rect()
     private var preview = emptyList<Route>()
+    private var places = emptyList<Mark>()
     /** Own position while nothing is being driven. */
     private var here: Fix? = null
     /** The vehicle image the style holds. */
     private var vehicle: Pair<Vehicle, VehicleColour>? = null
-    /** The camera has been put behind the car once; from then on a zoom of one's own stays. */
-    private var driving = false
     /** So lange bleibt die Karte, wo sie von Hand hingeschoben wurde. */
     private var heldUntil = 0L
+
+    private val glide = Glide()
+    private var track: Track? = null
+    private var logic = FollowLogic()
+    private val lens = Lens()
+    /** How to look at the road; null while nothing is being driven. */
+    private var shot: Shot? = null
+    private var seenAt = -1L
+    private var drawn: Me? = null
+    private var ticking = false
+    private var lastFrame = 0L
+    /** What the slow sources show, so that a fix does not write a long route again. */
+    private var lines: Any? = null
+    private var points: Any? = null
+    private var writing: Job? = null
 
     // TextureView: Eine SurfaceView bliebe auf einem virtuellen Display leer.
     private val mapView = MapView(ctx, MapLibreMapOptions.createFromAttributes(ctx).textureMode(true))
@@ -80,10 +123,17 @@ class MapLibrePane(private val ctx: Context) : MapPane {
         setText(R.string.map_credit)
         textSize = 12f
     }
+    private val sign = LimitView(ctx)
+    private val corner = LinearLayout(ctx).apply {
+        orientation = LinearLayout.VERTICAL
+        addView(sign, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { setMargins((8 * dpi).toInt(), 0, 0, (8 * dpi).toInt()) })
+        addView(credit, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+    }
     override val view: View = FrameLayout(ctx).apply {
         addView(mapView)
-        addView(credit, FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM or Gravity.START))
+        addView(corner, FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM or Gravity.START))
     }
+    private val frame = Choreographer.FrameCallback { tick() }
 
     init {
         mapView.onCreate(null)
@@ -100,9 +150,10 @@ class MapLibrePane(private val ctx: Context) : MapPane {
             load()
         }
         scope.launch {
-            fixes(ctx, 2_000).collect {
+            fixes(ctx, 1_000).collect {
                 here = it
-                if (state == null) draw()
+                carHere = it
+                if (state == null) aim()
             }
         }
     }
@@ -112,11 +163,12 @@ class MapLibrePane(private val ctx: Context) : MapPane {
         val c = if (dark) Night else Day
         credit.setTextColor(c.ink.toArgb())
         credit.setBackgroundColor(c.ground.toArgb())
+        sign.board = c
         load()
     }
 
     private fun coverage(m: MapLibreMap) {
-        net.look(m)
+        net.look(m, often = state != null)
         net.solid(m, state != null)
         credit.text = if (net.wanted) "OpenFreeMap © OpenMapTiles Data from OpenStreetMap" else ctx.getString(R.string.map_credit)
     }
@@ -134,19 +186,37 @@ class MapLibrePane(private val ctx: Context) : MapPane {
             net.loaded(s)
             coverage(m)
             vehicle = null
+            lines = null
+            points = null
+            drawn = null
             draw()
         }
     }
 
-    override fun show(state: GuideState?, area: Rect, preview: List<Route>) {
+    override fun show(state: GuideState?, area: Rect, preview: List<Route>, places: List<Mark>) {
+        if (this.preview !== preview) heldUntil = 0
+        if (state?.session?.route !== this.state?.session?.route) {
+            track = state?.let { Track(it.session.route.line) }
+            seenAt = -1
+        }
+        if ((state == null) != (this.state == null)) {
+            logic = FollowLogic()
+            lens.reset()
+            shot = null
+        }
         this.state = state
         this.preview = preview
-        this.area = Rect(area)
-        (credit.layoutParams as FrameLayout.LayoutParams).apply {
-            leftMargin = area.left
-            bottomMargin = (view.height - area.bottom).coerceAtLeast(0)
+        this.places = places
+        if (this.area != area) {
+            this.area = Rect(area)
+            (corner.layoutParams as FrameLayout.LayoutParams).apply {
+                leftMargin = area.left
+                bottomMargin = (view.height - area.bottom).coerceAtLeast(0)
+            }
+            corner.requestLayout()
         }
-        credit.requestLayout()
+        sign.show(state?.let(::limitSign))
+        aim()
         draw()
     }
 
@@ -154,46 +224,131 @@ class MapLibrePane(private val ctx: Context) : MapPane {
 
     override fun zoom(factor: Float) = byHand { if (factor > 0) it.moveCamera(CameraUpdateFactory.zoomBy(log2(factor.toDouble()))) }
 
+    override fun centre() {
+        heldUntil = 0
+        lens.reset()
+        wake()
+    }
+
     private fun byHand(move: (MapLibreMap) -> Unit) {
         val m = map ?: return
         heldUntil = SystemClock.elapsedRealtime() + 10_000
+        lens.reset()
         move(m)
+        wake()
     }
 
+    /** Hands what a fix brought to the marker and to the camera. */
+    private fun aim() {
+        val now = SystemClock.elapsedRealtime()
+        val g = state
+        if (g == null) {
+            val f = here ?: return
+            glide.aim(Aim(f.at, facing(f.bearing, f.speed, null, inCar = true) ?: drawn?.bearing, (f.speed ?: 0.0).takeIf { f.bearing != null && it > 2 } ?: 0.0, f.elapsedMs), now)
+        } else if (g.seenAt != seenAt) {
+            // The same state comes again with cameras or traffic; only a new fix says where one is.
+            val aim = track?.let { aimOf(g, it) } ?: return
+            seenAt = g.seenAt
+            glide.aim(aim, now)
+            val set = app.store.settings()
+            val v = g.view!!
+            val turn = g.session.route.steps.getOrNull(v.step)?.turn
+            val ahead = area.height() * (if (set.headingUp) 1 / 3.0 else 1 / 2.0) / dpi
+            shot = logic.next(
+                Travel.CAR, g.fix?.speed, g.heading, v.stepDistM.takeUnless { g.apart || turn == null || turn == Turn.STRAIGHT || turn == Turn.DEPART },
+                v.step, ahead, g.place[0], set.mapTilt, set.headingUp, set.autoZoom,
+            )
+        }
+        wake()
+    }
+
+    private fun wake() {
+        if (ticking || map == null) return
+        ticking = true
+        Choreographer.getInstance().postFrameCallback(frame)
+    }
+
+    private fun tick() {
+        ticking = false
+        val m = map ?: return
+        val now = SystemClock.elapsedRealtime()
+        if (now - lastFrame >= FRAME_MS - 8) {
+            lastFrame = now
+            step(m, now)
+        }
+        // While it is held, the camera has to find its way back by itself.
+        if (!glide.still(now) || now < heldUntil || now - heldUntil < 1_000) wake()
+    }
+
+    private fun step(m: MapLibreMap, now: Long) {
+        val s = style ?: return
+        val pose = glide.pose(now) ?: return
+        val set = app.store.settings()
+        val g = state
+        // In the car it is the chosen vehicle that stands there, driving or not.
+        val me = Me(pose.at, (g?.fix ?: here)?.acc ?: 0.0, pose.heading, vehicle = true)
+        if (moved(drawn, me)) {
+            drawn = me
+            s.getSourceAs<GeoJsonSource>(SRC_ME)?.setGeoJson(meJson(me))
+        }
+        if (now < heldUntil) return
+        if (g != null) {
+            val look = lens.next(shot ?: return, pose.heading, set.headingUp, false, now)
+            // Der Standort liegt im unteren Drittel des freien Ausschnitts.
+            // North up, the way may lead anywhere: then it stays in the middle.
+            val c = CameraPosition.Builder().target(LatLng(pose.at[0], pose.at[1])).tilt(look.tilt).bearing(look.bearing).padding(insets(if (set.headingUp) area.height() / 3.0 else 0.0))
+            look.zoom?.let(c::zoom)
+            m.cameraPosition = c.build()
+        } else if (preview.isEmpty() && places.isEmpty()) {
+            m.cameraPosition = CameraPosition.Builder().tilt(0.0).bearing(0.0).target(LatLng(pose.at[0], pose.at[1])).zoom(15.0).padding(insets()).build()
+        }
+    }
+
+    /** Everything that does not move: routes, places, reports. Only what changed is written, and away from the screen's thread. */
     private fun draw() {
         val m = map ?: return
         val s = style ?: return
-        fun put(id: String, json: String) { s.getSourceAs<GeoJsonSource>(id)?.setGeoJson(json) }
         val set = app.store.settings()
         if (net.allowed != set.onlineMap) return load()
         if (vehicle != set.vehicle to set.vehicleColour) {
             vehicle = set.vehicle to set.vehicleColour
             val colors = if (dark) Night else Day
-            s.addImage(VEHICLE, vehicleBitmap(ctx.resources.displayMetrics.density, set.vehicle, vehicleColor(set.vehicleColour, colors), colors))
+            s.addImage(VEHICLE, vehicleBitmap(dpi, set.vehicle, vehicleColor(set.vehicleColour, colors), colors))
         }
-        val g = state ?: run {
-            driving = false
-            put(SRC_ROUTES, routesJson(preview.mapIndexed { i, r -> MapRoute(r, i == 0) }))
-            put(SRC_PLACES, marksJson(listOfNotNull(preview.firstOrNull()?.let { Mark(it.line.last(), "pin", pin = true) })))
-            put(SRC_ME, meJson(here?.let { Me(it.at, it.acc, it.bearing) }))
-            overview(m)
-            return
+        val g = state
+        // Twenty metres of line under the car are not worth writing a whole route for.
+        val done = ((g?.view?.state?.m ?: 0.0) / 20).toInt()
+        val nextLines = listOf(g?.session?.route?.let(System::identityHashCode), g?.offer?.route?.let(System::identityHashCode), done, preview.map(System::identityHashCode))
+        val fresh = nextLines != lines
+        if (fresh) lines = nextLines
+        val route = g?.session?.route
+        val routes = when {
+            !fresh -> null
+            g == null -> preview.mapIndexed { i, r -> MapRoute(r, i == 0) }
+            else -> listOfNotNull(g.offer?.route?.let { MapRoute(it, false) }, MapRoute(route!!, true, from = g.view?.state?.m ?: 0.0))
         }
-        val route = g.session.route
-        val v = g.view
-        put(SRC_ROUTES, routesJson(listOf(MapRoute(route, true, from = v?.state?.m ?: 0.0))))
-        put(SRC_PLACES, marksJson(route.pois.map { Mark(it.at, "poi-${it.kind}", it.name) } + Mark(route.line.last(), "pin", pin = true)))
-        // Neben der Route zählt der gemessene Punkt, nicht der auf der Linie.
-        val at = v?.let { if (g.aside) g.fix?.at ?: it.at else it.at } ?: route.line.first()
-        put(SRC_ME, meJson(v?.let { Me(at, g.fix?.acc ?: 0.0, g.heading, g.session.profile == Profile.CAR) }))
-        if (SystemClock.elapsedRealtime() < heldUntil) return
-        // Der Standort liegt im unteren Drittel des freien Ausschnitts.
-        // North up, the way may lead anywhere: then it stays in the middle.
-        val padding = insets(if (set.headingUp) area.height() / 3.0 else 0.0)
-        val zoom = if (set.autoZoom || !driving) 16.0 else m.cameraPosition.zoom
-        driving = true
-        m.cameraPosition = CameraPosition.Builder().target(LatLng(at[0], at[1])).zoom(zoom).tilt(if (set.mapTilt) 40.0 else 0.0)
-            .bearing(if (set.headingUp) g.heading else 0.0).padding(padding).build()
+        val nextPoints = listOf(route?.let(System::identityHashCode), preview.firstOrNull()?.let(System::identityHashCode), places, g?.session?.via, g?.cameras?.size, g?.traffic?.let(System::identityHashCode))
+        val freshPoints = nextPoints != points
+        if (freshPoints) points = nextPoints
+        if (routes == null && !freshPoints) return
+        val before = writing
+        writing = scope.launch {
+            before?.join()
+            val texts = withContext(Dispatchers.Default) {
+                listOfNotNull(
+                    routes?.let { SRC_ROUTES to routesJson(it) },
+                    if (!freshPoints) null else SRC_PLACES to marksJson(
+                        places + route?.pois.orEmpty().map { Mark(it.at, "poi-${it.kind}", it.name) } + g?.session?.via.orEmpty().map { Mark(it, "stop") } +
+                            listOfNotNull((route ?: preview.firstOrNull())?.let { Mark(it.line.last(), "pin", pin = true) }),
+                    ),
+                    if (!freshPoints) null else SRC_TRAFFIC to trafficJson(g?.mapTraffic().orEmpty()),
+                    if (!freshPoints) null else SRC_CAMERAS to camerasJson(g?.mapCameras().orEmpty()),
+                )
+            }
+            if (style !== s) return@launch
+            texts.forEach { (id, json) -> s.getSourceAs<GeoJsonSource>(id)?.setGeoJson(json) }
+        }
+        if (g == null) overview(m)
     }
 
     private fun insets(top: Double = 0.0) = doubleArrayOf(
@@ -201,24 +356,58 @@ class MapLibrePane(private val ctx: Context) : MapPane {
         (view.width - area.right).coerceAtLeast(0).toDouble(), (view.height - area.bottom).coerceAtLeast(0).toDouble(),
     )
 
-    /** North up: all previewed routes, else the own position. */
+    /** North up: all previewed routes or places. */
     private fun overview(m: MapLibreMap) {
         if (SystemClock.elapsedRealtime() < heldUntil) return
-        val points = preview.flatMap { r -> r.line.map { LatLng(it[0], it[1]) } }
-        val flat = CameraPosition.Builder().tilt(0.0).bearing(0.0)
-        if (points.size > 1 && view.width > 0) {
-            val (l, t, r, b) = insets().map { it.toInt() + 40 }
-            m.cameraPosition = flat.padding(doubleArrayOf(0.0, 0.0, 0.0, 0.0)).build()
-            m.moveCamera(CameraUpdateFactory.newLatLngBounds(LatLngBounds.Builder().includes(points).build(), l, t, r, b))
-        } else here?.let { m.cameraPosition = flat.target(LatLng(it.at[0], it.at[1])).zoom(15.0).padding(insets()).build() }
+        val shown = if (preview.isNotEmpty()) preview.flatMap { it.line } else places.map { it.at } + listOfNotNull(here?.at)
+        if (shown.size < 2 || view.width == 0 || preview.isEmpty() && places.isEmpty()) return
+        val (l, t, r, b) = insets().map { it.toInt() + 40 }
+        m.cameraPosition = CameraPosition.Builder().tilt(0.0).bearing(0.0).padding(doubleArrayOf(0.0, 0.0, 0.0, 0.0)).build()
+        m.moveCamera(CameraUpdateFactory.newLatLngBounds(LatLngBounds.Builder().includes(shown.map { LatLng(it[0], it[1]) }).build(), l, t, r, b))
     }
 
     override fun close() {
         scope.cancel()
+        Choreographer.getInstance().removeFrameCallback(frame)
         map = null
         style = null
         mapView.onPause()
         mapView.onStop()
         mapView.onDestroy()
+    }
+}
+
+/** The signposted limit beside the road, over the map. Red once one is too fast, and then with a word, not by colour alone. */
+class LimitView(ctx: Context) : TextView(ctx) {
+    var board: SignColors = Day
+        set(c) { field = c; paint(now) }
+    private var now: LimitSign? = null
+
+    init {
+        gravity = Gravity.CENTER
+        visibility = View.GONE
+        val pad = (10 * resources.displayMetrics.density).toInt()
+        setPadding(pad, pad / 2, pad, pad / 2)
+    }
+
+    fun show(s: LimitSign?) {
+        if (s == now) return
+        now = s
+        paint(s)
+    }
+
+    private fun paint(s: LimitSign?) {
+        visibility = if (s == null) View.GONE else View.VISIBLE
+        if (s == null) return
+        val ink = if (s.over) board.ground else board.ink
+        background = GradientDrawable().apply {
+            cornerRadius = 12 * resources.displayMetrics.density
+            setColor((if (s.over) board.rowan else board.sheet).toArgb())
+            setStroke((2 * resources.displayMetrics.density).toInt(), ink.toArgb())
+        }
+        setTextColor(ink.toArgb())
+        text = if (s.kmh == 255) context.getString(R.string.drive_no_limit) else SpannableStringBuilder()
+            .append("${shown(s.kmh)}", AbsoluteSizeSpan(34, true), 0).append("\n")
+            .append(context.getString(if (s.over) R.string.drive_too_fast else R.string.drive_limit), AbsoluteSizeSpan(13, true), 0)
     }
 }

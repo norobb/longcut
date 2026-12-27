@@ -120,6 +120,14 @@ private val groups: List<Pair<Int, List<Source>>> = listOf(
         Source("Wikimedia Commons", R.string.sources_commons, "Wikimedia Commons", "https://commons.wikimedia.org"),
         Source("Mangrove", R.string.sources_mangrove, "Mangrove Reviews, CC BY 4.0", "https://mangrove.reviews", License.CC_BY),
     ),
+    R.string.drive_traffic to listOf(
+        Source("Autobahn GmbH", R.string.car_traffic, "Die Autobahn GmbH des Bundes", "https://autobahn.api.bund.dev"),
+        Source("DGT", R.string.drive_camera_list, "Dirección General de Tráfico, CC BY", "https://nap.dgt.es/dataset/radares-fijos-dgt", License.CC_BY),
+        Source("Servei Català de Trànsit", R.string.car_traffic, "Generalitat de Catalunya, Servei Català de Trànsit", "https://transit.gencat.cat/ca/el_servei/dades-estadistiques/dades-obertes/"),
+        Source("Bison Futé", R.string.car_traffic, "Bison Futé / DIR, Licence Ouverte 2.0", "https://www.data.gouv.fr/datasets/evenements-routiers-sur-le-reseau-routier-national-non-concede"),
+        Source("NDW", R.string.car_traffic, "Nationaal Dataportaal Wegverkeer", "https://opendata.ndw.nu"),
+        Source("NYC DOT", R.string.car_traffic, "City of New York, NYC Open Data", "https://data.cityofnewyork.us/d/i4gi-tjb9"),
+    ),
     R.string.sources_software to listOf(
         Source("National Park", R.string.sources_font_ui, "Copyright 2025 The National Park Project Authors", "https://github.com/benhoepner/National-Park", License.OFL_PARK),
         Source("Noto Sans", R.string.sources_font_map, "Copyright 2022 The Noto Project Authors", license = License.OFL_NOTO),

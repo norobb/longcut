@@ -5,9 +5,9 @@
     <string name="settings_units_km">Kilometres</string>
     <string name="settings_units_ft">Miles and feet</string>
     <string name="settings_units_yd">Miles and yards</string>
-    <string name="guide_say_in_ft">In %1$d feet: %2$s</string>
-    <string name="guide_say_in_yd">In %1$d yards: %2$s</string>
-    <string name="guide_say_in_mi">In %1$s: %2$s</string>
+    <string name="guide_say_in_ft">In %1$d feet, %2$s</string>
+    <string name="guide_say_in_yd">In %1$d yards, %2$s</string>
+    <string name="guide_say_in_mi">In %1$s, %2$s</string>
     <string name="guide_mile_quarter">a quarter mile</string>
     <string name="guide_mile_half">half a mile</string>
     <string name="guide_mile_three_quarters">three quarters of a mile</string>

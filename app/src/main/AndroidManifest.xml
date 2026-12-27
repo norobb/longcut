@@ -75,6 +75,12 @@
                 <data android:scheme="geo" />
                 <data android:scheme="google.navigation" />
             </intent-filter>
+            <!-- A place shared by another map app, as text with a link. -->
+            <intent-filter android:label="@string/shared_here">
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
             <!-- Trip links: the app's own scheme, and the web page, verified against its domain. -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
@@ -127,6 +133,17 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_round" />
+        </receiver>
+        <receiver
+            android:name=".widget.PlacesWidget"
+            android:exported="false"
+            android:label="@string/widget_places_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_places" />
         </receiver>
     </application>
 </manifest>

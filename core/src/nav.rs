@@ -13,6 +13,10 @@ struct Rule {
     /// Distance (m) and duration from which the route counts as left.
     off_m: f64,
     off_s: f64,
+    /// From this distance (m) and speed (m/s) on, a course that points elsewhere counts as having left:
+    /// two fixes in a row are enough, no waiting.
+    stray_m: f64,
+    stray_v: f64,
     /// Time before the turn for advance notice and "now", minimum gap between them.
     early: f64,
     now: f64,
@@ -29,9 +33,9 @@ struct Rule {
     /// Keep estimating with the last speed without GPS (tunnel).
     coasts: bool,
 }
-const FOOT: Rule = Rule { max_speed: 8.0, off_m: 30.0, off_s: 8.0, early: 45.0, now: 13.0, gap: 10.0, arrive_m: 18.0, poi: 25.0, top: 12.0, real: 4.0, far: &[], coasts: false };
-const WHEELS: Rule = Rule { max_speed: 20.0, off_m: 35.0, off_s: 5.0, early: 28.0, now: 8.0, gap: 7.0, arrive_m: 22.0, poi: 14.0, top: 12.0, real: 15.0, far: &[], coasts: false };
-const CAR: Rule = Rule { max_speed: 60.0, off_m: 50.0, off_s: 4.0, early: 30.0, now: 7.0, gap: 6.0, arrive_m: 30.0, poi: 10.0, top: 45.0, real: 60.0, far: &[2000.0, 1000.0, 400.0], coasts: true };
+const FOOT: Rule = Rule { max_speed: 8.0, off_m: 30.0, off_s: 8.0, stray_m: f64::MAX, stray_v: f64::MAX, early: 45.0, now: 13.0, gap: 10.0, arrive_m: 18.0, poi: 25.0, top: 12.0, real: 4.0, far: &[], coasts: false };
+const WHEELS: Rule = Rule { max_speed: 20.0, off_m: 35.0, off_s: 5.0, stray_m: 28.0, stray_v: 2.5, early: 28.0, now: 8.0, gap: 7.0, arrive_m: 22.0, poi: 14.0, top: 12.0, real: 15.0, far: &[], coasts: false };
+const CAR: Rule = Rule { max_speed: 60.0, off_m: 50.0, off_s: 4.0, stray_m: 22.0, stray_v: 3.0, early: 30.0, now: 7.0, gap: 6.0, arrive_m: 30.0, poi: 10.0, top: 45.0, real: 60.0, far: &[2000.0, 1000.0, 400.0], coasts: true };
 /// From this planned approach speed (80 km/h) on, announce by meters.
 const FAST: f64 = 22.0;
 /// No estimating beyond this without GPS, and only if you were moving briskly before.
@@ -53,6 +57,12 @@ const SMOOTH: f64 = 2.0;
 const STILL: f64 = 0.4;
 /// Weight of the walking direction in positioning.
 const COURSE: f64 = 2.5;
+/// Degrees between course and route from which on one drives elsewhere.
+const ELSEWHERE: f64 = 40.0;
+/// How long a clearly wrong course has to last, seconds: with a fix per second the second one tells, with
+/// middling GPS (from `VAGUE` metres on) the third.
+const STRAY_S: f64 = 0.9;
+const VAGUE: f64 = 9.0;
 
 pub struct Nav {
     route: Route,
@@ -224,10 +234,14 @@ impl Nav {
             _ => 0.0,
         };
         let (foot, jumped) = self.locate(fix.at, acc, dt, fix.t, heading, limit, was_off);
+        let toward = self.bearing_at(foot.m);
 
         let s = &mut self.state;
         s.last_t = fix.t;
-        let near = foot.d <= if was_off { limit * 0.6 } else { limit };
+        // Someone who drives past a turn is not "near" for another 50 m.
+        let stray = s.said_stage > 0 && !still && speed.is_some_and(|v| v > self.rule.stray_v)
+            && foot.d > self.rule.stray_m.max(if self.rule.coasts { 2.0 } else { 2.6 } * acc) && heading.is_some_and(|h| turn(h, toward).abs() > ELSEWHERE);
+        let near = !stray && foot.d <= if was_off { limit * 0.6 } else { limit };
         if near {
             if jumped {
                 s.m = foot.m;
@@ -246,10 +260,12 @@ impl Nav {
         } else if still && !was_off {
             s.off_since = None;
         } else if s.off_since.is_none() || (dt * 1000.0 > WEAK_MS as f64 && !was_off) {
-            s.off_since = Some(fix.t);
+            let spent = if stray { self.rule.off_s - STRAY_S - if acc > VAGUE { 1.0 } else { 0.0 } } else { 0.0 };
+            s.off_since = Some(fix.t - (spent * 1000.0) as i64);
         } else if !was_off {
             // Parallel to the route it is more likely GPS offset than a wrong way: the grace period runs slower.
-            let parallel = foot.d < 1.5 * limit && heading.is_some_and(|h| turn(h, self.bearing_at(foot.m)).abs() < 35.0);
+            // Not in a car with good GPS, though: that far beside, it is the other branch of a fork.
+            let parallel = (acc > 12.0 || !self.rule.coasts) && foot.d < 1.5 * limit && heading.is_some_and(|h| turn(h, toward).abs() < 35.0);
             if parallel {
                 self.state.off_since = self.state.off_since.map(|o| o.saturating_add((dt * 650.0) as i64));
             }

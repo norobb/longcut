@@ -22,5 +22,5 @@
     <string name="home_outside">You are outside your downloaded regions.</string>
     <string name="home_regions_show">Show regions</string>
     <string name="home_inaccurate">Your location is only accurate to %1$s.</string>
-    <string name="home_long_press">Press and hold the map to choose a destination.</string>
+    <string name="home_long_press">Press and hold the map to pick a point.</string>
 </resources>

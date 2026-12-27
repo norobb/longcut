@@ -2,6 +2,13 @@ package io.github.norobb.longcut.ui.guide
 
 import android.Manifest
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import io.github.norobb.longcut.nav.metresTo
+import io.github.norobb.longcut.ui.sign.IconTap
+import kotlin.math.abs
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
@@ -62,6 +69,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -92,6 +100,9 @@ import io.github.norobb.longcut.ui.walk.ShareSheet
 import io.github.norobb.longcut.core.Step
 import io.github.norobb.longcut.core.Turn
 import io.github.norobb.longcut.map.FollowLogic
+import io.github.norobb.longcut.map.calm
+import io.github.norobb.longcut.map.Shot
+import io.github.norobb.longcut.nav.Lens
 import io.github.norobb.longcut.map.MapState
 import io.github.norobb.longcut.map.Travel
 import io.github.norobb.longcut.nav.Guide
@@ -146,15 +157,27 @@ fun GuideOverlay(m: AppModel, map: MapState) {
         route?.let { ShareSheet(it, s.session.to?.name ?: stringResource(R.string.kind_round), { sharing = false }, profile = s.session.profile) }
     }
     FollowCamera(map, s, following, inset, m.settings)
+    // Looking at a later turn: the map shows it, and guidance goes on underneath.
+    val look = m.lookStep?.takeIf { it > (s.view?.step ?: 0) && it in s.session.route.steps.indices && !s.aside && !s.rerouting }
+    LaunchedEffect(look) {
+        if (look == null) { if (m.lookStep != null) m.lookStep = null; return@LaunchedEffect }
+        Guide.following.value = false
+        s.session.route.line.getOrNull(s.session.route.steps[look].i)?.let { map.go(it, zoom = 17.0, tilt = 0.0) }
+    }
+    LaunchedEffect(following) { if (following) m.lookStep = null }
+    DisposableEffect(Unit) { onDispose { m.lookStep = null } }
+    var more by rememberSaveable { mutableStateOf(false) }
+    if (more) MoreSheet(s, onClose = { more = false }, onShare = { sharing = true }, onStep = { m.lookStep = it })
     GuideContent(
-        s, following,
+        s, following, look = look,
+        onLook = { i -> if (i == null || i <= (s.view?.step ?: 0)) Guide.following.value = true else m.lookStep = i },
+        onMore = { more = true },
         lower = m.settings.headingUp,
         onVoice = { on -> Guide.voice(on); m.update { it.copy(voice = on) } },
         onStop = { Guide.stop(ctx) },
         onCenter = { Guide.following.value = true },
         onInset = { inset = it },
         onAnswer = { Guide.answer(ctx, it) },
-        onShare = { sharing = true },
     )
 }
 
@@ -162,31 +185,44 @@ fun GuideOverlay(m: AppModel, map: MapState) {
 @Composable
 fun FollowCamera(map: MapState, s: GuideState, following: Boolean, inset: List<Int>?, set: io.github.norobb.longcut.data.Settings = io.github.norobb.longcut.data.Settings()) {
     val v = s.view
-    val at = v?.let { if (s.aside) s.fix?.at ?: it.at else it.at }
     val logic = remember { FollowLogic() }
+    val lens = remember { Lens() }
+    var shot by remember { mutableStateOf<Shot?>(null) }
+    val state by rememberUpdatedState(s)
+    val up by rememberUpdatedState(set.headingUp)
     val ctx = LocalContext.current
     DisposableEffect(map) {
         map.guiding = true
         onDispose {
             map.guiding = false
+            map.onPose = null
             map.inset = intArrayOf(0, 0, 0, 0)
             map.north()
         }
     }
-    LaunchedEffect(at, s.heading, v?.stepDistM, following, inset) {
-        if (!following || v == null || at == null || inset == null) return@LaunchedEffect
-        // MapState.go vor dem Laden der Karte läuft in eine Endlosrekursion (LongcutMap.kt); deshalb warten.
-        while (map.center == null) delay(100)
+    LaunchedEffect(s.seenAt, s.heading, v?.stepDistM, inset, set) {
+        if (v == null || inset == null) return@LaunchedEffect
         map.inset = inset.toIntArray()
         val turn = s.session.route.steps.getOrNull(v.step)?.turn
-        val shot = logic.next(
+        shot = logic.next(
             travel(s.session.profile), s.fix?.speed, s.heading,
-            v.stepDistM.takeUnless { s.aside || turn == null || turn == Turn.STRAIGHT || turn == Turn.DEPART },
-            v.step, map.aheadDp, at[0], set.mapTilt, set.headingUp, set.autoZoom,
+            v.stepDistM.takeUnless { s.apart || turn == null || turn == Turn.STRAIGHT || turn == Turn.DEPART },
+            v.step, map.aheadDp, s.place[0], set.mapTilt, set.headingUp, set.autoZoom,
         )
-        // „Animationen entfernen“: die Kamera springt, statt zu schwenken.
-        val still = Settings.Global.getFloat(ctx.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
-        map.go(at, zoom = shot.zoom.takeIf { shot.zooms }, bearing = shot.bearing, tilt = shot.tilt, ms = if (still) 0 else 900)
+    }
+    LaunchedEffect(map, following, inset != null, shot != null) {
+        map.onPose = null
+        if (!following || inset == null || shot == null) return@LaunchedEffect
+        // MapState.go vor dem Laden der Karte läuft in eine Endlosrekursion (LongcutMap.kt); deshalb warten.
+        while (map.center == null) delay(100)
+        // One flight to where one is, then along with the marker.
+        val first = shot ?: return@LaunchedEffect
+        val still = calm(ctx)
+        map.go(state.place, zoom = first.zoom.takeIf { first.zooms }, bearing = first.bearing, tilt = first.tilt, ms = if (still) 0 else 700)
+        delay(if (still) 0 else 720)
+        lens.reset()
+        map.onPose = { pose, t -> shot?.let { map.follow(pose.at, lens.next(it, pose.heading, up, state.session.profile == Profile.FOOT, t)) } }
+        map.wake.trySend(Unit)
     }
 }
 
@@ -208,7 +244,10 @@ fun GuideContent(
     now: Long = System.currentTimeMillis(),
     armed: Boolean = false,
     onAnswer: (Boolean) -> Unit = {},
-    onShare: () -> Unit = {},
+    onMore: () -> Unit = {},
+    /** A later turn one looks at; null = the next one. */
+    look: Int? = null,
+    onLook: (Int?) -> Unit = {},
     /** The own position in the lower third, to see far ahead; north up it stays in the middle. */
     lower: Boolean = true,
 ) {
@@ -231,10 +270,10 @@ fun GuideContent(
         }
         val column = if (land) Modifier.width(minOf(maxWidth * 0.48f, 400.dp)).fillMaxHeight() else Modifier.fillMaxSize()
         Column(column, verticalArrangement = Arrangement.SpaceBetween, horizontalAlignment = Alignment.CenterHorizontally) {
-            Box(Modifier.weight(1f, fill = false).widthIn(max = 600.dp).onSizeChanged { top = it }) { Signpost(s, land, low, onAnswer) }
+            Box(Modifier.weight(1f, fill = false).widthIn(max = 600.dp).onSizeChanged { top = it }) { Signpost(s, land, low, onAnswer, look, onLook) }
             Column(Modifier.widthIn(max = 600.dp).onSizeChanged { bottom = it }, horizontalAlignment = Alignment.CenterHorizontally) {
                 if (!land) Extras(s, following, onCenter)
-                Controls(s, land, low, now, armed, onVoice, onStop, onShare)
+                Controls(s, land, low, now, armed, onVoice, onStop, onMore)
             }
         }
         // Quer ist links kein Platz mehr: Warnung und Vorschlag stehen rechts oben, der Rest rechts unten.
@@ -267,13 +306,14 @@ private fun point(angle: Float) = when (angle) {
 
 /** Oben ein Pfosten mit dem Abbiegeschild; darunter schlicht, was dazu zu sagen ist. */
 @Composable
-private fun Signpost(s: GuideState, land: Boolean, low: Boolean, onAnswer: (Boolean) -> Unit) {
+private fun Signpost(s: GuideState, land: Boolean, low: Boolean, onAnswer: (Boolean) -> Unit, look: Int? = null, onLook: (Int?) -> Unit = {}) {
     val res = LocalContext.current.resources
     val v = s.view
     val route = s.session.route
-    val step = v?.let { route.steps.getOrNull(it.step) }
+    val step = v?.let { route.steps.getOrNull(look ?: it.step) }
     val off = v?.offRoute == true && !s.approaching
-    val now = v != null && !s.aside && v.stepDistM < NOW_M
+    val far = if (look == null || step == null) v?.stepDistM ?: 0.0 else metresTo(s, step) ?: 0.0
+    val now = v != null && !s.aside && look == null && v.stepDistM < NOW_M
     Column(
         Modifier.verticalScroll(rememberScrollState())
             // Unter der Statusleiste: Uhrzeit und Akku bleiben auf der Karte lesbar.
@@ -293,18 +333,27 @@ private fun Signpost(s: GuideState, land: Boolean, low: Boolean, onAnswer: (Bool
                 val angle = wayBack(route.line, s.fix?.at ?: v.at, s.heading).toFloat()
                 TurnPlate(point(angle), R.drawable.ic_t_straight, angle, res.distance(v.offM), stringResource(R.string.guide_off_route), low, Sign.rowan, Sign.ground)
             }
-            step != null -> TurnPlate(
-                point(step.turn), step.turn.icon, 0f, if (now) stringResource(R.string.guide_now) else res.distance(v.stepDistM), res.turnText(step), low,
-                // „Jetzt“ kippt die Farben, damit man es auch aus dem Augenwinkel sieht.
-                if (now) Sign.ink else Sign.blaze, if (now) Sign.ground else Sign.onBlaze,
-            )
+            step != null -> Box(Modifier.leafing(look ?: v.step, v.step, route.steps.lastIndex, onLook)) {
+                TurnPlate(
+                    point(step.turn), step.turn.icon, 0f, if (now) stringResource(R.string.guide_now) else res.distance(far), res.turnText(step), low,
+                    // „Jetzt“ kippt die Farben, damit man es auch aus dem Augenwinkel sieht. A later turn is no order yet: a quiet board.
+                    if (now) Sign.ink else if (look != null) Sign.sheet else Sign.blaze, if (now) Sign.ground else if (look != null) Sign.ink else Sign.onBlaze,
+                )
+            }
+        }
+        if (look != null) Note {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.steps_ahead, look - (v?.step ?: 0)), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                IconTap(R.drawable.ic_back, stringResource(R.string.steps_before), { onLook(look - 1) })
+                IconTap(R.drawable.ic_close, stringResource(R.string.steps_now), { onLook(null) })
+            }
         }
         if (off) Note { Text(stringResource(R.string.guide_way_back), style = MaterialTheme.typography.titleMedium) }
         if (v != null && !s.aside && !s.rerouting && step != null) {
             val street = if (step.turn == Turn.ARRIVE) "" else step.name
             val exit = step.exitRef?.takeIf { it.isNotBlank() }?.let { stringResource(R.string.drive_exit, it) }
-            val next = route.steps.getOrNull(v.step + 1)?.takeIf { it.m - step.m < 60 }
-            val here = here(s)?.let { stringResource(it) }
+            val next = route.steps.getOrNull((look ?: v.step) + 1)?.takeIf { it.m - step.m < 60 }
+            val here = here(s).takeIf { look == null }?.let { stringResource(it) }
             if (street.isNotEmpty() || exit != null || step.destination.isNotEmpty() || next != null || here != null) Note {
                 Capped(1.5f) {
                     listOfNotNull(exit, street.ifEmpty { null }).joinToString(", ").takeIf { it.isNotEmpty() }
@@ -317,6 +366,30 @@ private fun Signpost(s: GuideState, land: Boolean, low: Boolean, onAnswer: (Bool
         }
         if (s.weakGps) Note { Strip(R.drawable.ic_gps, stringResource(R.string.guide_weak_gps)) }
         if (!land) Warnings(s, onAnswer)
+    }
+}
+
+/** Swiping the plate leafs through the turns ahead, and never further back than the next one. */
+@Composable
+private fun Modifier.leafing(at: Int, first: Int, last: Int, onLook: (Int?) -> Unit): Modifier {
+    val go by rememberUpdatedState(onLook)
+    val now by rememberUpdatedState(Triple(at, first, last))
+    val forth = stringResource(R.string.steps_next)
+    val back = stringResource(R.string.steps_before)
+    fun leaf(by: Int): Boolean {
+        val (i, lo, hi) = now
+        val to = (i + by).coerceIn(lo, hi)
+        if (to != i) go(to)
+        return to != i
+    }
+    return pointerInput(Unit) {
+        var moved = 0f
+        detectHorizontalDragGestures(
+            onDragStart = { moved = 0f },
+            onDragEnd = { if (abs(moved) > 48.dp.toPx()) leaf(if (moved < 0) 1 else -1) },
+        ) { change, by -> change.consume(); moved += by }
+    }.semantics {
+        customActions = listOf(CustomAccessibilityAction(forth) { leaf(1) }, CustomAccessibilityAction(back) { leaf(-1) })
     }
 }
 
@@ -478,7 +551,7 @@ private fun Speed(s: GuideState, m: Double?) {
 /** Unten in Daumennähe: wie weit noch, Ton, Beenden. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Controls(s: GuideState, land: Boolean, low: Boolean, now: Long, armedAtStart: Boolean, onVoice: (Boolean) -> Unit, onStop: () -> Unit, onShare: () -> Unit) {
+private fun Controls(s: GuideState, land: Boolean, low: Boolean, now: Long, armedAtStart: Boolean, onVoice: (Boolean) -> Unit, onStop: () -> Unit, onMore: () -> Unit) {
     val ctx = LocalContext.current
     val res = ctx.resources
     var armed by remember { mutableStateOf(armedAtStart) }
@@ -513,8 +586,8 @@ private fun Controls(s: GuideState, land: Boolean, low: Boolean, now: Long, arme
                     Icon(painterResource(if (s.voice) R.drawable.ic_voice else R.drawable.ic_mute), voice, Modifier.size(28.dp))
                 }
                 // While "end now" waits for its second tap it needs the room.
-                if (!armed) PlainButton(onShare, Modifier.heightIn(min = 56.dp)) {
-                    Icon(painterResource(R.drawable.ic_share), stringResource(R.string.share_link), Modifier.size(28.dp))
+                if (!armed) PlainButton(onMore, Modifier.heightIn(min = 56.dp)) {
+                    Icon(painterResource(R.drawable.ic_list), stringResource(R.string.guide_more), Modifier.size(28.dp))
                 }
                 Spacer(Modifier.weight(1f))
                 // Zwei Tipps: Der erste verwandelt den Knopf nur, damit die Hosentasche nichts beendet.

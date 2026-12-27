@@ -8,19 +8,23 @@ import io.github.norobb.longcut.data.regionRoot
 import io.github.norobb.longcut.data.KeyVault
 import io.github.norobb.longcut.data.keepCrashes
 import io.github.norobb.longcut.live.AutobahnSource
+import io.github.norobb.longcut.live.BisonFuteSource
+import io.github.norobb.longcut.live.CameraList
 import io.github.norobb.longcut.live.DgtSource
+import io.github.norobb.longcut.live.SctSource
 import io.github.norobb.longcut.live.LiveRepository
 import io.github.norobb.longcut.live.NdwSource
 import io.github.norobb.longcut.live.NycSpeedSource
 import io.github.norobb.longcut.live.TomTomSource
 import io.github.norobb.longcut.nav.Guide
+import io.github.norobb.longcut.widget.PlacesWidget
 import java.io.File
 import org.maplibre.android.MapLibre
 
 const val TOMTOM_FILE = "tomtom.bin"
 
 class App : Application() {
-    val store by lazy { Store(this) }
+    val store by lazy { Store(this) { PlacesWidget.refresh(this) } }
     /** Einmal je Prozess: Oberfläche und Führungsdienst teilen sich den Kern. */
     val core by lazy { Core(regionRoot(this)) }
 
@@ -43,11 +47,16 @@ class App : Application() {
     val live by lazy {
         LiveRepository(
             listOf(
-                AutobahnSource({ motorways }), DgtSource(), NdwSource(), NycSpeedSource(),
+                AutobahnSource({ motorways }), DgtSource(), SctSource(), BisonFuteSource(), NdwSource(), NycSpeedSource(),
                 TomTomSource({ KeyVault(File(filesDir, TOMTOM_FILE)).loadText().orEmpty() }),
             ),
         )
     }
+
+    val cameraList by lazy { CameraList(filesDir) }
+
+    /** Only where it is switched on. Blocking. */
+    fun updateCameras() { if (store.settings().cameraList) cameraList.refresh() }
 
     override fun onCreate() {
         super.onCreate()

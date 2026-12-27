@@ -20,7 +20,13 @@ import io.github.norobb.longcut.core.Hit
 import io.github.norobb.longcut.data.Appearance
 import io.github.norobb.longcut.data.linkCode
 import io.github.norobb.longcut.geo.parseGeo
+import io.github.norobb.longcut.data.sharedPlace
 import io.github.norobb.longcut.nav.Guide
+import io.github.norobb.longcut.widget.ACTION_GO
+import io.github.norobb.longcut.widget.EXTRA_AT
+import io.github.norobb.longcut.widget.EXTRA_NAME
+import android.widget.Toast
+import io.github.norobb.longcut.nav.Seen
 import io.github.norobb.longcut.ui.AppModel
 import io.github.norobb.longcut.ui.Page
 import io.github.norobb.longcut.ui.Root
@@ -70,7 +76,8 @@ class MainActivity : ComponentActivity() {
                 val ready = model.settings.welcomed && model.regions != null
                 LaunchedEffect(pending, ready) {
                     if (pending != null && ready) {
-                        launch.pending = null
+                        // A link may have come in since this was composed: it must not go with the one before it.
+                        if (launch.pending === pending) launch.pending = null
                         follow(pending)
                     }
                 }
@@ -96,6 +103,18 @@ class MainActivity : ComponentActivity() {
                 home()
                 model.roundTrip(min)
             }
+            // A place shared by another map app. Only what the text says itself counts; nothing is asked on the network.
+            Intent.ACTION_SEND -> {
+                val text = intent.getStringExtra(Intent.EXTRA_TEXT) ?: return
+                val place = sharedPlace(text) ?: text.trim().takeIf { it.startsWith("geo:") }?.let(::parseGeo)?.let { t -> t.at?.let { Hit(t.text ?: getString(R.string.map_point), kind = "point", at = it) } }
+                home()
+                if (place != null) model.showPoint(place) else Toast.makeText(this, R.string.shared_unknown, Toast.LENGTH_LONG).show()
+            }
+            ACTION_GO -> {
+                val at = intent.getDoubleArrayExtra(EXTRA_AT)?.toList()?.takeIf { it.size == 2 } ?: return
+                home()
+                model.goTo(Hit(intent.getStringExtra(EXTRA_NAME).orEmpty().ifBlank { getString(R.string.map_point) }, kind = "point", at = at))
+            }
             Intent.ACTION_VIEW, CarContext.ACTION_NAVIGATE, "android.intent.action.NAVIGATE" -> {
                 intent.dataString?.let(::linkCode)?.let { home(); model.openLink(it); return }
                 val target = intent.dataString?.let(::parseGeo) ?: return
@@ -112,6 +131,6 @@ class MainActivity : ComponentActivity() {
 
     private fun home() { while (model.pages.size > 1) model.back() }
 
-    override fun onStart() { super.onStart(); model.locate(true); Guide.resume(this) }
-    override fun onStop() { model.locate(false); super.onStop() }
+    override fun onStart() { super.onStart(); Seen.phone = true; model.locate(true); Guide.resume(this) }
+    override fun onStop() { Seen.phone = false; model.locate(false); super.onStop() }
 }

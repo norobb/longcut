@@ -33,9 +33,9 @@
     <string name="guide_onto_ferry">sul traghetto</string>
     <string name="guide_onto_bridleway">sull’ippovia</string>
     <string name="guide_onto_corridor">nel passaggio</string>
-    <string name="guide_say_in_m">Tra %1$d metri: %2$s</string>
-    <string name="guide_say_in_km">Tra %1$s chilometri: %2$s</string>
-    <string name="guide_say_now">Ora: %1$s</string>
+    <string name="guide_say_in_m">Tra %1$d metri, %2$s</string>
+    <string name="guide_say_in_km">Tra %1$s chilometri, %2$s</string>
+    <string name="guide_say_now">Ora %1$s</string>
     <string name="guide_say_exit">Prendi l’uscita %1$s</string>
     <string name="guide_say_then">%1$s, poi %2$s</string>
     <string name="guide_say_off">Hai lasciato il percorso.</string>

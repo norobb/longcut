@@ -38,7 +38,7 @@
     <string name="drive_map">Mapa en línia</string>
     <string name="drive_map_who">Omple el mapa fora de les teves regions. OpenFreeMap veu la teva adreça IP i quina part del mapa mires.</string>
     <string name="drive_traffic">Trànsit en directe en cotxe</string>
-    <string name="drive_traffic_who">Quan planifiques un viatge i cada tres minuts pel camí. Autobahn GmbH (Alemanya) sap els números d’autopista de la ruta. Espanya, els Països Baixos i Nova York envien llistes completes i no saben res de la ruta. Amb la teva clau de TomTom, TomTom sap la zona de la ruta. Tots veuen la teva adreça IP.</string>
+    <string name="drive_traffic_who">Quan planifiques un viatge i cada tres minuts pel camí. Autobahn GmbH (Alemanya) sap els números d’autopista de la ruta. Espanya, Catalunya, França, els Països Baixos i Nova York envien llistes completes i no saben res de la ruta. Amb la teva clau de TomTom, TomTom sap la zona de la ruta. Tots veuen la teva adreça IP.</string>
     <string name="drive_cameras">Radars</string>
     <string name="drive_cameras_about">Les posicions dels radars venen amb la regió i es comproven a l’aparell. No s’envia res. La llei canvia segons el país i ets responsable del que actives.</string>
     <string name="drive_cameras_none">Baixa una regió per ajustar-ho per al seu país.</string>

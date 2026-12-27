@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="car_add_stop">Add as a stop</string>
+    <string name="car_then_on">then on to %1$s</string>
+    <string name="car_ahead">On the way</string>
+    <string name="car_ways">Other ways</string>
+    <string name="car_way_now">the way you are on</string>
+    <string name="car_none_ahead">Nothing of this kind on the way.</string>
+    <string name="car_suggested">Suggestions</string>
+    <string name="car_traffic">Traffic and parking</string>
+    <string name="way_quicker">%1$s quicker</string>
+    <string name="drive_offer_accident">Accident ahead. There is another way.</string>
+    <string name="live_jam">Traffic jam</string>
+    <string name="live_works">Roadworks</string>
+    <string name="live_closed">Road closed</string>
+    <string name="live_accident">Accident</string>
+    <string name="live_hazard">Hazard</string>
+    <string name="park_title">Parked car</string>
+    <string name="park_since">since %1$s</string>
+    <string name="park_back">Back to the car</string>
+    <string name="park_forget">Forget</string>
+    <string name="park_here">Car is parked here</string>
+    <string name="park_kept">Your parking spot is saved.</string>
+    <string name="park_auto">Remember where the car is</string>
+    <string name="park_auto_hint">When you arrive by car or the car disconnects. Stays on this device.</string>
+    <string name="point_edit">Change saved place</string>
+    <string name="point_share">Share place</string>
+    <string name="point_around">What is around here</string>
+    <string name="area_search">Search this area</string>
+    <string name="area_none">Nothing of this kind here. Move the map or zoom out.</string>
+    <string name="contact_pick">From contacts</string>
+    <string name="contact_not_here">Your maps do not know this address exactly. It has not been sent anywhere.</string>
+    <string name="contact_ask_web">Search online</string>
+    <string name="saved_empty">Nothing saved yet. Press and hold the map to save a place.</string>
+    <string name="saved_other_apps">From other apps</string>
+    <string name="saved_how">Google does not let other apps read your saved places. Export them yourself at takeout.google.com (Saved and Maps) and open the file here. KML, KMZ, GPX, GeoJSON and CSV work. The file is read on this device.</string>
+    <string name="saved_import">Open a file</string>
+    <string name="saved_export">Share all as a GPX file</string>
+    <string name="saved_unreadable">This file holds no places the app can read.</string>
+    <string name="saved_what">Keep, import and share places</string>
+    <string name="steps_all">All turns</string>
+    <string name="steps_ahead">Turns ahead of the next one: %1$d</string>
+    <string name="steps_before">Previous turn</string>
+    <string name="steps_next">Following turn</string>
+    <string name="steps_now">Back to the next turn</string>
+    <string name="guide_more">Turns, other ways, stops</string>
+    <string name="stop_hint">Tap a place to stop there on the way.</string>
+    <string name="voice_slow">Slower</string>
+    <string name="voice_fast">Faster</string>
+    <string name="voice_auto">System voice: chosen automatically</string>
+    <string name="voice_nth">System voice %1$d of %2$d</string>
+    <string name="voice_next_hint">Tap for the next voice, then listen to it.</string>
+    <string name="shared_unknown">This text does not say where the place is. Short Google links do not either: share the full link or the coordinates.</string>
+    <string name="shared_here">Show on the map</string>
+    <string name="widget_places_name">Where to?</string>
+    <string name="widget_places_description">Your likeliest destinations, one tap each.</string>
+    <string name="widget_places_empty">Save a place in Longcut, and it stands here.</string>
+    <string name="drive_camera_list">Official camera list for Spain</string>
+    <string name="drive_camera_list_who">Adds the fixed cameras and section controls of the DGT. The whole list is loaded once a week and kept here; the DGT sees your IP address, not where you drive. Without Catalonia and the Basque Country.</string>
+    <string name="guide_say_roundabout">At the roundabout, take the %1$s exit</string>
+    <plurals name="saved_added">
+        <item quantity="one">%d new place saved.</item>
+        <item quantity="other">%d new places saved.</item>
+    </plurals>
+    <plurals name="saved_without">
+        <item quantity="one">%d entry does not say where it is.</item>
+        <item quantity="other">%d entries do not say where they are.</item>
+    </plurals>
+    <string-array name="guide_ordinals">
+        <item>first</item>
+        <item>second</item>
+        <item>third</item>
+        <item>fourth</item>
+        <item>fifth</item>
+        <item>sixth</item>
+        <item>seventh</item>
+        <item>eighth</item>
+    </string-array>
+</resources>

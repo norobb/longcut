@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="car_add_stop">Añadir como parada</string>
+    <string name="car_then_on">luego sigue a %1$s</string>
+    <string name="car_ahead">Por el camino</string>
+    <string name="car_ways">Otras rutas</string>
+    <string name="car_way_now">la ruta actual</string>
+    <string name="car_none_ahead">No hay nada de esto por el camino.</string>
+    <string name="car_suggested">Sugerencias</string>
+    <string name="car_traffic">Tráfico y aparcamiento</string>
+    <string name="way_quicker">%1$s más rápido</string>
+    <string name="drive_offer_accident">Accidente más adelante. Hay otra ruta.</string>
+    <string name="live_jam">Atasco</string>
+    <string name="live_works">Obras</string>
+    <string name="live_closed">Carretera cortada</string>
+    <string name="live_accident">Accidente</string>
+    <string name="live_hazard">Peligro</string>
+    <string name="park_title">Coche aparcado</string>
+    <string name="park_since">desde las %1$s</string>
+    <string name="park_back">Volver al coche</string>
+    <string name="park_forget">Olvidar</string>
+    <string name="park_here">El coche está aquí</string>
+    <string name="park_kept">Aparcamiento guardado.</string>
+    <string name="park_auto">Recordar dónde está el coche</string>
+    <string name="park_auto_hint">Al llegar en coche o cuando el coche se desconecta. Se queda en este dispositivo.</string>
+    <string name="point_edit">Cambiar lugar guardado</string>
+    <string name="point_share">Compartir lugar</string>
+    <string name="point_around">Qué hay por aquí</string>
+    <string name="area_search">Buscar en esta zona</string>
+    <string name="area_none">Aquí no hay nada de esto. Mueve el mapa o aléjalo.</string>
+    <string name="contact_pick">De los contactos</string>
+    <string name="contact_not_here">Tus mapas no conocen bien esta dirección. No se ha enviado a ningún sitio.</string>
+    <string name="contact_ask_web">Buscar en línea</string>
+    <string name="saved_empty">Aún no hay nada guardado. Mantén pulsado el mapa para guardar un lugar.</string>
+    <string name="saved_other_apps">De otras apps</string>
+    <string name="saved_how">Google no deja que otras apps lean tus lugares guardados. Expórtalos en takeout.google.com (Guardados y Maps) y abre aquí el archivo. Sirven KML, KMZ, GPX, GeoJSON y CSV. El archivo se lee en este dispositivo.</string>
+    <string name="saved_import">Abrir un archivo</string>
+    <string name="saved_export">Compartir todo como GPX</string>
+    <string name="saved_unreadable">Este archivo no contiene lugares legibles.</string>
+    <string name="saved_what">Guardar, importar y compartir lugares</string>
+    <string name="steps_all">Todos los giros</string>
+    <string name="steps_ahead">Giros después del próximo: %1$d</string>
+    <string name="steps_before">Giro anterior</string>
+    <string name="steps_next">Giro siguiente</string>
+    <string name="steps_now">Volver al próximo giro</string>
+    <string name="guide_more">Giros, otras rutas, paradas</string>
+    <string name="stop_hint">Toca un lugar para parar allí.</string>
+    <string name="voice_slow">Más lento</string>
+    <string name="voice_fast">Más rápido</string>
+    <string name="voice_auto">Voz del sistema: automática</string>
+    <string name="voice_nth">Voz del sistema %1$d de %2$d</string>
+    <string name="voice_next_hint">Toca para la voz siguiente y escúchala.</string>
+    <string name="shared_unknown">Este texto no dice dónde está el lugar. Los enlaces cortos de Google tampoco: comparte el enlace completo o las coordenadas.</string>
+    <string name="shared_here">Ver en el mapa</string>
+    <string name="widget_places_name">¿Adónde?</string>
+    <string name="widget_places_description">Tus destinos más probables, con un toque.</string>
+    <string name="widget_places_empty">Guarda un lugar en Longcut y aparecerá aquí.</string>
+    <string name="drive_camera_list">Lista oficial de radares de España</string>
+    <string name="drive_camera_list_who">Añade los radares fijos y de tramo de la DGT. La lista completa se carga una vez por semana y se queda aquí; la DGT ve tu dirección IP, no por dónde conduces. Sin Cataluña ni el País Vasco.</string>
+    <string name="guide_say_roundabout">En la rotonda, toma la %1$s salida</string>
+    <plurals name="saved_added">
+        <item quantity="one">%d lugar nuevo guardado.</item>
+        <item quantity="many">%d lugares nuevos guardados.</item>
+        <item quantity="other">%d lugares nuevos guardados.</item>
+    </plurals>
+    <plurals name="saved_without">
+        <item quantity="one">%d entrada no dice dónde está.</item>
+        <item quantity="many">%d entradas no dicen dónde están.</item>
+        <item quantity="other">%d entradas no dicen dónde están.</item>
+    </plurals>
+    <string-array name="guide_ordinals">
+        <item>primera</item>
+        <item>segunda</item>
+        <item>tercera</item>
+        <item>cuarta</item>
+        <item>quinta</item>
+        <item>sexta</item>
+        <item>séptima</item>
+        <item>octava</item>
+    </string-array>
+</resources>

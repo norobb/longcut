@@ -5,9 +5,9 @@
     <string name="settings_units_km">Chilometri</string>
     <string name="settings_units_ft">Miglia e piedi</string>
     <string name="settings_units_yd">Miglia e iarde</string>
-    <string name="guide_say_in_ft">Tra %1$d piedi: %2$s</string>
-    <string name="guide_say_in_yd">Tra %1$d iarde: %2$s</string>
-    <string name="guide_say_in_mi">Tra %1$s: %2$s</string>
+    <string name="guide_say_in_ft">Tra %1$d piedi, %2$s</string>
+    <string name="guide_say_in_yd">Tra %1$d iarde, %2$s</string>
+    <string name="guide_say_in_mi">Tra %1$s, %2$s</string>
     <string name="guide_mile_quarter">un quarto di miglio</string>
     <string name="guide_mile_half">mezzo miglio</string>
     <string name="guide_mile_three_quarters">tre quarti di miglio</string>

@@ -1,6 +1,7 @@
 package io.github.norobb.longcut.car
 
 import android.content.Context
+import android.os.SystemClock
 import io.github.norobb.longcut.App
 import io.github.norobb.longcut.R
 import io.github.norobb.longcut.core.CoreError
@@ -13,12 +14,20 @@ import io.github.norobb.longcut.core.RouteReq
 import io.github.norobb.longcut.core.SearchReq
 import io.github.norobb.longcut.data.OnlineHit
 import io.github.norobb.longcut.data.fixes
+import io.github.norobb.longcut.data.freshFix
 import io.github.norobb.longcut.data.needsOnline
+import io.github.norobb.longcut.nav.GuideState
+import io.github.norobb.longcut.nav.Stop
+import io.github.norobb.longcut.nav.along
+import io.github.norobb.longcut.nav.alternatives
+import io.github.norobb.longcut.ui.place.Category
+import io.github.norobb.longcut.ui.place.nearby
 import io.github.norobb.longcut.ui.place.named
 import io.github.norobb.longcut.ui.search.askOnline
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
+import java.time.ZoneId
 
 /** Was die Auto-Bildschirme vor der Führung brauchen: Standort, Suche, Planung. Wirft [io.github.norobb.longcut.core.CoreError]. */
 interface CarTrips {
@@ -29,23 +38,36 @@ interface CarTrips {
     /** Web hits where the own maps lack something; empty if switched off or unreachable. */
     suspend fun online(text: String, local: List<Hit>): List<OnlineHit> = emptyList()
     suspend fun hasRegion(): Boolean = true
+    /** The ways one could take instead of the running one. */
+    suspend fun alternatives(s: GuideState): List<Route> = emptyList()
+    /** Places of a kind: along the route while guiding, else around the car. */
+    suspend fun places(c: Category, s: GuideState?): List<Stop> = emptyList()
 }
 
 class AppTrips(private val ctx: Context) : CarTrips {
     private val app = ctx.applicationContext as App
 
-    override suspend fun here() = withTimeoutOrNull(12_000) { fixes(ctx, 1_000).first() }?.at
+    override suspend fun here() = carHere?.takeIf { SystemClock.elapsedRealtime() - it.elapsedMs < 20_000 }?.at ?: freshFix(ctx, 12_000)?.at
 
     /** The last known position; search must not wait for a fresh one. */
-    private suspend fun last() = withTimeoutOrNull(500) { fixes(ctx, 1_000).first() }?.at
+    private suspend fun last() = (carHere ?: withTimeoutOrNull(500) { fixes(ctx, 1_000).first() })?.at
 
-    override suspend fun search(text: String, near: LatLon?) = app.core.search(SearchReq(text, near ?: last(), limit = 6)).map { it.named(ctx.resources) }
+    override suspend fun search(text: String, near: LatLon?) = app.core.search(SearchReq(text, near ?: last(), limit = 10)).map { it.named(ctx.resources) }
 
     override suspend fun online(text: String, local: List<Hit>): List<OnlineHit> {
         if (!app.store.settings().onlineSearch || text.trim().length < 3 || !needsOnline(text, local)) return emptyList()
         // As on the phone: the text only leaves once typing rests.
         delay(180)
         return askOnline(text, last(), ctx.resources.configuration.locales[0].language, local).hits
+    }
+
+    override suspend fun alternatives(s: GuideState) = app.alternatives(s)
+
+    override suspend fun places(c: Category, s: GuideState?): List<Stop> {
+        if (s != null) return app.along(s, c.cats.toList())
+        val at = last() ?: return emptyList()
+        val now = System.currentTimeMillis() / 1000
+        return try { nearby(app.core, c, at, false, now, ZoneId.systemDefault()) } catch (_: CoreError) { emptyList() }.map { Stop(it, it.distM ?: 0.0, 0.0) }
     }
 
     override suspend fun hasRegion() = app.store.settings().onlineMap || try { app.core.regions().isNotEmpty() } catch (_: CoreError) { true }

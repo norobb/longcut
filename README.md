@@ -156,11 +156,14 @@ All numbers come from the routes the website ships ([`routes.json`](web/data/new
 | **Round trips** | Out and back again in 30, 60 or 90 minutes. |
 | **Time of day** | Sun position, computed offline: shade in summer, sunsets at viewpoints, lit streets at night. |
 | **Four ways to travel** | Foot, bike, e-scooter, car. The scooter is pushed where riding it is banned and walking is allowed. |
-| **Guidance** | Turns on screen, by voice (everything, warnings only or off) and by vibration. The map is tilted with buildings standing up or flat, turns with you or stays north up. Android Auto. |
+| **Guidance** | Turns on screen, by voice (everything, warnings only or off) and by vibration. The map is tilted with buildings standing up or flat, turns with you or stays north up. Swipe the sign to look at the turns ahead, take another way or add a stop without ending the guidance. |
+| **Android Auto** | The whole screen is map at first; search, destinations, places nearby and settings are one tap away. Signposted speed limits, fuel, chargers, parking and food along the route, other ways while driving. |
+| **Points on the map** | Press and hold the map: save the point, share it, go there, see what is around, or leave the car there and be led back to it on foot. |
 | **Your car on the map** | Arrow, city car, estate, sports car, camper van or snail, in six colours. |
 | **Roads to avoid** | Toll roads, motorways, ferries, unpaved roads. |
 | **Trip links** | Share a way as a link. Whoever opens it is guided along exactly the same route, turn for turn, in the app or [in the browser](https://norobb.github.io/longcut/go/). |
-| **Search** | Places, addresses, shops with opening hours, coordinates. Offline first. Home, work, school and places saved under your own names. |
+| **Search** | Places, addresses, shops with opening hours, coordinates. Offline first. Restaurants, fuel and more right in the part of the map you look at. Home, work, school and places saved under your own names. An address from your contacts, without access to the address book. |
+| **Places from other apps** | KML, KMZ, GPX, GeoJSON and CSV files, Google Takeout among them, read on the phone. Out again as GPX. |
 | **Offline** | Regions carry map, relief, routing graph and search index. |
 
 <details open>
@@ -190,11 +193,11 @@ All numbers come from the routes the website ships ([`routes.json`](web/data/new
 <br>
 
 - A natural voice, female or male, downloaded once (129 MB) and spoken on the phone. No Catalan.[^voice]
-- Jams, roadworks and closures when driving, off until switched on: German motorways, Spain, the Netherlands, New York, more with a TomTom key.
-- Warnings for fixed speed cameras. Off out of the box in Germany, France, Switzerland and Italy, where they are banned.
+- Accidents, jams, roadworks and closures when driving, off until switched on: German motorways, Spain, Catalonia, French national roads, the Netherlands, New York, more with a TomTom key. A quicker way is offered, never taken by itself.
+- Warnings for fixed speed cameras, for Spain also from the official list if you switch it on. Off out of the box in Germany, France, Switzerland and Italy, where they are banned.
 - A first start with picture pairs instead of sliders, and it learns quietly from your feedback.
 - Share a way as GPX, with start and end cut off.
-- A record of past walks, a home screen widget, `geo:` links.
+- A record of past walks, two home screen widgets (round trips, likely destinations), `geo:` links.
 - Ten languages: English, German, Spanish, Catalan, French, Italian, Portuguese, Dutch, Polish, Turkish.
 
 </details>
@@ -947,10 +950,13 @@ No account, no tracker, no server of ours. Routes are computed on the phone. The
 | Streamed map | on for new Android and iPhone installs | [OpenFreeMap](https://openfreemap.org) | Which map tiles you look at |
 | On-demand roads outside installed regions | with the live map | [BRouter](https://brouter.de) | Byte ranges for road sections near a chosen start and along the trip. These reveal the approximate area |
 | Satellite view | off | EOX, USGS, IGN (France and Spain), PDOK, GUGiK, ČÚZK, Hamburg LGV | Which map tiles you look at |
-| Traffic and closures, car only | off | Autobahn GmbH, DGT, NDW, NYC Open Data, TomTom with your key | Motorway numbers or, for TomTom, the area |
+| Traffic, accidents and closures, car only | off | Autobahn GmbH, DGT, Servei Català de Trànsit, Bison Futé, NDW, NYC Open Data, TomTom with your key | Motorway numbers or, for TomTom, the area |
+| Official list of speed cameras in Spain, once a week | off | DGT | An ordinary request; the whole list comes and stays on the phone |
 | AI wish | your key | Gemini, OpenAI, Anthropic or your compatible service | Your sentence, names and kinds of places nearby; for a wish about a planned way, of places along it, with roughly how far along and off it they lie. No coordinates |
 | AI search, by itself for a sentence or question, else on tap | your key | the same | Your search text, the names of your regions and of the town you are in, the app language. No coordinates or streets |
 | AI route description | your key | the same | Numbers, and names along the way. No coordinates, streets or destination |
+
+An address picked from your contacts is looked up on the phone only; it goes to the online search if you tap that. Saved places, the parked car and suggestions never leave the phone unless you share them. There is no Google sign-in: Google has no interface that gives an app your saved places, so they come in as a file from Google Takeout.
 
 Each of the features that is on can be switched off in the settings. The voice of your phone and its location service follow the phone's own rules. The website loads everything from GitHub Pages and contacts nobody else, except ntfy.sh when you ask for a map in the navigator.
 

@@ -31,8 +31,11 @@ class GuideLogicTest {
         assertTrue(tooLong(39 * 60.0, 20 * 60.0))
         assertFalse(tooLong(22 * 60.0, 20 * 60.0))
         assertFalse(tooLong(39 * 60.0, null))
-        assertTrue(mayReroute(Kind.SCENIC, true, false, 20_000, 5_000))
-        assertFalse(mayReroute(Kind.SCENIC, true, false, 19_999, 5_000))
+        // The first try never waits; after that a new route gets three seconds, and failures ever more.
+        assertTrue(mayReroute(Kind.SCENIC, true, false, 1, 0))
+        assertTrue(mayReroute(Kind.SCENIC, true, false, 5_000, 5_000))
+        assertFalse(mayReroute(Kind.SCENIC, true, false, 4_999, 5_000))
+        assertEquals(listOf(3_000L, 5_000L, 10_000L, 20_000L, 30_000L, 30_000L), (0..5).map(::rerouteWait))
         assertFalse(mayReroute(Kind.SCENIC, true, true, 60_000, 0))
         assertFalse(mayReroute(Kind.SCENIC, false, false, 60_000, 0))
         assertFalse(mayReroute(Kind.ROUND, true, false, 60_000, 0))

@@ -5,7 +5,12 @@ import android.content.Intent
 import io.github.norobb.longcut.App
 import io.github.norobb.longcut.core.Camera
 import io.github.norobb.longcut.core.Fix
+import io.github.norobb.longcut.core.LatLon
+import io.github.norobb.longcut.core.Kind
 import io.github.norobb.longcut.core.NavView
+import io.github.norobb.longcut.core.Route
+import io.github.norobb.longcut.core.Profile
+import io.github.norobb.longcut.data.Parked
 import io.github.norobb.longcut.data.Session
 import io.github.norobb.longcut.data.Walk
 import io.github.norobb.longcut.data.canLocate
@@ -34,6 +39,8 @@ data class GuideState(
     val cameras: List<Camera> = emptyList(),
     val alert: CameraAlert? = null,
     val offer: Offer? = null,
+    /** `elapsedRealtime` of what [view] is based on. */
+    val seenAt: Long = 0,
 ) {
     /** A shared route that has not been reached yet: guidance only shows the way to its start. */
     val approaching get() = session.shared && session.done == null && view != null && view.state.saidStage == 0 && !view.state.arrived
@@ -41,10 +48,23 @@ data class GuideState(
     val toStart get() = fix?.let { meters(it.at, session.route.line.first()) } ?: 0.0
     /** Not on the route: the position is the measured one, not a point on the line. */
     val aside get() = approaching || view?.offRoute == true
+    /** Beside the route, perhaps not yet confirmed: the marker already goes along instead of waiting on the line. */
+    val apart get() = aside || (view?.offM ?: 0.0) > maxOf(APART_M, 1.5 * (fix?.acc ?: 0.0))
+    /** Where the own position belongs on the map. */
+    val place: LatLon get() = (if (apart) fix?.at else null) ?: view?.at ?: session.route.line.first()
 }
 
+/** From here on the measured point counts, not the one on the line. */
+private const val APART_M = 22.0
+
 /** Vorschlag für einen anderen Weg; gefahren wird er nur auf Zustimmung. */
-data class Offer(val savedS: Int, val closed: Boolean)
+data class Offer(
+    val savedS: Int,
+    val closed: Boolean,
+    val accident: Boolean = false,
+    /** The other way, to be seen on the map before one decides. */
+    val route: Route? = null,
+)
 
 /** Brücke zwischen Führungsdienst und Oberfläche: der Dienst schreibt, die Oberfläche liest. */
 object Guide {
@@ -85,10 +105,19 @@ object Guide {
         ctx.startService(Intent(ctx, GuideService::class.java).setAction(if (take) GuideService.TAKE else GuideService.KEEP))
     }
 
+    /** Another kind of way to the same destination, from where one is. */
+    fun choose(ctx: Context, kind: Kind) { ctx.startService(Intent(ctx, GuideService::class.java).setAction(GuideService.CHOOSE).putExtra(GuideService.KIND, kind.name)) }
+
+    /** A stop on the way; the destination stays. */
+    fun stopAt(ctx: Context, at: LatLon) { ctx.startService(Intent(ctx, GuideService::class.java).setAction(GuideService.STOP_AT).putExtra(GuideService.AT, at.toDoubleArray())) }
+
     fun voice(on: Boolean) { state.value = state.value?.copy(voice = on) }
 
     internal fun end(ctx: Context, arrived: Boolean) {
         val s = state.value ?: return
+        val store = (ctx.applicationContext as App).store
+        // The old spot is no use once one has driven off; the new one only counts where one really got to.
+        if (s.session.profile == Profile.CAR && !simulating && store.settings().autoPark && arrived) s.fix?.let { store.park(Parked(it.at, System.currentTimeMillis(), s.session.to?.name.orEmpty())) }
         record(ctx, s.session, arrived, System.currentTimeMillis())?.let { finished.value = it }
         state.value = null
         ctx.stopService(Intent(ctx, GuideService::class.java))

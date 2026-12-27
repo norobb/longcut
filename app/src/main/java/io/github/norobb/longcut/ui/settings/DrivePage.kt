@@ -34,10 +34,13 @@ import io.github.norobb.longcut.R
 import io.github.norobb.longcut.core.Meta
 import io.github.norobb.longcut.data.LoadError
 import io.github.norobb.longcut.data.RegionException
+import io.github.norobb.longcut.data.Pace
 import io.github.norobb.longcut.data.Settings
 import io.github.norobb.longcut.data.VoiceMode
 import io.github.norobb.longcut.data.Volume
 import io.github.norobb.longcut.voice.createVoice
+import io.github.norobb.longcut.voice.systemVoices
+import androidx.compose.runtime.produceState
 import io.github.norobb.longcut.ui.Sign
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.DisposableEffect
@@ -102,6 +105,7 @@ fun DrivePage(m: AppModel) {
     DisposableEffect(voice) { onDispose { if (voice.isInitialized()) voice.value.close() } }
     val sample = stringResource(R.string.drive_voice_sample)
     val locale = LocalConfiguration.current.locales[0]
+    val voices by produceState(emptyList<String>(), locale) { value = systemVoices(ctx, locale) }
     DriveContent(
         m.settings, m.regions, stored ?: remember { VoiceDownload.current(root) },
         onChange = { m.update(it) },
@@ -109,6 +113,7 @@ fun DrivePage(m: AppModel) {
         onDelete = { VoiceDownload.delete(root) },
         onBack = m::back,
         onTry = { voice.value.tryOut(sample, locale) },
+        voices = voices,
     )
 }
 
@@ -124,6 +129,8 @@ fun DriveContent(
     askNotice: Boolean = false,
     scrollTo: Int = 0,
     onTry: () -> Unit = {},
+    /** The system's voices for this language that need no network. */
+    voices: List<String> = emptyList(),
 ) {
     val ctx = LocalContext.current
     var ask by rememberSaveable { mutableStateOf(askNotice) }
@@ -159,6 +166,22 @@ fun DriveContent(
                 Volume.entries.map { Option(it, stringResource(volumes[it.ordinal])) }, settings.volume,
                 { v -> onChange { it.copy(volume = v) } }, Modifier.fillMaxWidth().padding(bottom = 6.dp), column = large,
             )
+        }
+        item {
+            val paces = listOf(R.string.voice_slow, R.string.drive_volume_normal, R.string.voice_fast)
+            Picker(
+                Pace.entries.map { Option(it, stringResource(paces[it.ordinal])) }, settings.pace,
+                { v -> onChange { it.copy(pace = v) } }, Modifier.fillMaxWidth().padding(bottom = 6.dp), column = LocalDensity.current.fontScale > 1.3f,
+            )
+        }
+        // The names are the engine's own and say little, so they are numbered; listening decides.
+        if (voices.size > 1 && !model.installed) item {
+            val at = voices.indexOf(settings.systemVoice)
+            SegmentedListItem(
+                onClick = { onChange { it.copy(systemVoice = voices.getOrNull(at + 1)) } },
+                shapes = ListItemDefaults.segmentedShapes(0, 1), colors = rowColors(),
+                supportingContent = { Text(stringResource(R.string.voice_next_hint)) },
+            ) { Text(if (at < 0) stringResource(R.string.voice_auto) else stringResource(R.string.voice_nth, at + 1, voices.size)) }
         }
         item { Toggle(0, 1, R.string.drive_calls, stringResource(R.string.drive_calls_hint), settings.speakInCalls) { v -> onChange { it.copy(speakInCalls = v) } } }
         item {
@@ -203,11 +226,15 @@ fun DriveContent(
         item { Toggle(1, 3, R.string.drive_heading, stringResource(R.string.drive_heading_hint), settings.headingUp) { v -> onChange { it.copy(headingUp = v) } } }
         item { Toggle(2, 3, R.string.drive_zoom, stringResource(R.string.drive_zoom_hint), settings.autoZoom) { v -> onChange { it.copy(autoZoom = v) } } }
 
+        header { stringResource(R.string.places_kind_parking) }
+        item { Toggle(0, 1, R.string.park_auto, stringResource(R.string.park_auto_hint), settings.autoPark) { v -> onChange { it.copy(autoPark = v) } } }
+
         header { stringResource(R.string.drive_online) }
         item { Toggle(0, 1, R.string.drive_traffic, stringResource(R.string.drive_traffic_who), settings.liveTraffic) { v -> onChange { it.copy(liveTraffic = v) } } }
 
         header { stringResource(R.string.drive_cameras) }
         item { Text(stringResource(R.string.drive_cameras_about), Modifier.padding(horizontal = 16.dp, vertical = 8.dp), style = MaterialTheme.typography.bodyMedium) }
+        if ("ES" in countries) item { Toggle(0, 1, R.string.drive_camera_list, stringResource(R.string.drive_camera_list_who), settings.cameraList) { v -> onChange { it.copy(cameraList = v) } } }
         if (countries.isEmpty()) item { Text(stringResource(R.string.drive_cameras_none), Modifier.padding(horizontal = 16.dp)) }
         countries.forEachIndexed { i, c ->
             item {

@@ -10,6 +10,8 @@ import io.github.norobb.longcut.core.Turn
 import io.github.norobb.longcut.ui.MILE
 import io.github.norobb.longcut.ui.small
 import io.github.norobb.longcut.ui.smallImperial
+import io.github.norobb.longcut.voice.inSentence
+import io.github.norobb.longcut.voice.spokenName
 import kotlin.math.roundToInt
 
 /** Wegart wie `format::Class` in core/src/format.rs, als Richtungsangabe („auf den Fußweg“). */
@@ -61,7 +63,8 @@ private fun Resources.spokenMiles(m: Double): String = when (val q = (m / MILE *
     )
 }
 
-private fun Resources.inDistance(m: Double, rest: String): String {
+private fun Resources.inDistance(m: Double, what: String): String {
+    val rest = inSentence(what)
     val v = spokenMeters(m)
     smallImperial(configuration.locales[0])?.let { (unit, feet) ->
         return if (m < MILE / 4) getString(if (feet) R.string.guide_say_in_ft else R.string.guide_say_in_yd, small(m, unit), rest)
@@ -71,12 +74,18 @@ private fun Resources.inDistance(m: Double, rest: String): String {
     else getString(R.string.guide_say_in_km, java.text.NumberFormat.getInstance(configuration.locales[0]).apply { maximumFractionDigits = 1 }.format(m / 1000), rest)
 }
 
+/** On the display "Roundabout, exit 2"; said, it is a sentence. */
+private fun Resources.spokenTurn(step: Step): String {
+    val nth = if (step.turn == Turn.ROUNDABOUT) getStringArray(R.array.guide_ordinals).getOrNull(step.exit - 1) else null
+    return nth?.let { getString(R.string.guide_say_roundabout, it) } ?: turnText(step)
+}
+
 /** Die Abbiegeansage, gekürzt nach [wording]. */
 private fun Resources.turnSentence(steps: List<Step>, k: Int, profile: Profile, now: Boolean, speed: Double?): String {
     val w = wording(profile, steps, k, now, speed)
-    val step = steps[k]
-    val first = w.exit?.let { getString(R.string.guide_say_exit, it) } ?: if (w.onto) instruction(step) else turnText(step)
-    return w.then?.let { getString(R.string.guide_say_then, first, turnText(it)) } ?: first
+    val step = steps[k].let { it.copy(name = spokenName(it.name)) }
+    val first = w.exit?.let { getString(R.string.guide_say_exit, it) } ?: listOf(spokenTurn(step), if (w.onto) onto(step) else "").joinToString(" ").trim()
+    return w.then?.let { getString(R.string.guide_say_then, first, inSentence(spokenTurn(it))) } ?: first
 }
 
 /** Gesprochener Satz zu einem Ereignis; null, wenn die Route nichts dazu hergibt. */
@@ -84,7 +93,7 @@ fun Resources.spoken(e: NavEvent, route: Route, profile: Profile, speed: Double?
     is NavEvent.TurnAhead -> route.steps.getOrNull(e.step)?.let { s ->
         // Das Ziel meldet `Arrived`; hier nur die Vorankündigung.
         if (s.turn == Turn.ARRIVE) if (e.stage >= 2) null else inDistance(e.distM, getString(R.string.guide_arrive))
-        else if (e.stage >= 2) getString(R.string.guide_say_now, turnSentence(route.steps, e.step, profile, true, speed))
+        else if (e.stage >= 2) getString(R.string.guide_say_now, inSentence(turnSentence(route.steps, e.step, profile, true, speed)))
         else inDistance(e.distM, turnSentence(route.steps, e.step, profile, false, speed))
     }
     is NavEvent.PoiAhead -> route.pois.getOrNull(e.idx)?.takeIf { it.name.isNotBlank() }?.let { inDistance(e.distM, it.name) }
@@ -110,6 +119,17 @@ fun Resources.offerSentence(o: Offer): String {
     val min = o.savedS / 60
     return when {
         o.closed -> getString(R.string.drive_offer_closed)
+        o.accident -> getString(R.string.drive_offer_accident)
         else -> getQuantityString(R.plurals.drive_offer_jam, min, min)
     }
+}
+
+/** What a report is, in a word. */
+@get:androidx.annotation.StringRes
+val io.github.norobb.longcut.live.LiveEvent.label get() = when (mark) {
+    io.github.norobb.longcut.map.TrafficKind.CLOSED -> R.string.live_closed
+    io.github.norobb.longcut.map.TrafficKind.ROADWORKS -> R.string.live_works
+    io.github.norobb.longcut.map.TrafficKind.ACCIDENT -> R.string.live_accident
+    io.github.norobb.longcut.map.TrafficKind.HAZARD -> R.string.live_hazard
+    io.github.norobb.longcut.map.TrafficKind.JAM -> R.string.live_jam
 }

@@ -102,6 +102,9 @@ data class HomeUi(
     val crashed: Boolean = false,
     /** Places saved under own names. */
     val favourites: List<Hit> = emptyList(),
+    val parked: Boolean = false,
+    /** Places come from a region on the phone; the live map alone has none. */
+    val places: Boolean = true,
     val start: Hit? = null,
 )
 
@@ -120,6 +123,10 @@ class HomeActions(
     val satellite: () -> Unit = {},
     val report: () -> Unit = {},
     val dismissCrash: () -> Unit = {},
+    /** The parked car, or a place to leave it. */
+    val parking: () -> Unit = {},
+    /** Restaurants, shops and the like right on the map. */
+    val places: () -> Unit = {},
 )
 
 /** Bedienung über der Karte. Hochkant oben Suche und unten Werkzeuge, ab 600 dp Breite alles links. */
@@ -158,15 +165,25 @@ fun HomeContent(ui: HomeUi, on: HomeActions, menuOpen: Boolean = false) {
         val actions: @Composable () -> Unit = {
             Row(verticalAlignment = Alignment.Bottom) {
                 // Bei offenem Menü weichen die Knöpfe, sonst bricht der Kartennachweis um.
+                // Two by two: in a single row they would push the round trips off a narrow screen.
                 if (!open) {
-                    MapButton(
-                        R.drawable.ic_satellite, stringResource(if (ui.satellite) R.string.map_plain else R.string.map_satellite), on.satellite,
-                        Modifier.padding(end = 12.dp, bottom = 12.dp), tint = if (ui.satellite) Sign.water else Sign.ink,
-                    )
-                    MapButton(
-                        R.drawable.ic_locate, stringResource(R.string.home_locate), on.locate, Modifier.padding(end = 12.dp, bottom = 12.dp),
-                        tint = if (ui.found) Sign.ink else Sign.post,
-                    )
+                    Column {
+                        if (ui.places) MapButton(R.drawable.ic_restaurant, stringResource(R.string.point_around), on.places, Modifier.padding(end = 12.dp, bottom = 12.dp))
+                        MapButton(
+                            R.drawable.ic_satellite, stringResource(if (ui.satellite) R.string.map_plain else R.string.map_satellite), on.satellite,
+                            Modifier.padding(end = 12.dp, bottom = 12.dp), tint = if (ui.satellite) Sign.water else Sign.ink,
+                        )
+                    }
+                    Column {
+                        if (ui.found || ui.parked) MapButton(
+                            R.drawable.ic_parking, stringResource(if (ui.parked) R.string.park_title else R.string.park_here), on.parking,
+                            Modifier.padding(end = 12.dp, bottom = 12.dp), tint = if (ui.parked) Sign.water else Sign.ink,
+                        )
+                        MapButton(
+                            R.drawable.ic_locate, stringResource(R.string.home_locate), on.locate, Modifier.padding(end = 12.dp, bottom = 12.dp),
+                            tint = if (ui.found) Sign.ink else Sign.post,
+                        )
+                    }
                 }
                 if (ui.hasRegion) RoundMenu(open, { open = it }, on.round)
             }

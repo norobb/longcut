@@ -22,7 +22,12 @@ import kotlin.math.cos
 import kotlin.math.roundToInt
 
 private const val RESUME_MS = 6 * 3_600_000L
-const val REROUTE_MS = 15_000L
+/** After a new route it has this long to be recognised before the next one is asked for. */
+private const val REROUTE_MS = 3_000L
+/** A place without a way out must not keep the phone busy: each failure in a row doubles the wait. */
+private const val RETRY_MS = 5_000L
+/** Longer than this nobody waits for the wished kind of route while driving the wrong way; the direct one is computed beside it. */
+const val PATIENCE_MS = 1_500L
 const val NO_GPS_MS = 15_000L
 /** From here on a car's position is estimated: fixes come every second. */
 const val COAST_AFTER_MS = 3_000L
@@ -36,8 +41,11 @@ fun lastActive(s: Session) = maxOf(s.started, s.state?.lastT ?: 0)
 fun expired(s: Session, now: Long) = now - lastActive(s) > RESUME_MS
 
 /** Rundwege werden nie neu gerechnet: das Ziel wäre der Start und die Runde weg. A shared one only gets led back to. */
-fun mayReroute(kind: Kind, offRoute: Boolean, running: Boolean, now: Long, last: Long, shared: Boolean = false) =
-    (kind != Kind.ROUND || shared) && offRoute && !running && now - last >= REROUTE_MS
+fun mayReroute(kind: Kind, offRoute: Boolean, running: Boolean, now: Long, notBefore: Long, shared: Boolean = false) =
+    (kind != Kind.ROUND || shared) && offRoute && !running && now >= notBefore
+
+/** Milliseconds until the next try, after [failures] in a row without a new route. The first try never waits. */
+fun rerouteWait(failures: Int) = if (failures == 0) REROUTE_MS else minOf(RETRY_MS shl (failures - 1).coerceAtMost(3), 30_000L)
 
 /** How far ahead of the progress one may be led back to a shared route. */
 private const val REJOIN_M = 1000.0

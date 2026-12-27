@@ -11,6 +11,7 @@ import io.github.norobb.longcut.core.Feat
 import io.github.norobb.longcut.core.Hit
 import io.github.norobb.longcut.core.LatLon
 import io.github.norobb.longcut.core.NavState
+import io.github.norobb.longcut.core.Kind
 import io.github.norobb.longcut.core.Profile
 import io.github.norobb.longcut.core.Route
 import io.github.norobb.longcut.live.CameraLaw
@@ -57,6 +58,13 @@ enum class VoiceMode { ALL, WARNINGS, OFF }
 enum class Volume { SOFT, NORMAL, LOUD }
 
 @Serializable
+enum class Pace(val rate: Float) { SLOW(0.88f), NORMAL(1f), FAST(1.15f) }
+
+/** Where the car stands. It never leaves the device by itself. */
+@Serializable
+data class Parked(val at: LatLon, val time: Long, val name: String = "")
+
+@Serializable
 data class Settings(
     val welcomed: Boolean = false,
     val profile: Profile = Profile.FOOT,
@@ -70,6 +78,11 @@ data class Settings(
     val warningsOnly: Boolean = false,
     val volume: Volume = Volume.NORMAL,
     val speakInCalls: Boolean = false,
+    val pace: Pace = Pace.NORMAL,
+    /** A voice of the system picked by hand; null = the best one there is. */
+    val systemVoice: String? = null,
+    /** Remember by itself where the car was left: on arriving by car and when it lets go of the phone. */
+    val autoPark: Boolean = false,
     val vehicle: Vehicle = Vehicle.ARROW,
     val vehicleColour: VehicleColour = VehicleColour.BLUE,
     val avoid: Set<Avoid> = emptySet(),
@@ -94,6 +107,8 @@ data class Settings(
     val debugApk: Boolean? = null,
     /** Alles Folgende geht ins Netz oder ist rechtlich heikel und bleibt ab Werk aus. */
     val liveTraffic: Boolean = false,
+    /** Spain's official list of cameras, once a week, besides those that come with the region. */
+    val cameraList: Boolean = false,
     /** Blitzerwarnung je Land; fehlt eines, gilt [CameraLaw.enabledByDefault]. */
     val cameraWarn: Map<String, Boolean> = emptyMap(),
 ) {
@@ -149,11 +164,13 @@ data class Session(
     /** What was wished for this trip only; a reroute asks for it again. */
     val likes: Set<Like> = emptySet(),
 ) {
+    /** Another way or a stop makes sense. A round trip has no destination to lead to, and a shared route stays as it was sent. */
+    val swappable get() = !shared && route.kind != Kind.ROUND
     val walkedM get() = ((state?.walkedM ?: 0.0) - skippedM).coerceAtLeast(0.0)
 }
 
 /** Kleine JSON-Dateien im privaten Speicher; Schreiben ersetzt die Datei in einem Schritt. */
-class Store(ctx: Context) {
+class Store(ctx: Context, private val onPlaces: () -> Unit = {}) {
     private val dir = ctx.filesDir
     private val walks = File(dir, "walks").apply { mkdirs() }
 
@@ -170,8 +187,8 @@ class Store(ctx: Context) {
 
     fun recents() = read(File(dir, "recents.json"), HITS) ?: emptyList()
     fun remember(h: Hit): List<Hit> =
-        (listOf(h.copy(distM = null)) + recents().filter { it.at != h.at }).take(12).also { write(File(dir, "recents.json"), HITS, it) }
-    fun clearRecents() { File(dir, "recents.json").delete() }
+        (listOf(h.copy(distM = null)) + recents().filter { it.at != h.at }).take(12).also { write(File(dir, "recents.json"), HITS, it); onPlaces() }
+    fun clearRecents() { File(dir, "recents.json").delete(); onPlaces() }
 
     private var spots by mutableStateOf(read(File(dir, "spots.json"), SPOTS) ?: emptyMap())
     /** Zuhause, Arbeit, Uni. Bleiben auf dem Gerät. */
@@ -179,6 +196,7 @@ class Store(ctx: Context) {
     fun setSpot(s: Spot, h: Hit?) {
         spots = if (h == null) spots - s else spots + (s to h.copy(id = null, distM = null, missing = null))
         write(File(dir, "spots.json"), SPOTS, spots)
+        onPlaces()
     }
 
     private var favourites by mutableStateOf(read(File(dir, "favourites.json"), HITS) ?: emptyList())
@@ -190,6 +208,22 @@ class Store(ctx: Context) {
         favourites = if (favourites.none { it.at == at }) favourites + listOfNotNull(new)
         else favourites.mapNotNull { if (it.at == at) new else it }
         write(File(dir, "favourites.json"), HITS, favourites)
+        onPlaces()
+    }
+
+    private var parked by mutableStateOf(read(File(dir, "parked.json"), Parked.serializer()))
+    fun parked() = parked
+    fun park(p: Parked?) {
+        parked = p
+        File(dir, "parked.json").let { if (p == null) AtomicFile(it).delete() else write(it, Parked.serializer(), p) }
+    }
+
+    /** Several places at once, from a file; those already there stay as they are. Returns how many are new. */
+    fun addFavourites(list: List<Hit>): Int {
+        val new = list.map { it.copy(id = null, distM = null, missing = null) }.distinctBy { it.at }.filter { h -> favourites.none { it.at == h.at } }
+        favourites = favourites + new
+        if (new.isNotEmpty()) write(File(dir, "favourites.json"), HITS, favourites)
+        return new.size
     }
 
     private var asked by mutableStateOf(read(File(dir, "asked.json"), ASKED) ?: emptyList())

@@ -43,8 +43,10 @@ private const val GAIN_S = 120
 private const val NEAR_M = 40.0
 
 /** Was zwischen hier und dem Ziel auf der Route liegt. */
-data class Ahead(val delayS: Int = 0, val closedIds: Set<String> = emptySet()) {
+data class Ahead(val delayS: Int = 0, val closedIds: Set<String> = emptySet(), val accidentIds: Set<String> = emptySet()) {
     val closed get() = closedIds.isNotEmpty()
+    /** What nobody has to be asked about twice. */
+    val known get() = closedIds + accidentIds
 }
 
 /** Meter ab Start, an denen `p` auf der Route liegt, oder null. */
@@ -71,7 +73,7 @@ private fun project(line: List<LatLon>, at: DoubleArray, p: LatLon, fromM: Doubl
 }
 
 /** Eine Linie zählt nur, wenn sie in Fahrtrichtung mitläuft: Gegenfahrbahn und Querstraße sind nicht gemeint. */
-private fun onRoute(line: List<LatLon>, route: List<LatLon>, at: DoubleArray, fromM: Double): Boolean {
+internal fun onRoute(line: List<LatLon>, route: List<LatLon>, at: DoubleArray, fromM: Double): Boolean {
     val hits = line.mapNotNull { project(route, at, it, fromM) }
     return if (line.size == 1) hits.size == 1 else hits.size >= 2 && hits.last() > hits.first()
 }
@@ -79,23 +81,42 @@ private fun onRoute(line: List<LatLon>, route: List<LatLon>, at: DoubleArray, fr
 fun ahead(events: List<LiveEvent>, route: List<LatLon>, fromM: Double): Ahead {
     val at = running(route)
     val mine = events.filter { onRoute(it.line, route, at, fromM) }
-    return Ahead(mine.sumOf { it.delayS ?: 0 }, mine.filter { it.closed }.map { it.id }.toSet())
+    return Ahead(mine.sumOf { it.delayS ?: 0 }, mine.filter { it.closed }.map { it.id }.toSet(), mine.filter { it.kind == LiveKind.Accident && !it.closed }.map { it.id }.toSet())
 }
 
-/** Neue Sperrung oder deutlich mehr Stau als beim letzten Mal. */
-fun worthAsking(now: Ahead, baselineS: Int, knownClosed: Set<String>, leftS: Double) =
-    (now.closedIds - knownClosed).isNotEmpty() || now.delayS - baselineS >= max(JAM_S.toDouble(), leftS / 10)
+/** Neue Sperrung, neuer Unfall oder deutlich mehr Stau als beim letzten Mal. */
+fun worthAsking(now: Ahead, baselineS: Int, known: Set<String>, leftS: Double) =
+    (now.known - known).isNotEmpty() || now.delayS - baselineS >= max(JAM_S.toDouble(), leftS / 10)
 
 /** Ersparnis des neuen Wegs in Sekunden, oder null, wenn er nicht angeboten werden soll. */
 fun gain(current: Ahead, leftS: Double, other: Ahead, otherS: Double): Int? {
     if (other.closed) return null
     val saved = (leftS + current.delayS - otherS - other.delayS).toInt()
     // Um eine Sperrung führt man auch herum, wenn es länger dauert.
-    return saved.takeIf { current.closed || it >= GAIN_S }
+    // The jam behind an accident often is not reported yet: a short detour is worth offering.
+    val spares = (current.accidentIds - other.accidentIds).isNotEmpty()
+    return saved.takeIf { current.closed || it >= GAIN_S || spares && it >= -DETOUR_S }
 }
 
-fun liveFor(events: List<LiveEvent>) = events.filter { it.closed || (it.delayS ?: 0) > 0 }
-    .map { Live(it.line, it.closed, (it.delayS ?: 0).toDouble()) }
+/** Around an accident one may lose this much, in seconds. */
+private const val DETOUR_S = 240
+
+/** Time is lost ahead, so another way may be quicker even without a sudden change. */
+fun worthLooking(now: Ahead) = now.delayS >= GAIN_S
+
+/** Who said no is asked again only for clearly more. [refused] is what was saved then, null if nobody refused. */
+fun mayOffer(savedS: Int, refused: Int?) = refused == null || savedS >= refused + GAIN_S
+
+/**
+ * An accident without a figure still counts when a route is chosen, as much as this. It is a weight, not a measurement:
+ * it is never shown and never part of a saving.
+ */
+private const val ACCIDENT_S = 180.0
+
+fun liveFor(events: List<LiveEvent>) = events.mapNotNull { e ->
+    val delay = e.delayS?.takeIf { it > 0 }?.toDouble() ?: if (e.kind == LiveKind.Accident) ACCIDENT_S else 0.0
+    if (e.closed || delay > 0) Live(e.line, e.closed, delay) else null
+}
 
 /** Autobahnnummern aus Namen und Wegweisern, als `A7`. */
 fun roads(route: Route, fromStep: Int): List<String> = route.steps.drop(fromStep)
@@ -125,11 +146,11 @@ fun shown(kmh: Int, mph: Boolean = mphShown) = if (mph) (kmh / 1.609344).roundTo
 /** `kmh` 255 (frei) und 0 (keine Angabe) taugen nicht zum Vergleichen. */
 val Speed?.limitKmh get() = this?.kmh?.takeIf { it in 1..254 } ?: 0
 
-/** Der Kern hat schon nach Fahrtrichtung gefiltert; Abschnitte liefert er ohne Ende, also wie feste Anlagen. */
+/** Der Kern hat schon nach Fahrtrichtung gefiltert; Abschnitte liefert er ohne Ende, also wie feste Anlagen. Listed ones know theirs. */
 fun cameraPoints(cameras: List<Camera>) = cameras.mapNotNull { c ->
     CameraPoint(
         "${c.at}", c.m ?: return@mapNotNull null, c.kmh,
-        if (c.kind == CameraType.SECTION) CameraKind.Average else CameraKind.Fixed, CameraDirection.Both,
+        if (c.kind == CameraType.SECTION) CameraKind.Average else CameraKind.Fixed, CameraDirection.Both, c.endM,
     )
 }
 
@@ -151,7 +172,25 @@ fun simulatedFix(route: Route, m: Double, t: Long, elapsedMs: Long): Fix {
 
 /** Für die Karte. */
 fun GuideState.mapTraffic() = traffic.map {
-    Traffic(it.line, if (it.closed) TrafficKind.CLOSED else if (it.kind == LiveKind.Works) TrafficKind.ROADWORKS else TrafficKind.JAM)
+    Traffic(it.line, it.mark)
+}
+
+val LiveEvent.mark get() = when {
+    closed -> TrafficKind.CLOSED
+    kind == LiveKind.Works -> TrafficKind.ROADWORKS
+    kind == LiveKind.Accident -> TrafficKind.ACCIDENT
+    kind == LiveKind.Hazard -> TrafficKind.HAZARD
+    else -> TrafficKind.JAM
+}
+
+/** The limit to show: 255 where there is none. */
+data class LimitSign(val kmh: Int, val over: Boolean)
+
+/** Only what stands in the map as signposted; a guess from the kind of road is no sign. */
+fun limitSign(s: GuideState): LimitSign? {
+    val m = s.view?.takeIf { !s.apart && s.session.profile == Profile.CAR }?.state?.m ?: return null
+    val limit = limitAt(s.session.route, m)?.takeIf { !it.assumed && it.kmh > 0 } ?: return null
+    return LimitSign(limit.kmh, limit.kmh < 255 && ((s.fix?.speed ?: 0.0) * 3.6).roundToInt() > limit.kmh + 1)
 }
 
 fun GuideState.mapCameras() = cameras.map { SpeedCamera(it.at) }
@@ -166,6 +205,6 @@ suspend fun App.withTraffic(profile: Profile, first: List<Route>, again: suspend
     val box = boxAhead(first.flatMap { it.line }, 0.0) ?: return null
     withTimeoutOrNull(15_000) { live.refresh(box) } ?: return null
     val events = live.state.value.events
-    if (first.none { r -> ahead(events, r.line, 0.0).let { it.closed || it.delayS > 0 } }) return null
+    if (first.none { r -> ahead(events, r.line, 0.0).let { it.closed || it.delayS > 0 || it.accidentIds.isNotEmpty() } }) return null
     return again(liveFor(events)).ifEmpty { null }
 }

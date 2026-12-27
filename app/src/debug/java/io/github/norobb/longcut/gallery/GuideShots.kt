@@ -39,6 +39,7 @@ private fun Guided(
     speed: Double? = null,
     online: Boolean = false,
     profile: Profile = Profile.FOOT,
+    look2: Int? = null,
     change: (GuideState) -> GuideState = { it },
 ) {
     val route = Fake.ROUTES.getValue(kind)
@@ -55,7 +56,7 @@ private fun Guided(
     MapBackdrop(listOf(route), from = m, me = Me(here, 8.0, look), state = map, online = online) {
         FollowCamera(map, s, following, inset)
         // Feste Uhrzeit, damit die Bilder vergleichbar bleiben.
-        GuideContent(s, following, {}, {}, {}, { inset = it }, now = 1_766_660_000_000, armed = armed)
+        GuideContent(s, following, {}, {}, {}, { inset = it }, now = 1_766_660_000_000, armed = armed, look = look2)
     }
 }
 
@@ -81,5 +82,6 @@ val guideShots: Shots = mapOf(
     // Auto: Tempo und Limit, Blitzer voraus, Vorschlag bei Stau.
     "guide-camera" to { Guided(640.0, speed = 16.0, profile = Profile.CAR) { s -> s.car().copy(alert = CameraAlert(CameraPoint("a", 820.0, 30, CameraKind.Fixed, CameraDirection.Both), 180.0, AlertStage.Early, true, false)) } },
     "guide-offer" to { Guided(420.0, speed = 8.0, profile = Profile.CAR) { s -> s.car().copy(offer = Offer(480, false)) } },
+    "guide-look" to { Guided(420.0, following = false, look2 = 3) },
     "guide-end" to { Guided(1500.0, armed = true) },
 )

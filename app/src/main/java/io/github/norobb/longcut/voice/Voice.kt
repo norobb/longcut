@@ -39,6 +39,9 @@ internal interface SystemOutput {
 
 /** Die vorausberechnete Stimme. */
 internal interface NeuralOutput {
+    /** Can say this line once it has been computed. */
+    fun speaks(line: Line): Boolean = false
+
     /** `then` kommt immer, auch wenn nichts berechnet werden konnte. */
     fun prepare(line: Line, then: () -> Unit = {})
 
@@ -48,6 +51,9 @@ internal interface NeuralOutput {
     fun close()
 }
 
+/** So long an announcement may be late for the sake of the natural voice. */
+private const val PATIENCE_MS = 1_500L
+
 /** Reihenfolge, Rückfall und Audiofokus, ohne Android. */
 internal class Speaker(
     private val system: SystemOutput,
@@ -55,6 +61,8 @@ internal class Speaker(
     private val duck: (Boolean) -> Unit,
     private val allowed: () -> Boolean,
     private val released: () -> Unit = {},
+    /** Calls back after some milliseconds. */
+    private val later: (Long, () -> Unit) -> Unit = { _, _ -> },
 ) : Voice {
     private val mutable = MutableStateFlow(VoiceState.IDLE)
     override val state = mutable.asStateFlow()
@@ -79,15 +87,29 @@ internal class Speaker(
         }
         if (busy) silence()
         next = null
-        start(line)
+        start(line, urgent)
     }
 
-    private fun start(line: Line) {
+    private fun start(line: Line, urgent: Boolean = false) {
         val mine = ++turn
         mutable.value = VoiceState.SPEAKING
         duck(true)
         val done = { if (mine == turn) finish() }
         if (neural.play(line, done)) return
+        if (urgent || !neural.speaks(line)) return bySystem(line, mine, done)
+        // One voice for the whole drive: what is not urgent waits a moment for it rather than coming from another mouth.
+        var open = true
+        val go = {
+            if (open && mine == turn) {
+                open = false
+                if (!neural.play(line, done)) bySystem(line, mine, done)
+            }
+        }
+        neural.prepare(line, go)
+        later(PATIENCE_MS, go)
+    }
+
+    private fun bySystem(line: Line, mine: Int, done: () -> Unit) {
         system.play(line) { heard ->
             if (mine != turn) return@play
             // Ohne Systemstimme lieber spät als gar nicht.

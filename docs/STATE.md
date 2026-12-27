@@ -29,6 +29,16 @@ Read first: `BRIEF.md`, `DESIGN-LANGUAGE.md`, `ARCHITECTURE.md`. Evidence in `re
 - Live planning on Android (`data/RoadCells.kt`) and iPhone (`ios/App/Data/RoadCells.swift`) reads the same files from brouter.de, decodes them with `cells/` and routes on the phone. **Open before a wide release:** host an own copy of the RD5 files and change the address in both. Access can end without notice; installed regions keep working.
 - Vehicles on the map are drawn in code (`map/Vehicles.kt`). Favourites are in `favourites.json`, home, work and school still in `spots.json`.
 - `avoid` (toll, motorway, ferry, unpaved) in route and round trip requests is a surcharge, not a ban.
+- Places one keeps are `favourites.json`, the parked car is `parked.json`; both stay on the device. A long press on the map sets a point instead of starting a route (`ui/spots/PointOverlay.kt`): go, save, park, share, look around.
+- No Google sign-in. Google has no interface that hands an app somebody's saved places; the Data Portability API needs a client checked by Google and an own OAuth project. So they come in as files (`data/PlacesFile.kt`: KML, KMZ, GPX, GeoJSON, CSV, Takeout among them) and as shared links that name their point. Takeout's lists often hold only a link without a position; the app says how many. Short links (`maps.app.goo.gl`) are not followed: that would tell Google.
+- An address from the contacts comes through the contacts app's own picker, so there is no permission for the address book. It is looked up on the device; the web and the AI only see it after a tap.
+- The own position moves by `nav/Motion.kt` on the phone and in the car: `going` picks the direction, `Glide` moves the marker between fixes, `Lens` the camera. The compass counts on foot and without guidance, never while driving.
+- Rerouting starts with the first "off route", waits 3 s after a new route and 5 to 30 s after failures. The direct route is computed beside the wished kind and taken if that is not there after 1.5 s.
+- While guiding, `Guide.choose` takes another kind of way and `Guide.stopAt` adds a stop. With live traffic a quicker way is offered from two minutes saved on, or around a closure or an accident; one refused comes back only for two minutes more. Without live traffic nothing is offered: the choice of ways is in the list.
+- An accident without a reported delay weighs 180 s when a route is chosen. That is a weight, not a measurement; it is never shown.
+- Live sources since 2026-12-27 also: Servei Català de Trànsit (points only; a closure counts only where both directions are shut) and Bison Futé (a closure that is a single point only warns). Cameras: besides the region's (OSM) the DGT's official list, off by default (`live/CameraList.kt`, weekly, kept on the device, no limits in it, without Catalonia and the Basque Country). Commercial camera databases do not allow reuse; no open list with positions was found for the other regions.
+- Android Auto starts with nothing but the map; search, destinations, kinds of places and settings are buttons. Only signposted limits are shown there, no assumed ones. A turn pops up as a notification only while another app is in front in the car (`nav/Seen.kt`).
+- The widget “Where to?” is a phone widget. Android Auto had no public widgets for other apps on 2026-12-27; Google has announced them, built with Glance.
 - On by default: live map and routes on new installs, online search, photos and reviews, update check. Everything else on the network is off by default. README and website say so; update them there when this changes.
 
 ## Route selection
@@ -49,6 +59,12 @@ Read first: `BRIEF.md`, `DESIGN-LANGUAGE.md`, `ARCHITECTURE.md`. Evidence in `re
 - App Links: `.well-known/assetlinks.json` lives in the repo norobb.github.io. For a Play release, Google's signing certificate has to be added there.
 
 ## Unverified
+- Tried on an Android 16 emulator on 2026-12-27 (Dénia, made-up fixes): point, saving, parking, places in view, compass with a turned sensor, a drive with missed turns, turns ahead, and the car's map surface in the debug gallery (`car-map`, `car-map-off`, `car-map-routes`, 160 dpi). The emulator's own GL translator draws no map symbols, also with older versions; ANGLE does (`settings put global angle_gl_driver_selection_pkgs`).
+- Everything new in Android Auto of 2026-12-27 in a real car or the Desktop Head Unit (the emulator image only holds a stub of Android Auto): search with the car's keyboard and voice, the lists, the limit sign, the smoother map, the notification rule. The car's own test library has run them.
+- The compass on a real phone, position updates faster than once a second, the marker's gliding on a real drive.
+- The new voice phrases and the choice of system voices by ear. The texts in the seven languages besides English, German and Spanish have not been read by a native speaker.
+- Google Takeout files were tested with made-up ones in Google's format, not with a real export.
+- SCT, Bison Futé and the DGT's camera list have been read with real answers of 2026-12-27, not on a drive. The exact terms of the SCT feed are only known from the Generalitat's general open data page.
 - A whole drive guided in Android Auto, battery on long distances, TalkBack. Longcut has opened in a real car (Android 17, 2026-12-26).
 - AI and TomTom with a real key.
 - Route time on a phone.

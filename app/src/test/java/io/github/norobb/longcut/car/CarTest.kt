@@ -32,7 +32,15 @@ import io.github.norobb.longcut.App
 import io.github.norobb.longcut.R
 import io.github.norobb.longcut.core.CoreError
 import io.github.norobb.longcut.core.Err
+import io.github.norobb.longcut.core.Camera
 import io.github.norobb.longcut.core.Hit
+import io.github.norobb.longcut.core.Place
+import io.github.norobb.longcut.live.LiveEvent
+import io.github.norobb.longcut.live.LiveKind
+import io.github.norobb.longcut.nav.Seen
+import io.github.norobb.longcut.nav.Stop
+import io.github.norobb.longcut.ui.place.Category
+import io.github.norobb.longcut.ui.text
 import io.github.norobb.longcut.core.Kind
 import io.github.norobb.longcut.core.LatLon
 import io.github.norobb.longcut.core.NavView
@@ -77,6 +85,8 @@ private val PLACE = Hit("Castell de Dénia", "Dénia", "historic", listOf(38.843
 private fun route(kind: Kind, min: Int, steps: List<Step> = listOf(Step(0, 0.0, Turn.LEFT, "Carrer de la Mar"))) =
     Route(kind, min * 60.0, min * 80.0, 0.0, 0.0, 50.0, listOf(HERE, PLACE.at), emptyList(), steps = steps)
 
+private val AVOID_FIRST = io.github.norobb.longcut.core.Avoid.entries.first()
+
 private class Trips(var at: LatLon? = HERE, var fail: Err? = null) : CarTrips {
     var region = true
     var web = emptyList<OnlineHit>()
@@ -91,6 +101,10 @@ private class Trips(var at: LatLon? = HERE, var fail: Err? = null) : CarTrips {
         fail?.let { throw CoreError(it) }
         return if (to == null) listOf(route(Kind.ROUND, roundMin!!)) else listOf(route(Kind.DIRECT, 10), route(Kind.SCENIC, 18), route(Kind.BALANCED, 13))
     }
+    override suspend fun alternatives(s: GuideState) = listOf(route(Kind.SCENIC, 18), route(Kind.DIRECT, 8))
+    var stops = emptyList<Stop>()
+    var asked: Category? = null
+    override suspend fun places(c: Category, s: GuideState?): List<Stop> { asked = c; return stops }
 }
 
 private class Pane(ctx: Context) : MapPane {
@@ -99,7 +113,9 @@ private class Pane(ctx: Context) : MapPane {
     var dark: Boolean? = null
     var shown: GuideState? = null
     var preview = emptyList<Route>()
-    override fun show(state: GuideState?, area: Rect, preview: List<Route>) { shown = state; this.preview = preview }
+    var places = emptyList<io.github.norobb.longcut.map.Mark>()
+    override fun show(state: GuideState?, area: Rect, preview: List<Route>, places: List<io.github.norobb.longcut.map.Mark>) { shown = state; this.preview = preview; this.places = places }
+    override fun centre() {}
     override fun style(dark: Boolean) { this.dark = dark }
     override fun scroll(dx: Float, dy: Float) {}
     override fun zoom(factor: Float) {}
@@ -165,12 +181,183 @@ class CarTest {
     private fun click(row: Row) { row.onClickDelegate!!.sendClick(object : androidx.car.app.OnDoneCallback {}); idle() }
     private fun template() = top.onGetTemplate()
 
-    @Test fun `start shows recents and round trips`() {
+    private fun press(actions: List<androidx.car.app.model.Action>, i: Int) { actions[i].onClickDelegate!!.sendClick(object : androidx.car.app.OnDoneCallback {}); idle() }
+    private fun strip() = (template() as NavigationTemplate).actionStrip!!.actions
+    private fun titles() = rows(template()).map { it.title.toString() }
+    private fun guide(kind: Kind = Kind.DIRECT, shared: Boolean = false) {
+        val session = io.github.norobb.longcut.data.Session(route(kind, 10), Profile.CAR, PLACE, null, 1, shared = shared)
+        Guide.state.value = GuideState(session, view = NavView(HERE, 0.0, step = 0, stepDistM = 40.0, leftM = 1500.0, leftS = 600.0))
+        idle()
+    }
+
+    @Test fun `start is all map, and one tap opens the destinations`() {
         app.store.remember(PLACE)
         connect()
-        val t = template() as ListTemplate
-        assertEquals(listOf(PLACE.name, "30 minutes", "60 minutes", "90 minutes"), rows(t).map { it.title.toString() })
-        assertNotNull(t.actionStrip)
+        // No list, no name of the app: search, places, kinds and settings as pictures alone.
+        assertNull((template() as NavigationTemplate).navigationInfo)
+        assertEquals(4, strip().size)
+        assertTrue(strip().all { it.title == null && it.icon != null })
+        press(strip(), 1)
+        assertTrue(top is CarPlacesScreen)
+        assertEquals(listOf(PLACE.name, "30 minutes", "60 minutes", "90 minutes"), titles())
+        assertNull((template() as ListTemplate).title)
+        screens.pop()
+        press(strip(), 0)
+        assertTrue(top is CarSearchScreen)
+        screens.pop()
+        press(strip(), 3)
+        assertTrue(top is CarSettingsScreen)
+    }
+
+    @Test fun `every setting in the car takes effect and fits its page`() {
+        connect()
+        screens.push(CarSettingsScreen(car))
+        assertEquals(4, titles().size)
+        for (i in 0..3) {
+            click(rows(template())[i])
+            assertTrue(top !is CarSettingsScreen && rows(template()).size in 2..6)
+            screens.pop()
+        }
+        screens.push(CarTogglesScreen(car, R.string.route_avoid, AVOID))
+        val before = app.store.settings()
+        rows(template()).first().toggle!!.onCheckedChangeDelegate.sendCheckedChange(true, object : androidx.car.app.OnDoneCallback {})
+        assertEquals(before.avoid + AVOID_FIRST, app.store.settings().avoid)
+        assertTrue(rows(template()).first().toggle!!.isChecked)
+        for (w in MAP + TRAFFIC) for (on in listOf(true, false)) assertEquals(on, w.on(w.set(before, on)))
+        screens.push(CarVoiceScreen(car))
+        click(rows(template())[2])
+        assertTrue(!app.store.settings().voice)
+        assertNotNull(rows(template())[2].image)
+        app.store.save(before)
+    }
+
+    @Test fun `typing keeps the list and the text, and never shows a spinner in between`() {
+        connect()
+        screens.push(CarSearchScreen(car, trips))
+        val callback = object : androidx.car.app.OnDoneCallback {}
+        (template() as SearchTemplate).searchCallbackDelegate.sendSearchTextChanged("Castell", callback)
+        // Before anything is found: hosts take the keyboard away for a loading template.
+        assertTrue(!(template() as SearchTemplate).isLoading)
+        idle()
+        (template() as SearchTemplate).searchCallbackDelegate.sendSearchTextChanged("Castell de", callback)
+        val typing = template() as SearchTemplate
+        assertTrue(!typing.isLoading)
+        assertEquals("Castell de", typing.initialSearchText)
+        assertEquals(1, typing.itemList!!.items.size)
+        // Enter does not wait for typing to rest.
+        typing.searchCallbackDelegate.sendSearchSubmitted("Dénia", callback)
+        shadowOf(android.os.Looper.getMainLooper()).idleFor(Duration.ofMillis(20))
+        assertEquals(PLACE.name, ((template() as SearchTemplate).itemList!!.items.single() as Row).title.toString())
+    }
+
+    @Test fun `search survives errors and answers without a hit`() {
+        trips.fail = Err.INTERNAL
+        connect()
+        screens.push(CarSearchScreen(car, trips, "nowhere"))
+        idle()
+        val t = template() as SearchTemplate
+        assertTrue(!t.isLoading && t.itemList!!.items.isEmpty())
+        assertEquals(text(Err.INTERNAL.text), t.itemList!!.noItemsMessage.toString())
+    }
+
+    @Test fun `other ways can be chosen while driving`() {
+        connect()
+        guide()
+        press(strip(), 2)
+        assertTrue(top is CarWaysScreen)
+        assertEquals(listOf("Most scenic", "Direct"), titles())
+        assertEquals(text(R.string.car_way_now), rows(template())[1].texts[1].toString())
+        assertEquals(2, carPreview.value.size)
+        click(rows(template())[0])
+        assertTrue(top is CarGuideScreen)
+        val sent = shadowOf(app).nextStartedServiceOf(GuideService.CHOOSE)!!
+        assertEquals("SCENIC", sent.getStringExtra(GuideService.KIND))
+        // A shared route is not to be swapped.
+        guide(shared = true)
+        press(strip(), 2)
+        assertTrue(top is CarSettingsScreen)
+    }
+
+    private fun org.robolectric.shadows.ShadowApplication.nextStartedServiceOf(action: String): Intent? =
+        generateSequence { nextStartedService }.firstOrNull { it.action == action }
+
+    @Test fun `places on the way are listed, marked and become a stop`() {
+        val fuel = Place("1", "Fuel One", "fuel", at = listOf(38.842, 0.105), addr = "Street 1")
+        trips.stops = listOf(Stop(fuel, 900.0, 40.0))
+        connect()
+        guide()
+        press(strip(), 1)
+        assertTrue(top is CarAheadScreen)
+        click(rows(template()).first { it.title.toString() == text(R.string.places_fuel) })
+        assertEquals(Category.FUEL, trips.asked)
+        assertEquals(listOf("Fuel One"), titles())
+        assertEquals("shop-FUEL", carPlaces.value.single().icon)
+        click(rows(template()).single())
+        assertTrue(top is CarRouteScreen)
+        click(rows(template()).last())
+        assertTrue(top is CarGuideScreen)
+        assertEquals(fuel.at, shadowOf(app).nextStartedServiceOf(GuideService.STOP_AT)!!.getDoubleArrayExtra(GuideService.AT)!!.toList())
+        idle()
+        template()
+        assertTrue(carPlaces.value.isEmpty())
+    }
+
+    @Test fun `without a stop the list says so`() {
+        connect()
+        screens.push(CarStopsScreen(car, trips, Category.CHARGING))
+        idle()
+        assertEquals(text(R.string.places_none), (template() as ListTemplate).singleList!!.noItemsMessage.toString())
+    }
+
+    @Test fun `accidents and cameras ahead stand in the list`() {
+        connect()
+        val way = Route(Kind.DIRECT, 600.0, 11_000.0, 0.0, 0.0, 50.0, (0..10).map { listOf(38.8 + it * 0.01, 0.1) }, emptyList())
+        val session = io.github.norobb.longcut.data.Session(way, Profile.CAR, PLACE, null, 1)
+        val s = GuideState(
+            session, view = NavView(HERE, 0.0, step = 0, stepDistM = 40.0, leftM = 1500.0, leftS = 600.0),
+            traffic = listOf(LiveEvent("a", LiveKind.Accident, listOf(listOf(38.85, 0.1)), road = "N-332", source = "t")),
+            cameras = listOf(Camera(listOf(38.82, 0.1), 80, m = 2_224.0)),
+        )
+        val rows = car.warnings(s)
+        assertEquals(listOf(text(R.string.drive_camera), text(R.string.live_accident)), rows.map { it.title.toString() })
+        assertTrue("N-332" in rows[1].texts.single().toString())
+    }
+
+    @Test fun `a new route is announced in words while it is computed`() {
+        connect()
+        guide()
+        assertEquals(text(R.string.guide_rerouting), ((guideTemplate(car, Guide.state.value!!.copy(rerouting = true)).navigationInfo) as MessageInfo).title.toString())
+    }
+
+    /** Twice a second a fix comes, but the car only gets what reads differently. */
+    @Test fun `the car is told only what changed`() {
+        connect()
+        guide()
+        val s = Guide.state.value!!
+        fun at(m: Double) = guideKey(car, s.copy(seenAt = m.toLong(), view = s.view!!.copy(stepDistM = m)))
+        assertEquals(at(1000.0), at(1004.0))
+        assertTrue(at(1000.0) != at(400.0))
+        val navigation = car.getCarService(TestNavigationManager::class.java)
+        val sent = navigation.tripsSent.size
+        repeat(5) { Guide.state.value = s.copy(seenAt = it.toLong()); idle() }
+        assertEquals(sent, navigation.tripsSent.size)
+    }
+
+    @Test fun `turns pop up only while another app is in front in the car`() {
+        connect()
+        assertTrue(Seen.connected && Seen.car)
+        controller.moveToState(Lifecycle.State.CREATED)
+        assertTrue(Seen.connected && !Seen.car)
+        controller.moveToState(Lifecycle.State.DESTROYED)
+        assertTrue(!Seen.connected)
+    }
+
+    @Test fun `the car's marker is as large as the car's screen asks`() {
+        for (density in listOf(1f, 2.625f)) {
+            val b = io.github.norobb.longcut.map.vehicleBitmap(density, io.github.norobb.longcut.data.Vehicle.CITY, androidx.compose.ui.graphics.Color.Blue, io.github.norobb.longcut.ui.Day)
+            // MapLibre divides the pixels by this: 66 dp on every screen, whatever the phone's own density is.
+            assertEquals(66f, b.width / (b.density / 160f), 1f)
+        }
     }
 
     @Test fun `without location permission the start asks for it`() {
@@ -262,10 +449,7 @@ class CarTest {
         Guide.state.value = GuideState(io.github.norobb.longcut.data.Session(route(Kind.ROUND, 30), app.store.settings().profile, null, null, 1))
         idle()
         assertTrue(top is CarGuideScreen)
-        (template() as NavigationTemplate).actionStrip!!.actions.single().let { a ->
-            a.onClickDelegate!!.sendClick(object : androidx.car.app.OnDoneCallback {})
-        }
-        idle()
+        press(strip(), strip().lastIndex)
         assertNull(Guide.state.value)
         assertTrue(top is CarHomeScreen)
         assertEquals(1, car.getCarService(TestNavigationManager::class.java).navigationEndedCount)
@@ -339,16 +523,17 @@ class CarTest {
         trips.region = true
         (template() as MessageTemplate).actions.single().onClickDelegate!!.sendClick(object : androidx.car.app.OnDoneCallback {})
         idle()
-        assertTrue(template() is ListTemplate)
+        assertTrue(template() is NavigationTemplate)
     }
 
     @Test fun `newer hosts show home and routes over the map`() {
         car.updateHandshakeInfo(androidx.car.app.HandshakeInfo("test", 7))
         app.store.setSpot(Spot.HOME, PLACE)
         connect()
+        assertEquals(4, (template() as NavigationTemplate).mapActionStrip!!.actions.size)
+        press(strip(), 1)
         val home = template() as MapWithContentTemplate
         assertEquals(3, home.mapController!!.mapActionStrip!!.actions.size)
-        assertEquals(1, home.actionStrip!!.actions.size)
         val saved = rows(home).first()
         assertEquals(listOf(text(R.string.spot_home), PLACE.name), listOf(saved.title.toString(), saved.texts.first().toString()))
 
@@ -369,10 +554,10 @@ class CarTest {
         connect()
         fun names() = (template() as SearchTemplate).itemList!!.items.map { (it as Row).title.toString() }
         screens.push(CarSearchScreen(car, trips))
-        assertEquals(listOf(PLACE.name), names())
+        assertEquals(listOf(text(R.string.spot_home)), names())
         screens.push(CarSearchScreen(car, trips, "home"))
         idle()
-        assertEquals(listOf(PLACE.name, web.name), names())
+        assertEquals(listOf(text(R.string.spot_home), web.name), names())
     }
 
     @Test fun `favourites are kept, renamed, shown and found by name`() {

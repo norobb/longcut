@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="car_add_stop">Ara durak olarak ekle</string>
+    <string name="car_then_on">sonra %1$s</string>
+    <string name="car_ahead">Yol üstünde</string>
+    <string name="car_ways">Diğer yollar</string>
+    <string name="car_way_now">şu anki yolun</string>
+    <string name="car_none_ahead">Yol üstünde böyle bir yer yok.</string>
+    <string name="car_suggested">Öneriler</string>
+    <string name="car_traffic">Trafik ve park</string>
+    <string name="way_quicker">%1$s daha hızlı</string>
+    <string name="drive_offer_accident">İleride kaza var. Başka bir yol var.</string>
+    <string name="live_jam">Trafik sıkışıklığı</string>
+    <string name="live_works">Yol çalışması</string>
+    <string name="live_closed">Yol kapalı</string>
+    <string name="live_accident">Kaza</string>
+    <string name="live_hazard">Tehlike</string>
+    <string name="park_title">Park edilen araba</string>
+    <string name="park_since">%1$s itibarıyla</string>
+    <string name="park_back">Arabaya dön</string>
+    <string name="park_forget">Unut</string>
+    <string name="park_here">Araba burada</string>
+    <string name="park_kept">Park yerin kaydedildi.</string>
+    <string name="park_auto">Arabanın yerini hatırla</string>
+    <string name="park_auto_hint">Arabayla vardığında ya da araba bağlantıyı kestiğinde. Bu cihazda kalır.</string>
+    <string name="point_edit">Kayıtlı yeri değiştir</string>
+    <string name="point_share">Yeri paylaş</string>
+    <string name="point_around">Çevrede ne var</string>
+    <string name="area_search">Bu bölgede ara</string>
+    <string name="area_none">Burada böyle bir yer yok. Haritayı kaydır ya da uzaklaştır.</string>
+    <string name="contact_pick">Kişilerden</string>
+    <string name="contact_not_here">Haritaların bu adresi tam bilmiyor. Hiçbir yere gönderilmedi.</string>
+    <string name="contact_ask_web">İnternette ara</string>
+    <string name="saved_empty">Henüz kayıt yok. Bir yeri kaydetmek için haritaya basılı tut.</string>
+    <string name="saved_other_apps">Diğer uygulamalardan</string>
+    <string name="saved_how">Google, diğer uygulamaların kayıtlı yerlerini okumasına izin vermez. Onları takeout.google.com adresinden (Kaydedilenler ve Haritalar) dışa aktar ve dosyayı burada aç. KML, KMZ, GPX, GeoJSON ve CSV olur. Dosya bu cihazda okunur.</string>
+    <string name="saved_import">Dosya aç</string>
+    <string name="saved_export">Tümünü GPX olarak paylaş</string>
+    <string name="saved_unreadable">Bu dosyada okunabilir yer yok.</string>
+    <string name="saved_what">Yerleri kaydet, içe aktar ve paylaş</string>
+    <string name="steps_all">Tüm dönüşler</string>
+    <string name="steps_ahead">Sonrakinden sonraki dönüş: %1$d</string>
+    <string name="steps_before">Önceki dönüş</string>
+    <string name="steps_next">Sonraki dönüş</string>
+    <string name="steps_now">Sıradaki dönüşe geri git</string>
+    <string name="guide_more">Dönüşler, diğer yollar, duraklar</string>
+    <string name="stop_hint">Orada durmak için bir yere dokun.</string>
+    <string name="voice_slow">Daha yavaş</string>
+    <string name="voice_fast">Daha hızlı</string>
+    <string name="voice_auto">Sistem sesi: otomatik</string>
+    <string name="voice_nth">Sistem sesi %1$d / %2$d</string>
+    <string name="voice_next_hint">Sonraki ses için dokun, sonra dinle.</string>
+    <string name="shared_unknown">Bu metin yerin nerede olduğunu söylemiyor. Kısa Google bağlantıları da söylemez: tam bağlantıyı ya da koordinatları paylaş.</string>
+    <string name="shared_here">Haritada göster</string>
+    <string name="widget_places_name">Nereye?</string>
+    <string name="widget_places_description">En olası hedeflerin, tek dokunuşla.</string>
+    <string name="widget_places_empty">Longcut’ta bir yer kaydet, burada görünsün.</string>
+    <string name="drive_camera_list">İspanya’nın resmî radar listesi</string>
+    <string name="drive_camera_list_who">DGT’nin sabit radarlarını ve ortalama hız kontrollerini ekler. Tüm liste haftada bir yüklenir ve burada kalır; DGT IP adresini görür, nerede sürdüğünü değil. Katalonya ve Bask Ülkesi hariç.</string>
+    <string name="guide_say_roundabout">Döner kavşakta %1$s çıkıştan çık</string>
+    <plurals name="saved_added">
+        <item quantity="one">%d yeni yer kaydedildi.</item>
+        <item quantity="other">%d yeni yer kaydedildi.</item>
+    </plurals>
+    <plurals name="saved_without">
+        <item quantity="one">%d kayıt yerini söylemiyor.</item>
+        <item quantity="other">%d kayıt yerini söylemiyor.</item>
+    </plurals>
+    <string-array name="guide_ordinals">
+        <item>birinci</item>
+        <item>ikinci</item>
+        <item>üçüncü</item>
+        <item>dördüncü</item>
+        <item>beşinci</item>
+        <item>altıncı</item>
+        <item>yedinci</item>
+        <item>sekizinci</item>
+    </string-array>
+</resources>

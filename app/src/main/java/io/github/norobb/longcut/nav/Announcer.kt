@@ -5,6 +5,7 @@ import android.media.AudioAttributes
 import android.os.VibrationEffect
 import android.os.Vibrator
 import io.github.norobb.longcut.data.Settings
+import io.github.norobb.longcut.voice.closed
 import io.github.norobb.longcut.voice.createVoice
 
 /** Sprache und Vibration der Führung. Alle Aufrufe im Main-Thread. */
@@ -13,10 +14,10 @@ class Announcer(ctx: Context, settings: () -> Settings) {
     private val locale = ctx.resources.configuration.locales[0]
     private val voice = createVoice(ctx, settings)
 
-    fun say(text: String, urgent: Boolean = false) = voice.speak(text, locale, urgent)
+    fun say(text: String, urgent: Boolean = false) = voice.speak(closed(text), locale, urgent)
 
     /** Rechnet die nächste Ansage vor, damit die natürliche Stimme rechtzeitig fertig ist. */
-    fun prepare(text: String) = voice.prepare(text, locale)
+    fun prepare(text: String) = voice.prepare(closed(text), locale)
 
     /** Stumm schalten wirkt sofort. */
     fun hush() = voice.stop()

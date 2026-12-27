@@ -33,9 +33,9 @@
     <string name="guide_onto_ferry">de veerboot op</string>
     <string name="guide_onto_bridleway">het ruiterpad op</string>
     <string name="guide_onto_corridor">de doorgang in</string>
-    <string name="guide_say_in_m">Over %1$d meter: %2$s</string>
-    <string name="guide_say_in_km">Over %1$s kilometer: %2$s</string>
-    <string name="guide_say_now">Nu: %1$s</string>
+    <string name="guide_say_in_m">Over %1$d meter, %2$s</string>
+    <string name="guide_say_in_km">Over %1$s kilometer, %2$s</string>
+    <string name="guide_say_now">Nu %1$s</string>
     <string name="guide_say_exit">Neem afslag %1$s</string>
     <string name="guide_say_then">%1$s, daarna %2$s</string>
     <string name="guide_say_off">Je bent van de route af.</string>

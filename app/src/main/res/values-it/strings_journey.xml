@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="car_add_stop">Aggiungi come tappa</string>
+    <string name="car_then_on">poi verso %1$s</string>
+    <string name="car_ahead">Lungo il percorso</string>
+    <string name="car_ways">Altri percorsi</string>
+    <string name="car_way_now">il percorso attuale</string>
+    <string name="car_none_ahead">Niente del genere lungo il percorso.</string>
+    <string name="car_suggested">Suggerimenti</string>
+    <string name="car_traffic">Traffico e parcheggio</string>
+    <string name="way_quicker">%1$s più veloce</string>
+    <string name="drive_offer_accident">Incidente più avanti. C’è un’altra via.</string>
+    <string name="live_jam">Coda</string>
+    <string name="live_works">Lavori</string>
+    <string name="live_closed">Strada chiusa</string>
+    <string name="live_accident">Incidente</string>
+    <string name="live_hazard">Pericolo</string>
+    <string name="park_title">Auto parcheggiata</string>
+    <string name="park_since">dalle %1$s</string>
+    <string name="park_back">Torna all’auto</string>
+    <string name="park_forget">Dimentica</string>
+    <string name="park_here">L’auto è qui</string>
+    <string name="park_kept">Il parcheggio è salvato.</string>
+    <string name="park_auto">Ricorda dov’è l’auto</string>
+    <string name="park_auto_hint">Quando arrivi in auto o l’auto si scollega. Resta su questo dispositivo.</string>
+    <string name="point_edit">Modifica luogo salvato</string>
+    <string name="point_share">Condividi luogo</string>
+    <string name="point_around">Cosa c’è qui intorno</string>
+    <string name="area_search">Cerca in questa zona</string>
+    <string name="area_none">Qui non c’è niente del genere. Sposta la mappa o allarga la vista.</string>
+    <string name="contact_pick">Dai contatti</string>
+    <string name="contact_not_here">Le tue mappe non conoscono bene questo indirizzo. Non è stato inviato da nessuna parte.</string>
+    <string name="contact_ask_web">Cerca online</string>
+    <string name="saved_empty">Ancora niente di salvato. Tieni premuto sulla mappa per salvare un luogo.</string>
+    <string name="saved_other_apps">Da altre app</string>
+    <string name="saved_how">Google non permette ad altre app di leggere i tuoi luoghi salvati. Esportali da takeout.google.com (Elementi salvati e Maps) e apri qui il file. Vanno bene KML, KMZ, GPX, GeoJSON e CSV. Il file viene letto su questo dispositivo.</string>
+    <string name="saved_import">Apri un file</string>
+    <string name="saved_export">Condividi tutto come GPX</string>
+    <string name="saved_unreadable">Questo file non contiene luoghi leggibili.</string>
+    <string name="saved_what">Salvare, importare e condividere luoghi</string>
+    <string name="steps_all">Tutte le svolte</string>
+    <string name="steps_ahead">Svolte dopo la prossima: %1$d</string>
+    <string name="steps_before">Svolta precedente</string>
+    <string name="steps_next">Svolta successiva</string>
+    <string name="steps_now">Torna alla prossima svolta</string>
+    <string name="guide_more">Svolte, altri percorsi, tappe</string>
+    <string name="stop_hint">Tocca un luogo per fermarti lì.</string>
+    <string name="voice_slow">Più lento</string>
+    <string name="voice_fast">Più veloce</string>
+    <string name="voice_auto">Voce di sistema: automatica</string>
+    <string name="voice_nth">Voce di sistema %1$d di %2$d</string>
+    <string name="voice_next_hint">Tocca per la voce successiva, poi ascoltala.</string>
+    <string name="shared_unknown">Questo testo non dice dov’è il luogo. Nemmeno i link brevi di Google: condividi il link completo o le coordinate.</string>
+    <string name="shared_here">Mostra sulla mappa</string>
+    <string name="widget_places_name">Dove andiamo?</string>
+    <string name="widget_places_description">Le tue mete più probabili, con un tocco.</string>
+    <string name="widget_places_empty">Salva un luogo in Longcut e comparirà qui.</string>
+    <string name="drive_camera_list">Elenco ufficiale degli autovelox in Spagna</string>
+    <string name="drive_camera_list_who">Aggiunge gli autovelox fissi e i tutor della DGT. L’elenco intero si carica una volta a settimana e resta qui; la DGT vede il tuo indirizzo IP, non dove guidi. Senza Catalogna e Paesi Baschi.</string>
+    <string name="guide_say_roundabout">Alla rotonda, prendi la %1$s uscita</string>
+    <plurals name="saved_added">
+        <item quantity="one">%d nuovo luogo salvato.</item>
+        <item quantity="many">%d nuovi luoghi salvati.</item>
+        <item quantity="other">%d nuovi luoghi salvati.</item>
+    </plurals>
+    <plurals name="saved_without">
+        <item quantity="one">%d voce non dice dove si trova.</item>
+        <item quantity="many">%d voci non dicono dove si trovano.</item>
+        <item quantity="other">%d voci non dicono dove si trovano.</item>
+    </plurals>
+    <string-array name="guide_ordinals">
+        <item>prima</item>
+        <item>seconda</item>
+        <item>terza</item>
+        <item>quarta</item>
+        <item>quinta</item>
+        <item>sesta</item>
+        <item>settima</item>
+        <item>ottava</item>
+    </string-array>
+</resources>

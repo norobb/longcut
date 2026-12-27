@@ -104,6 +104,7 @@ fun SettingsPage(m: AppModel) {
         onBack = m::back,
         onDrive = { m.open(Page.Drive) },
         onKeys = { m.open(Page.Keys) },
+        onSaved = { m.open(Page.Saved) },
         onIntro = { m.update { it.copy(welcomed = false) } },
         update = m.updater.state,
         onUpdate = { m.updater.check(manual = true, m.settings) },
@@ -132,6 +133,7 @@ fun SettingsContent(
     scrollTo: Int = 0,
     onDrive: () -> Unit = {},
     onKeys: () -> Unit = {},
+    onSaved: () -> Unit = {},
     onIntro: () -> Unit = {},
     update: UpdateState = UpdateState.Idle,
     onUpdate: () -> Unit = {},
@@ -209,6 +211,17 @@ fun SettingsContent(
                 leadingContent = { Icon(painterResource(R.drawable.ic_car), null) },
                 supportingContent = { Text(stringResource(R.string.drive_what)) },
             ) { Text(stringResource(R.string.drive_title)) }
+        }
+
+        header { stringResource(R.string.car_saved) }
+        item {
+            SegmentedListItem(
+                onClick = onSaved,
+                shapes = ListItemDefaults.segmentedShapes(0, 1),
+                colors = rowColors(),
+                leadingContent = { Icon(painterResource(R.drawable.ic_place), null) },
+                supportingContent = { Text(stringResource(R.string.saved_what)) },
+            ) { Text(stringResource(R.string.car_saved)) }
         }
 
         header { stringResource(R.string.settings_learned) }

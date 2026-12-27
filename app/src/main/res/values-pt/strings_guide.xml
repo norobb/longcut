@@ -33,9 +33,9 @@
     <string name="guide_onto_ferry">para o ferry</string>
     <string name="guide_onto_bridleway">para o caminho equestre</string>
     <string name="guide_onto_corridor">para a passagem</string>
-    <string name="guide_say_in_m">Daqui a %1$d metros: %2$s</string>
-    <string name="guide_say_in_km">Daqui a %1$s quilómetros: %2$s</string>
-    <string name="guide_say_now">Agora: %1$s</string>
+    <string name="guide_say_in_m">Daqui a %1$d metros, %2$s</string>
+    <string name="guide_say_in_km">Daqui a %1$s quilómetros, %2$s</string>
+    <string name="guide_say_now">Agora %1$s</string>
     <string name="guide_say_exit">Sai na saída %1$s</string>
     <string name="guide_say_then">%1$s, depois %2$s</string>
     <string name="guide_say_off">Saíste do percurso.</string>

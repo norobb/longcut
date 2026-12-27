@@ -5,9 +5,9 @@
     <string name="settings_units_km">Kilometry</string>
     <string name="settings_units_ft">Mile i stopy</string>
     <string name="settings_units_yd">Mile i jardy</string>
-    <string name="guide_say_in_ft">Za %1$d stóp: %2$s</string>
-    <string name="guide_say_in_yd">Za %1$d jardów: %2$s</string>
-    <string name="guide_say_in_mi">Za %1$s: %2$s</string>
+    <string name="guide_say_in_ft">Za %1$d stóp, %2$s</string>
+    <string name="guide_say_in_yd">Za %1$d jardów, %2$s</string>
+    <string name="guide_say_in_mi">Za %1$s, %2$s</string>
     <string name="guide_mile_quarter">ćwierć mili</string>
     <string name="guide_mile_half">pół mili</string>
     <string name="guide_mile_three_quarters">trzy czwarte mili</string>

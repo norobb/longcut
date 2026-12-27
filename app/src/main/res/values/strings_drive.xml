@@ -37,7 +37,7 @@
     <string name="drive_map">Online map</string>
     <string name="drive_map_who">Fills the map outside your regions. OpenFreeMap sees your IP address and which part of the map you look at.</string>
     <string name="drive_traffic">Live traffic while driving</string>
-    <string name="drive_traffic_who">When you plan a drive and every three minutes on the way. Autobahn GmbH (Germany) learns the motorway numbers of your route. Spain, the Netherlands and New York send complete lists and learn nothing about your route. With your own TomTom key, TomTom learns the area around your route. All of them see your IP address.</string>
+    <string name="drive_traffic_who">When you plan a drive and every three minutes on the way. Autobahn GmbH (Germany) learns the motorway numbers of your route. Spain, Catalonia, France, the Netherlands and New York send complete lists and learn nothing about your route. With your own TomTom key, TomTom learns the area around your route. All of them see your IP address.</string>
     <string name="drive_cameras">Speed cameras</string>
     <string name="drive_cameras_about">Camera positions come with the region and are checked on your device. Nothing is sent. The law differs by country, and you are responsible for what you switch on.</string>
     <string name="drive_cameras_none">Download a region to set this for its country.</string>

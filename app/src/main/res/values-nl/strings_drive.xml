@@ -37,7 +37,7 @@
     <string name="drive_map">Online kaart</string>
     <string name="drive_map_who">Vult de kaart buiten je regio’s. OpenFreeMap ziet je IP-adres en welk stuk kaart je bekijkt.</string>
     <string name="drive_traffic">Live verkeer onder het rijden</string>
-    <string name="drive_traffic_who">Als je een rit plant en onderweg elke drie minuten. Autobahn GmbH (Duitsland) leert de snelwegnummers van je route. Spanje, Nederland en New York sturen volledige lijsten en leren niets over je route. Met je eigen TomTom-sleutel leert TomTom het gebied rond je route. Allemaal zien ze je IP-adres.</string>
+    <string name="drive_traffic_who">Als je een rit plant en onderweg elke drie minuten. Autobahn GmbH (Duitsland) leert de snelwegnummers van je route. Spanje, Catalonië, Frankrijk, Nederland en New York sturen volledige lijsten en leren niets over je route. Met je eigen TomTom-sleutel leert TomTom het gebied rond je route. Allemaal zien ze je IP-adres.</string>
     <string name="drive_cameras">Flitsers</string>
     <string name="drive_cameras_about">Flitserposities komen met de regio en worden op je toestel gecontroleerd. Er wordt niets verstuurd. De wet verschilt per land en jij bent verantwoordelijk voor wat je aanzet.</string>
     <string name="drive_cameras_none">Download een regio om dit voor dat land in te stellen.</string>

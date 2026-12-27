@@ -9,7 +9,9 @@ import android.view.Surface
 import android.view.View
 import androidx.car.app.SurfaceCallback
 import androidx.car.app.SurfaceContainer
+import io.github.norobb.longcut.core.Fix
 import io.github.norobb.longcut.core.Route
+import io.github.norobb.longcut.map.Mark
 import io.github.norobb.longcut.nav.Guide
 import io.github.norobb.longcut.nav.GuideState
 import kotlinx.coroutines.Job
@@ -24,16 +26,24 @@ import kotlinx.coroutines.launch
 interface MapPane {
     val view: View
     /** [area] ist der von der Bedienung des Autos freie Ausschnitt; [preview] zählt nur ohne Führung. */
-    fun show(state: GuideState?, area: Rect, preview: List<Route>)
+    fun show(state: GuideState?, area: Rect, preview: List<Route>, places: List<Mark> = emptyList())
     fun style(dark: Boolean)
     /** Von Hand verschoben, Strecke wie bei `GestureDetector.onScroll`. */
     fun scroll(dx: Float, dy: Float)
     fun zoom(factor: Float)
+    /** Back to the own position. */
+    fun centre()
     fun close()
 }
 
 /** Routes the car map shows while the driver chooses; nothing is being driven then. */
 internal val carPreview = MutableStateFlow<List<Route>>(emptyList())
+/** Places a list on the car's screen is about: a kind of place nearby or along the route. */
+internal val carPlaces = MutableStateFlow<List<Mark>>(emptyList())
+/** The last position the car's map got; the lists beside it measure from there. */
+@Volatile internal var carHere: Fix? = null
+/** Asks the map back to the own position. */
+internal val carCentre = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
 /** Zoom buttons of the car templates, as a factor like a pinch. */
 internal val carZoom = MutableSharedFlow<Float>(extraBufferCapacity = 4)
 
@@ -54,7 +64,14 @@ class CarMapSurface(
     private val scope = MainScope()
     private val preview get() = if (cluster) emptyList() else carPreview.value
 
-    init { if (!cluster) scope.launch { carZoom.collect { shown?.zoom(it) } } }
+    private val places get() = if (cluster) emptyList() else carPlaces.value
+
+    init {
+        if (!cluster) {
+            scope.launch { carZoom.collect { shown?.zoom(it) } }
+            scope.launch { carCentre.collect { shown?.centre() } }
+        }
+    }
 
     override fun onSurfaceAvailable(surfaceContainer: SurfaceContainer) {
         show(surfaceContainer.surface ?: return, surfaceContainer.width, surfaceContainer.height, surfaceContainer.dpi)
@@ -76,12 +93,12 @@ class CarMapSurface(
         window = p
         shown = content
         content.style(dark())
-        following = scope.launch { combine(Guide.state, carPreview) { s, _ -> s }.collect { content.show(it, area, preview) } }
+        following = scope.launch { combine(Guide.state, carPreview, carPlaces) { s, _, _ -> s }.collect { content.show(it, area, preview, places) } }
     }
 
     override fun onVisibleAreaChanged(visibleArea: Rect) {
         area = Rect(visibleArea)
-        shown?.show(Guide.state.value, area, preview)
+        shown?.show(Guide.state.value, area, preview, places)
     }
 
     override fun onScroll(distanceX: Float, distanceY: Float) { shown?.scroll(distanceX, distanceY) }

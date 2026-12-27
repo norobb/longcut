@@ -38,7 +38,7 @@
     <string name="drive_map">Mapa en línea</string>
     <string name="drive_map_who">Completa el mapa fuera de tus regiones. OpenFreeMap ve tu dirección IP y qué parte del mapa miras.</string>
     <string name="drive_traffic">Tráfico en directo al conducir</string>
-    <string name="drive_traffic_who">Al planear un viaje en coche y cada tres minutos durante la guía. Autobahn GmbH (Alemania) conoce los números de las autopistas de tu ruta. España, Países Bajos y Nueva York envían listas completas y no saben nada de tu ruta. Con tu propia clave de TomTom, TomTom conoce la zona de tu ruta. Todos ven tu dirección IP.</string>
+    <string name="drive_traffic_who">Al planear un viaje en coche y cada tres minutos durante la guía. Autobahn GmbH (Alemania) conoce los números de las autopistas de tu ruta. España, Cataluña, Francia, Países Bajos y Nueva York envían listas completas y no saben nada de tu ruta. Con tu propia clave de TomTom, TomTom conoce la zona de tu ruta. Todos ven tu dirección IP.</string>
     <string name="drive_cameras">Radares</string>
     <string name="drive_cameras_about">Las posiciones vienen con la región y se comprueban en tu dispositivo. No se envía nada. La ley cambia según el país y eres responsable de lo que actives.</string>
     <string name="drive_cameras_none">Descarga una región para ajustarlo en su país.</string>

@@ -23,5 +23,5 @@
     <string name="home_outside">Ets fora de les regions baixades.</string>
     <string name="home_regions_show">Mostra les regions</string>
     <string name="home_inaccurate">La teva ubicació només té una precisió de %1$s.</string>
-    <string name="home_long_press">Mantén premut el mapa per triar destinació.</string>
+    <string name="home_long_press">Mantén premut el mapa per marcar un punt.</string>
 </resources>

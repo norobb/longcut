@@ -108,4 +108,4 @@ private val nearShots: Shots = mapOf(
     "map-coast" to near(38.82, 0.15, 13.0),
 )
 
-private val all: Shots by lazy { baseShots + nearShots + signShots + welcomeShots + homeShots + routeShots + placeShots + guideShots + walkShots + settingsShots + mapShots }
+private val all: Shots by lazy { baseShots + nearShots + signShots + welcomeShots + homeShots + routeShots + placeShots + guideShots + walkShots + settingsShots + mapShots + carShots }

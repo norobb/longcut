@@ -37,7 +37,7 @@
     <string name="drive_map">Çevrimiçi harita</string>
     <string name="drive_map_who">Bölgelerin dışındaki haritayı doldurur. OpenFreeMap IP adresini ve haritanın hangi kısmına baktığını görür.</string>
     <string name="drive_traffic">Sürerken canlı trafik</string>
-    <string name="drive_traffic_who">Sürüş planlarken ve yolda üç dakikada bir. Autobahn GmbH (Almanya) rotanın otoyol numaralarını öğrenir. İspanya, Hollanda ve New York tam liste gönderir, rotan hakkında bir şey öğrenmez. Kendi TomTom anahtarınla TomTom rotanın çevresini öğrenir. Hepsi IP adresini görür.</string>
+    <string name="drive_traffic_who">Sürüş planlarken ve yolda üç dakikada bir. Autobahn GmbH (Almanya) rotanın otoyol numaralarını öğrenir. İspanya, Katalonya, Fransa, Hollanda ve New York tam liste gönderir, rotan hakkında bir şey öğrenmez. Kendi TomTom anahtarınla TomTom rotanın çevresini öğrenir. Hepsi IP adresini görür.</string>
     <string name="drive_cameras">Hız kameraları</string>
     <string name="drive_cameras_about">Kamera konumları bölgeyle gelir ve cihazında denetlenir. Hiçbir şey gönderilmez. Yasa ülkeye göre değişir; açtıklarından sen sorumlusun.</string>
     <string name="drive_cameras_none">Bunu ülkesine göre ayarlamak için bölge indir.</string>

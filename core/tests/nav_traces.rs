@@ -660,3 +660,41 @@ fn jumps_are_not_walked() {
     println!("distance walked (1200 m): at most {:.0} m too much without jumps, {:.0} m with jumps", worst[0], worst[1]);
     assert!(worst[1] < worst[0] + 60.0);
 }
+
+/// Seconds from leaving the route to `OffRoute` over seeds, sorted.
+fn seconds_to_notice(profile: Profile, speed: f64, planned: &[P], driven: &[P], left_after_m: f64, acc: f64) -> Vec<usize> {
+    let mut took = vec![];
+    for seed in FIRST..FIRST + 100 {
+        let v = run(&mut Nav::new(route(planned, speed), profile, None), &fixes(&walk(driven, speed), acc, &mut Rng(seed)));
+        let gone = (left_after_m / speed) as usize;
+        let i = v.iter().position(|v| v.off_route).unwrap_or(v.len());
+        assert!(i >= gone, "{profile:?} {speed} seed {seed}: off the route {} s before leaving it", gone - i);
+        assert!(v[i..].iter().all(|v| v.off_route), "{profile:?} {speed} seed {seed}: flutters");
+        took.push(i - gone);
+    }
+    took.sort();
+    took
+}
+
+/// Whoever drives on where the route turns has to hear of it at once, not after the next block.
+#[test]
+fn missed_turns_are_noticed_at_once() {
+    let ahead = [(0.0, 0.0), (0.0, 600.0), (600.0, 600.0)];
+    let on = [(0.0, 0.0), (0.0, 1500.0)];
+    // The motorway goes on, the route takes the exit that leaves at 15°.
+    let exit = [(0.0, 0.0), (0.0, 1500.0), (390.0, 2955.0)];
+    let past = [(0.0, 0.0), (0.0, 3500.0)];
+    let mut late = vec![];
+    for (what, profile, speed, planned, driven, left, acc, most) in [
+        ("town, 50 km/h", Profile::Car, 13.9, &ahead[..], &on[..], 600.0, 6.0, 5),
+        ("town, 30 km/h", Profile::Car, 8.3, &ahead[..], &on[..], 600.0, 6.0, 6),
+        ("town, poor GPS", Profile::Car, 13.9, &ahead[..], &on[..], 600.0, 15.0, 6),
+        ("motorway exit", Profile::Car, 30.0, &exit[..], &past[..], 1500.0, 6.0, 13),
+        ("bicycle", Profile::Bike, 5.0, &ahead[..], &on[..], 600.0, 6.0, 9),
+    ] {
+        let took = seconds_to_notice(profile, speed, planned, driven, left, acc);
+        println!("{what}: noticed after {} s (median), {} s (95 %), {} s (worst)", took[50], took[95], took[99]);
+        late.extend((took[95] > most).then_some(what));
+    }
+    assert!(late.is_empty(), "{late:?}");
+}

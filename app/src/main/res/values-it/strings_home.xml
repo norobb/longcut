@@ -23,5 +23,5 @@
     <string name="home_outside">Sei fuori dalle regioni scaricate.</string>
     <string name="home_regions_show">Mostra regioni</string>
     <string name="home_inaccurate">La tua posizione è precisa solo a %1$s.</string>
-    <string name="home_long_press">Tieni premuto sulla mappa per scegliere la destinazione.</string>
+    <string name="home_long_press">Tieni premuto sulla mappa per segnare un punto.</string>
 </resources>

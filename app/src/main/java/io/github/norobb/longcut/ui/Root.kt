@@ -41,9 +41,16 @@ import io.github.norobb.longcut.map.centroid
 import io.github.norobb.longcut.ui.home.PickOverlay
 import io.github.norobb.longcut.data.canLocate
 import io.github.norobb.longcut.map.MapRoute
+import io.github.norobb.longcut.map.Position
+import io.github.norobb.longcut.map.Traffic
+import io.github.norobb.longcut.map.meters
+import io.github.norobb.longcut.nav.mark
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import io.github.norobb.longcut.ui.spots.PointOverlay
+import io.github.norobb.longcut.ui.spots.SavedPage
 import io.github.norobb.longcut.map.MapState
 import io.github.norobb.longcut.map.Mark
-import io.github.norobb.longcut.map.Me
 import io.github.norobb.longcut.map.LongcutMap
 import io.github.norobb.longcut.nav.Guide
 import io.github.norobb.longcut.ui.guide.GuideOverlay
@@ -80,6 +87,7 @@ fun Root(m: AppModel) {
     val guide by Guide.state.collectAsState()
     val finished by Guide.finished.collectAsState()
     val plan = m.plan
+    val live by m.live.collectAsState()
     val mode = when {
         guide != null -> Mode.GUIDE
         finished != null -> Mode.ARRIVED
@@ -94,6 +102,14 @@ fun Root(m: AppModel) {
     val to = guide?.session?.to ?: plan?.to
 
     val places = if (mode == Mode.BROWSE) m.mapPlaces else emptyList()
+    // One's own places and the parked car; during guidance only the car, which one may be walking to.
+    val own = when (mode) {
+        Mode.BROWSE -> m.store.favourites().map { Mark(it.at, "saved", it.name) }
+        else -> emptyList()
+    } + listOfNotNull(m.store.parked()?.takeIf { mode == Mode.BROWSE || mode == Mode.GUIDE || mode == Mode.PLAN }?.let { Mark(it.at, "parked") })
+    val point = m.point?.takeIf { mode == Mode.BROWSE }
+    // The turn one looks at ahead of time.
+    val look = guide?.let { m.lookStep }?.let { shown?.steps?.getOrNull(it) }?.let { s -> shown?.line?.getOrNull(s.i) }
     // Die Wahl auf der Karte: Mitte und Umriss des angetippten Gebäudes.
     var choice by remember(m.picking) { mutableStateOf<Pair<LatLon, List<LatLon>>?>(null) }
 
@@ -113,6 +129,7 @@ fun Root(m: AppModel) {
         m.updater.check(manual = false, m.settings)
         m.updateRegions()
     }
+    LaunchedEffect(m.settings.cameraList) { withContext(Dispatchers.IO) { m.updateCameras() } }
     // The settings page shows the dialog itself; two would lie on top of each other.
     if (mode == Mode.BROWSE && m.pages.last() != Page.Settings) UpdateDialog(m.updater)
 
@@ -120,32 +137,42 @@ fun Root(m: AppModel) {
         LongcutMap(
             map, m.maps, Modifier.fillMaxSize(),
             routes = when (mode) {
-                Mode.GUIDE -> listOf(MapRoute(shown!!, true, from = guide?.view?.state?.m ?: 0.0))
+                Mode.GUIDE -> listOfNotNull(guide?.offer?.route?.let { MapRoute(it, false) }, MapRoute(shown!!, true, from = guide?.view?.state?.m ?: 0.0))
                 Mode.ARRIVED -> listOf(MapRoute(shown!!, true))
                 Mode.PLAN -> plan!!.routes.mapIndexed { i, r -> MapRoute(r, i == plan.picked, to = if (i == plan.picked) reveal else Double.MAX_VALUE, push = r === m.pushShown) }
                 Mode.BROWSE, Mode.PICK -> emptyList()
             },
-            marks = remember(shown, to, places, choice, plan?.via, plan?.from, m.draftStart) {
-                shown?.pois.orEmpty().map { Mark(it.at, "poi-${it.kind}", it.name) } + listOfNotNull((to?.at ?: choice?.first)?.let { Mark(it, "pin", pin = true) }) +
+            marks = remember(shown, to, places, choice, plan?.via, own, point, look, guide?.session?.via, plan?.from, m.draftStart) {
+                shown?.pois.orEmpty().map { Mark(it.at, "poi-${it.kind}", it.name) } + own.filter { o -> o.at != to?.at && o.at != point?.at || o.icon == "parked" } +
+                    listOfNotNull((to?.at ?: choice?.first ?: point?.at)?.let { Mark(it, "pin", pin = true) }, look?.let { Mark(it, "look") }) + guide?.session?.via.orEmpty().map { Mark(it, "stop") } +
                     listOfNotNull((plan?.from ?: m.draftStart)?.let { Mark(it.at, "start") }) + places.map(::placeMark) + plan?.via.orEmpty().map { Mark(it.at, "poi-attraction", it.name) }
             },
-            me = guide?.let { g -> g.view?.let { v -> Me(if (g.aside) g.fix?.at ?: v.at else v.at, g.fix?.acc ?: 0.0, g.heading, g.session.profile == Profile.CAR) } } ?: m.here?.let { Me(it.at, it.acc, it.bearing) },
-            onLongPress = { if (mode == Mode.BROWSE || mode == Mode.PLAN) m.goTo(it) else if (mode == Mode.PICK) choice = it to emptyList() },
+            onMark = { icon, at ->
+                // The tile's coordinates are rounded: the place is the one next to the tap.
+                val own = (m.store.favourites() + listOfNotNull(m.parkedHit())).minByOrNull { meters(it.at, at) }?.takeIf { meters(it.at, at) < 30 }
+                if (mode == Mode.BROWSE && (icon == "saved" || icon == "parked") && own != null) { m.point = own; true } else false
+            },
+            onLongPress = { if (mode == Mode.BROWSE) { if (m.browsing || m.mapPlaces.isNotEmpty()) m.lookAround(it) else m.drop(it) } else if (mode == Mode.PLAN) m.goTo(it) else if (mode == Mode.PICK) choice = it to emptyList() },
             satellite = m.settings.satellite,
             vehicle = m.settings.vehicle, vehicleColour = m.settings.vehicleColour,
             // Kein Gebäude getroffen, etwa auf dem Luftbild: dann gilt der angetippte Punkt.
             onPick = if (mode == Mode.PICK) ({ at, ring -> choice = (ring?.let(::centroid) ?: at) to ring.orEmpty() }) else null,
             picked = choice?.second.orEmpty(),
             onSpace = { if (mode == Mode.BROWSE && m.pages.size == 1) m.open(Page.Space) },
-            onlineMap = m.settings.onlineMap, traffic = guide?.mapTraffic().orEmpty(), cameras = guide?.mapCameras().orEmpty(),
+            onlineMap = m.settings.onlineMap, traffic = if (guide != null) guide!!.mapTraffic() else if (mode == Mode.PLAN && m.settings.liveTraffic && m.settings.profile == Profile.CAR) live.events.map { Traffic(it.line, it.mark) } else emptyList(), cameras = guide?.mapCameras().orEmpty(),
             onMoved = { Guide.following.value = false },
         )
+        Position(map, guide, m.here)
         NavDisplay(m.pages, onBack = m::back, entryProvider = { page ->
             NavEntry(page) {
                 when (page) {
                     Page.Home -> AnimatedContent(shownMode, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "Lage") {
                         when (it) {
-                            Mode.BROWSE -> if (m.mapPlaces.isEmpty()) HomeOverlay(m, map) else PlacesOverlay(m, map)
+                            Mode.BROWSE -> when {
+                                m.browsing || m.mapPlaces.isNotEmpty() -> PlacesOverlay(m, map)
+                                m.point != null -> m.point?.let { p -> PointOverlay(m, map, p) }
+                                else -> HomeOverlay(m, map)
+                            }
                             Mode.PICK -> m.picking?.let { s -> PickOverlay(m, map, s, choice?.first) }
                             Mode.PLAN -> PlanOverlay(m, map)
                             Mode.GUIDE -> GuideOverlay(m, map)
@@ -161,6 +188,7 @@ fun Root(m: AppModel) {
                     is Page.Report -> ReportPage(m, page.route)
                     is Page.Place -> PlacePage(m, page.id, page.hit)
                     Page.Drive -> DrivePage(m)
+                    Page.Saved -> SavedPage(m)
                     Page.Keys -> KeysPage(m, m::back)
                     Page.Wish -> WishPage(m)
                     Page.Egg -> EggPage(m::back)

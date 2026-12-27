@@ -34,6 +34,18 @@ suspend fun nearby(core: Core, cat: Category, at: LatLon, openOnly: Boolean, now
     cat.cats.flatMap { core.places(PlacesReq(at, it, now.takeIf { openOnly }, now, zone.offsetAt(now))) }
         .distinctBy { it.id }.sortedBy { it.distM }.take(50)
 
+/** Of a kind in a box (south, west, north, east), nearest to [at] first; with [withinM] only up to that far. */
+suspend fun inBox(core: Core, cat: Category, at: LatLon, box: List<Double>, openOnly: Boolean, now: Long, zone: ZoneId, withinM: Double = Double.MAX_VALUE): List<Place> =
+    cat.cats.flatMap { core.places(PlacesReq(at, it, now.takeIf { openOnly }, now, zone.offsetAt(now), limit = 100, bbox = box)) }
+        .distinctBy { it.id }.filter { (it.distM ?: 0.0) <= withinM }.sortedBy { it.distM }.take(100)
+
+/** The square around a point that holds a circle of [r] metres. */
+fun around(at: LatLon, r: Double): List<Double> {
+    val n = r / 111_195.0
+    val e = n / kotlin.math.cos(Math.toRadians(at[0])).coerceAtLeast(0.01)
+    return listOf(at[0] - n, at[1] - e, at[0] + n, at[1] + e)
+}
+
 /** Ortszeit, zu der das Ziel wieder öffnet (leer: unbekannt), wenn es bei der Ankunft sicher zu ist; sonst null. */
 suspend fun closedOnArrival(core: Core, id: String, durS: Double, zone: ZoneId, now: Long = System.currentTimeMillis() / 1000): String? {
     val t = now + durS.toLong()

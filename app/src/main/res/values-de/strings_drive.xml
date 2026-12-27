@@ -37,7 +37,7 @@
     <string name="drive_map">Online-Karte</string>
     <string name="drive_map_who">Füllt die Karte außerhalb deiner Regionen. OpenFreeMap sieht deine IP-Adresse und welchen Ausschnitt du ansiehst.</string>
     <string name="drive_traffic">Live-Verkehr beim Fahren</string>
-    <string name="drive_traffic_who">Beim Planen einer Fahrt und unterwegs alle drei Minuten. Die Autobahn GmbH (Deutschland) erfährt die Autobahnnummern deiner Route. Spanien, die Niederlande und New York liefern ganze Listen und erfahren nichts über deine Route. Mit eigenem TomTom-Schlüssel erfährt TomTom die Gegend um deine Route. Alle sehen deine IP-Adresse.</string>
+    <string name="drive_traffic_who">Beim Planen einer Fahrt und unterwegs alle drei Minuten. Die Autobahn GmbH (Deutschland) erfährt die Autobahnnummern deiner Route. Spanien, Katalonien, Frankreich, die Niederlande und New York liefern ganze Listen und erfahren nichts über deine Route. Mit eigenem TomTom-Schlüssel erfährt TomTom die Gegend um deine Route. Alle sehen deine IP-Adresse.</string>
     <string name="drive_cameras">Blitzer</string>
     <string name="drive_cameras_about">Die Standorte kommen mit der Region und werden auf deinem Gerät geprüft. Gesendet wird nichts. Das Recht ist je Land verschieden, und du verantwortest, was du einschaltest.</string>
     <string name="drive_cameras_none">Lade eine Region, um das für ihr Land einzustellen.</string>

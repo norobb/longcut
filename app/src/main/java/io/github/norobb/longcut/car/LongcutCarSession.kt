@@ -3,6 +3,7 @@ package io.github.norobb.longcut.car
 import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
+import android.os.SystemClock
 import androidx.car.app.AppManager
 import androidx.car.app.CarContext
 import androidx.car.app.CarToast
@@ -19,9 +20,12 @@ import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.lifecycleScope
+import io.github.norobb.longcut.App
 import io.github.norobb.longcut.R
+import io.github.norobb.longcut.data.Parked
 import io.github.norobb.longcut.geo.parseGeo
 import io.github.norobb.longcut.nav.Guide
+import io.github.norobb.longcut.nav.Seen
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
@@ -33,6 +37,8 @@ class LongcutCarSession(
     private val trips by lazy { trips ?: AppTrips(carContext) }
     private var map: CarMapSurface? = null
     private var navigating = false
+    /** What the car's cluster was told last. */
+    private var told: Any? = null
     private val alerts by lazy { CarAlerts(carContext) }
 
     private val screens get() = carContext.getCarService(ScreenManager::class.java)
@@ -61,7 +67,7 @@ class LongcutCarSession(
         val target = target(intent) ?: return home
         screens.push(home)
         // Already guiding on the phone: the guidance stays underneath the new target.
-        if (Guide.state.value != null) screens.push(CarGuideScreen(carContext))
+        if (Guide.state.value != null) screens.push(CarGuideScreen(carContext, trips))
         return target
     }
 
@@ -86,12 +92,14 @@ class LongcutCarSession(
             if (!navigating) {
                 navigating = true
                 navigation.navigationStarted()
-                if (screens.screenStack.none { it is CarGuideScreen }) { screens.popToRoot(); screens.push(CarGuideScreen(carContext)) }
+                if (screens.screenStack.none { it is CarGuideScreen }) { screens.popToRoot(); screens.push(CarGuideScreen(carContext, trips)) }
             }
-            (screens.top as? CarGuideScreen)?.invalidate()
-            trip(carContext, state)?.let(navigation::updateTrip)
+            (screens.top as? CarGuideScreen)?.follow(state)
+            val key = guideKey(carContext, state)
+            if (key != told) { told = key; trip(carContext, state)?.let(navigation::updateTrip) }
         } else if (navigating) {
             navigating = false
+            told = null
             navigation.navigationEnded()
             screens.popToRoot()
             if (Guide.finished.value?.arrived == true) CarToast.makeText(carContext, R.string.guide_say_arrived, CarToast.LENGTH_LONG).show()
@@ -103,12 +111,28 @@ class LongcutCarSession(
         screens.top.invalidate()
     }
 
+    // The turns pop up as notifications only while another app covers this one.
+    override fun onStart(owner: LifecycleOwner) { Seen.connected = true; Seen.car = true }
+    override fun onStop(owner: LifecycleOwner) { Seen.car = false }
+
+    /** The car lets go of the phone where it is parked. Only if that is wanted, and only with a position of just now. */
+    private fun parkHere() {
+        val store = (carContext.applicationContext as App).store
+        val at = carHere?.takeIf { store.settings().autoPark && !Guide.simulating && SystemClock.elapsedRealtime() - it.elapsedMs < 120_000 && it.acc < 50 } ?: return
+        store.park(Parked(at.at, System.currentTimeMillis()))
+    }
+
     /** Trennen: Die Führung läuft auf dem Handy weiter, nur das Auto wird losgelassen. */
     override fun onDestroy(owner: LifecycleOwner) {
         val surface = map ?: return
         map = null
         surface.close()
         carPreview.value = emptyList()
+        carPlaces.value = emptyList()
+        Seen.connected = false
+        Seen.car = false
+        parkHere()
+        carHere = null
         // A test drive ends with the car; a real one goes on.
         if (Guide.simulating) {
             Guide.stop(carContext)

@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="car_add_stop">Afegeix com a parada</string>
+    <string name="car_then_on">després cap a %1$s</string>
+    <string name="car_ahead">Pel camí</string>
+    <string name="car_ways">Altres camins</string>
+    <string name="car_way_now">el camí actual</string>
+    <string name="car_none_ahead">No hi ha res d’això pel camí.</string>
+    <string name="car_suggested">Suggeriments</string>
+    <string name="car_traffic">Trànsit i aparcament</string>
+    <string name="way_quicker">%1$s més ràpid</string>
+    <string name="drive_offer_accident">Accident més endavant. Hi ha un altre camí.</string>
+    <string name="live_jam">Retenció</string>
+    <string name="live_works">Obres</string>
+    <string name="live_closed">Carretera tallada</string>
+    <string name="live_accident">Accident</string>
+    <string name="live_hazard">Perill</string>
+    <string name="park_title">Cotxe aparcat</string>
+    <string name="park_since">des de les %1$s</string>
+    <string name="park_back">Torna al cotxe</string>
+    <string name="park_forget">Oblida</string>
+    <string name="park_here">El cotxe és aquí</string>
+    <string name="park_kept">Aparcament desat.</string>
+    <string name="park_auto">Recorda on és el cotxe</string>
+    <string name="park_auto_hint">En arribar amb cotxe o quan el cotxe es desconnecta. Es queda en aquest dispositiu.</string>
+    <string name="point_edit">Canvia el lloc desat</string>
+    <string name="point_share">Comparteix el lloc</string>
+    <string name="point_around">Què hi ha per aquí</string>
+    <string name="area_search">Cerca en aquesta zona</string>
+    <string name="area_none">Aquí no hi ha res d’això. Mou el mapa o allunya’l.</string>
+    <string name="contact_pick">Dels contactes</string>
+    <string name="contact_not_here">Els teus mapes no coneixen bé aquesta adreça. No s’ha enviat enlloc.</string>
+    <string name="contact_ask_web">Cerca en línia</string>
+    <string name="saved_empty">Encara no hi ha res desat. Mantén premut el mapa per desar un lloc.</string>
+    <string name="saved_other_apps">D’altres apps</string>
+    <string name="saved_how">Google no deixa que altres apps llegeixin els teus llocs desats. Exporta’ls a takeout.google.com (Desats i Maps) i obre aquí el fitxer. Serveixen KML, KMZ, GPX, GeoJSON i CSV. El fitxer es llegeix en aquest dispositiu.</string>
+    <string name="saved_import">Obre un fitxer</string>
+    <string name="saved_export">Comparteix-ho tot com a GPX</string>
+    <string name="saved_unreadable">Aquest fitxer no conté llocs llegibles.</string>
+    <string name="saved_what">Desar, importar i compartir llocs</string>
+    <string name="steps_all">Tots els girs</string>
+    <string name="steps_ahead">Girs després del pròxim: %1$d</string>
+    <string name="steps_before">Gir anterior</string>
+    <string name="steps_next">Gir següent</string>
+    <string name="steps_now">Torna al pròxim gir</string>
+    <string name="guide_more">Girs, altres camins, parades</string>
+    <string name="stop_hint">Toca un lloc per parar-t’hi.</string>
+    <string name="voice_slow">Més lent</string>
+    <string name="voice_fast">Més ràpid</string>
+    <string name="voice_auto">Veu del sistema: automàtica</string>
+    <string name="voice_nth">Veu del sistema %1$d de %2$d</string>
+    <string name="voice_next_hint">Toca per a la veu següent i escolta-la.</string>
+    <string name="shared_unknown">Aquest text no diu on és el lloc. Els enllaços curts de Google tampoc: comparteix l’enllaç complet o les coordenades.</string>
+    <string name="shared_here">Mostra al mapa</string>
+    <string name="widget_places_name">On vas?</string>
+    <string name="widget_places_description">Les teves destinacions més probables, amb un toc.</string>
+    <string name="widget_places_empty">Desa un lloc a Longcut i apareixerà aquí.</string>
+    <string name="drive_camera_list">Llista oficial de radars d’Espanya</string>
+    <string name="drive_camera_list_who">Afegeix els radars fixos i de tram de la DGT. La llista completa es carrega un cop per setmana i es queda aquí; la DGT veu la teva adreça IP, no per on condueixes. Sense Catalunya ni el País Basc.</string>
+    <string name="guide_say_roundabout">A la rotonda, agafa la %1$s sortida</string>
+    <plurals name="saved_added">
+        <item quantity="one">%d lloc nou desat.</item>
+        <item quantity="many">%d llocs nous desats.</item>
+        <item quantity="other">%d llocs nous desats.</item>
+    </plurals>
+    <plurals name="saved_without">
+        <item quantity="one">%d entrada no diu on és.</item>
+        <item quantity="many">%d entrades no diuen on són.</item>
+        <item quantity="other">%d entrades no diuen on són.</item>
+    </plurals>
+    <string-array name="guide_ordinals">
+        <item>primera</item>
+        <item>segona</item>
+        <item>tercera</item>
+        <item>quarta</item>
+        <item>cinquena</item>
+        <item>sisena</item>
+        <item>setena</item>
+        <item>vuitena</item>
+    </string-array>
+</resources>

@@ -11,7 +11,11 @@ import io.github.norobb.longcut.voice.SystemOutput
 import io.github.norobb.longcut.voice.VoiceInfo
 import io.github.norobb.longcut.voice.VoiceModel
 import io.github.norobb.longcut.voice.VoiceState
+import io.github.norobb.longcut.voice.closed
+import io.github.norobb.longcut.voice.inSentence
+import io.github.norobb.longcut.voice.offlineVoices
 import io.github.norobb.longcut.voice.pickVoice
+import io.github.norobb.longcut.voice.spokenName
 import java.io.ByteArrayOutputStream
 import java.net.InetSocketAddress
 import java.security.MessageDigest
@@ -37,6 +41,9 @@ class VoiceTest {
     private val ready = mutableSetOf<String>()
     private var computing: (() -> Unit)? = null
     private var call = false
+    /** The natural voice is installed. */
+    private var natural = false
+    private var timer: (() -> Unit)? = null
 
     private val speaker = Speaker(
         system = object : SystemOutput {
@@ -49,6 +56,7 @@ class VoiceTest {
             override fun close() { log += "closed" }
         },
         neural = object : NeuralOutput {
+            override fun speaks(line: Line) = natural
             override fun prepare(line: Line, then: () -> Unit) {
                 computing = { ready += line.text; then() }
             }
@@ -63,6 +71,7 @@ class VoiceTest {
         },
         duck = { log += if (it) "duck" else "unduck" },
         allowed = { !call },
+        later = { _, then -> timer = then },
     )
 
     private fun say(text: String, urgent: Boolean = false) = speaker.speak(text, Locale.GERMANY, urgent)
@@ -79,6 +88,50 @@ class VoiceTest {
         speaker.prepare("links", Locale.GERMANY)
         say("links")
         assertEquals(listOf("system links"), spoken())
+    }
+
+    @Test fun oneVoiceForTheWholeDrive() {
+        natural = true
+        say("links")
+        assertEquals(emptyList<String>(), spoken())
+        computing!!()
+        assertEquals(listOf("neural links"), spoken())
+        // The clock running out afterwards says nothing twice.
+        timer!!()
+        assertEquals(1, spoken().size)
+        end!!()
+        // Too slow this time, and what is urgent never waits.
+        say("rechts")
+        timer!!()
+        assertEquals("system rechts", spoken().last())
+        val late = computing!!
+        say("halt", urgent = true)
+        assertEquals("system halt", spoken().last())
+        late()
+        assertEquals(3, spoken().size)
+    }
+
+    @Test fun signsAreReadAsTheyAreSaid() {
+        assertEquals("Calle Mayor", spokenName("C/ Mayor"))
+        assertEquals("Mönckebergstraße", spokenName("Mönckebergstr."))
+        assertEquals("A 7", spokenName("A7"))
+        assertEquals("CV 736", spokenName("CV-736"))
+        assertEquals("Avenida del Mar", spokenName("Avda. del Mar; N-332"))
+        assertEquals("Rue 1", spokenName("Rue 1"))
+        assertEquals("turn left onto A 7", inSentence("Turn left onto A 7"))
+        assertEquals("A 7", inSentence("A 7"))
+        assertEquals("Now turn left.", closed("Now turn left"))
+        assertEquals("Hola.", closed("Hola."))
+        assertEquals("", closed(" "))
+    }
+
+    @Test fun aChosenVoiceWinsAndTinnyOnesLose() {
+        val all = listOf(voice("de-de-female-old", Locale.GERMANY, 100), voice("de-de-x-good", Locale.GERMANY, 400), voice("de-de-x-other", Locale.GERMANY, 300))
+        assertEquals("de-de-x-good", pickVoice(all, Locale.GERMANY, Gender.FEMALE)?.name)
+        assertEquals("de-de-x-other", pickVoice(all, Locale.GERMANY, Gender.FEMALE, "de-de-x-other")?.name)
+        assertEquals("de-de-x-good", pickVoice(all, Locale.GERMANY, Gender.FEMALE, "gone")?.name)
+        assertEquals("de-de-female-old", pickVoice(all.take(1), Locale.GERMANY, Gender.MALE)?.name)
+        assertEquals(listOf("de-de-x-good", "de-de-x-other", "de-de-female-old"), offlineVoices(all, Locale.GERMANY).map { it.name })
     }
 
     @Test fun newLineReplacesTheWaitingOne() {

@@ -23,5 +23,5 @@
     <string name="home_outside">İndirdiğin bölgelerin dışındasın.</string>
     <string name="home_regions_show">Bölgeleri göster</string>
     <string name="home_inaccurate">Konumunun doğruluğu yalnızca %1$s.</string>
-    <string name="home_long_press">Hedef seçmek için haritaya basılı tut.</string>
+    <string name="home_long_press">Bir nokta koymak için haritaya basılı tut.</string>
 </resources>

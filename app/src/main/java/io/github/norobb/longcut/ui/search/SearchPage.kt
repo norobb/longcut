@@ -1,6 +1,19 @@
 package io.github.norobb.longcut.ui.search
 
+import android.app.Activity
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
 import android.content.res.Resources
+import android.net.Uri
+import android.provider.ContactsContract.CommonDataKinds.StructuredPostal
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContract
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.platform.LocalContext
+import io.github.norobb.longcut.R
+import io.github.norobb.longcut.data.contactQuery
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
@@ -79,7 +92,16 @@ fun SearchPage(m: AppModel, start: Boolean, setting: Spot? = null, center: LatLo
         Found(q, err = e.err)
     }
     var web by remember { mutableStateOf<Web?>(null) }
-    val online = m.settings.onlineSearch
+    /** An address from the contacts stays on the device: neither the web nor the AI gets to see it unasked. */
+    var quiet by rememberSaveable { mutableStateOf<String?>(null) }
+    val private = quiet != null && q == quiet
+    val online = m.settings.onlineSearch && !private
+    val ctx = LocalContext.current
+    val contact = rememberLauncherForActivityResult(PickAddress()) { uri ->
+        val address = uri?.let { readAddress(ctx, it) }?.let(::contactQuery)?.takeIf { it.isNotBlank() } ?: return@rememberLauncherForActivityResult
+        quiet = address
+        field.setTextAndPlaceCursorAtEnd(address)
+    }
     val lang = LocalConfiguration.current.locales[0].language
     // IME submit skips the debounce and joins the same request as suggestions.
     val localQuery = remember(q, attempt, online, start) { scope.async(start = CoroutineStart.LAZY) { search(q) } }
@@ -129,7 +151,7 @@ fun SearchPage(m: AppModel, start: Boolean, setting: Spot? = null, center: LatLo
     // The AI search: offered from two words on, asked by itself for a sentence once typing rests.
     val account = m.ai?.takeIf { it.model.isNotBlank() }
     val asked = q.trim()
-    val typed = linkCode(q) == null
+    val typed = linkCode(q) == null && !private
     fun askAi(again: Boolean) {
         val a = account ?: return
         val text = field.text.toString().trim()
@@ -141,7 +163,7 @@ fun SearchPage(m: AppModel, start: Boolean, setting: Spot? = null, center: LatLo
                 val town = from?.let { try { m.core.reverse(it)?.area?.substringAfterLast(',')?.trim() } catch (_: CoreError) { null } }
                 val u = aiCall { on -> understand(a, text, m.regions.orEmpty().map { it.name }, town.orEmpty(), lang, on) }
                 val now = System.currentTimeMillis() / 1000
-                AiSearch(text, say = u.say, hits = lookUp(u, from, middle, now, { m.zone(it).offsetAt(now) }, aiSources(m.core, res, lang, m.settings.onlineSearch)))
+                AiSearch(text, say = u.say, hits = lookUp(u, from, middle, now, { m.zone(it).offsetAt(now) }, aiSources(m.core, res, lang, online)))
             } catch (e: AiException) {
                 AiSearch(text, error = e.error)
             }
@@ -194,7 +216,7 @@ fun SearchPage(m: AppModel, start: Boolean, setting: Spot? = null, center: LatLo
 
     SearchContent(
         field, found?.takeIf { it.q == q }, recents.map { it.named(res) }, start, m.regions?.isEmpty() == true,
-        spots = spots, matched = matchSpots(q, names), web = web, setting = setting, online = online,
+        spots = spots, matched = matchSpots(q, names), web = web, setting = setting, online = m.settings.onlineSearch, quiet = private,
         nearby = category?.let { Nearby(it, m.openNow, here != null, near, step) },
         ai = aiPanel, aiHint = aiHint,
         favourites = favourites, matchedFavourites = matchFavourites(q, favourites),
@@ -203,7 +225,7 @@ fun SearchPage(m: AppModel, start: Boolean, setting: Spot? = null, center: LatLo
             category = { field.clearText(); m.category = it },
             openNow = { m.openNow = it },
             place = { p -> if (start) pick(p.hit(res)) else m.open(Page.Place(p.id)) },
-            onMap = { m.mapPlaces = it; while (m.pages.size > 1) m.back() },
+            onMap = { m.closePlaces(); m.mapPlaces = it; m.fitPlaces = true; while (m.pages.size > 1) m.back() },
             pick = ::pick,
             enter = {
                 if (q.isNotBlank() && linkCode(q) == null) scope.launch {
@@ -222,6 +244,9 @@ fun SearchPage(m: AppModel, start: Boolean, setting: Spot? = null, center: LatLo
                 }
             },
             retry = { found = null; attempt++ },
+            contact = { try { contact.launch(Unit) } catch (_: ActivityNotFoundException) { Toast.makeText(ctx, R.string.places_no_app, Toast.LENGTH_LONG).show() } },
+            askWeb = { quiet = null },
+            saved = { m.open(Page.Saved) },
             ai = { focusManager.clearFocus(); askAi(again = true) },
             aiKeys = { m.open(Page.Keys) },
             aiHintClose = { m.update { it.copy(aiSearchHintClosed = true) } },
@@ -251,6 +276,19 @@ fun SearchPage(m: AppModel, start: Boolean, setting: Spot? = null, center: LatLo
         )
     }
 }
+
+/**
+ * One postal address, picked in the contacts app itself. That app shows the list and lends just the chosen entry,
+ * so no permission for the address book is needed.
+ */
+private class PickAddress : ActivityResultContract<Unit, Uri?>() {
+    override fun createIntent(context: Context, input: Unit) = Intent(Intent.ACTION_PICK).setType(StructuredPostal.CONTENT_TYPE)
+    override fun parseResult(resultCode: Int, intent: Intent?) = intent?.data?.takeIf { resultCode == Activity.RESULT_OK }
+}
+
+private fun readAddress(ctx: Context, uri: Uri): String? = try {
+    ctx.contentResolver.query(uri, arrayOf(StructuredPostal.FORMATTED_ADDRESS), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null }
+} catch (_: RuntimeException) { null } // Whatever a foreign contacts app does wrong must not end this one.
 
 /** Die Antwort aus dem Netz; ohne Verbindung eine leere mit [Web.failed]. */
 suspend fun askOnline(q: String, near: LatLon?, lang: String, local: List<Hit>): Web = withContext(Dispatchers.IO) {

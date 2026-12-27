@@ -26,9 +26,9 @@ private const val KEEP = 8
 
 internal class Supertonic(
     private val root: File, private val attrs: AudioAttributes, private val gender: () -> Gender,
-    private val session: Int, private val gain: () -> Float,
+    private val session: Int, private val gain: () -> Float, private val rate: () -> Float = { 1f },
 ) : NeuralOutput {
-    private data class Key(val line: Line, val gender: Gender)
+    private data class Key(val line: Line, val gender: Gender, val rate: Float)
     private class Pcm(val samples: FloatArray, val rate: Int)
 
     private val main = Handler(Looper.getMainLooper())
@@ -43,10 +43,12 @@ internal class Supertonic(
     private var track: AudioTrack? = null
     private var end: Runnable? = null
 
+    override fun speaks(line: Line) = usable(line)
+
     private fun usable(line: Line) = line.locale.language in NEURAL_LANGUAGES && VoiceModel.installed(root)
 
     override fun prepare(line: Line, then: () -> Unit) {
-        val key = Key(line, gender())
+        val key = Key(line, gender(), rate())
         if (worker.isShutdown || !usable(line) || key in cache) return then()
         pending[key]?.let { it += then; return }
         pending[key] = mutableListOf(then)
@@ -62,11 +64,11 @@ internal class Supertonic(
     private fun synthesize(key: Key): Pcm? {
         val tts = engine ?: load().also { engine = it }
         val config = GenerationConfig(
-            sid = sid(key.gender), numSteps = STEPS, speed = 1f,
+            sid = sid(key.gender), numSteps = STEPS, speed = key.rate,
             extra = mapOf("lang" to key.line.locale.language),
         )
         val audio = tts.generateWithConfig(key.line.text, config)
-        return if (audio.samples.isEmpty()) null else Pcm(audio.samples, audio.sampleRate)
+        return if (audio.samples.isEmpty()) null else Pcm(FloatArray((audio.sampleRate * LEAD_MS / 1000).toInt()) + audio.samples, audio.sampleRate)
     }
 
     private fun load(): OfflineTts {
@@ -87,7 +89,7 @@ internal class Supertonic(
 
     override fun play(line: Line, done: () -> Unit): Boolean {
         if (!usable(line)) return false
-        val pcm = cache[Key(line, gender())] ?: return false
+        val pcm = cache[Key(line, gender(), rate())] ?: return false
         stop()
         val t = runCatching {
             AudioTrack.Builder()

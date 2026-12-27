@@ -38,7 +38,7 @@
     <string name="drive_map">Mapa online</string>
     <string name="drive_map_who">Preenche o mapa fora das tuas regiões. O OpenFreeMap vê o teu endereço IP e que parte do mapa vês.</string>
     <string name="drive_traffic">Trânsito em direto ao conduzir</string>
-    <string name="drive_traffic_who">Quando planeias uma viagem e de três em três minutos no caminho. A Autobahn GmbH (Alemanha) fica a saber os números das autoestradas do percurso. Espanha, Países Baixos e Nova Iorque enviam listas completas e nada sabem do teu percurso. Com a tua chave TomTom, a TomTom sabe a zona à volta do percurso. Todos veem o teu endereço IP.</string>
+    <string name="drive_traffic_who">Quando planeias uma viagem e de três em três minutos no caminho. A Autobahn GmbH (Alemanha) fica a saber os números das autoestradas do percurso. Espanha, Catalunha, França, Países Baixos e Nova Iorque enviam listas completas e nada sabem do teu percurso. Com a tua chave TomTom, a TomTom sabe a zona à volta do percurso. Todos veem o teu endereço IP.</string>
     <string name="drive_cameras">Radares</string>
     <string name="drive_cameras_about">As posições dos radares vêm com a região e são verificadas no aparelho. Nada é enviado. A lei varia de país para país e és responsável pelo que ligas.</string>
     <string name="drive_cameras_none">Descarrega uma região para definir isto no país dela.</string>

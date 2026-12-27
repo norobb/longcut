@@ -39,6 +39,7 @@ import io.github.norobb.longcut.data.canLocate
 import io.github.norobb.longcut.data.forgetCrash
 import io.github.norobb.longcut.data.lastCrash
 import io.github.norobb.longcut.data.fixes
+import io.github.norobb.longcut.data.freshFix
 import io.github.norobb.longcut.data.mapFiles
 import io.github.norobb.longcut.map.MapFiles
 import io.github.norobb.longcut.TOMTOM_FILE
@@ -48,6 +49,8 @@ import io.github.norobb.longcut.nav.withTraffic
 import io.github.norobb.longcut.nav.Guide
 import io.github.norobb.longcut.ui.home.contains
 import io.github.norobb.longcut.ui.place.Category
+import io.github.norobb.longcut.ui.place.around
+import io.github.norobb.longcut.ui.place.inBox
 import io.github.norobb.longcut.ui.place.zoneFor
 import java.time.ZoneId
 import java.io.File
@@ -57,6 +60,9 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+
+/** So far, in metres, "around here" reaches. */
+private const val AROUND_M = 1_200.0
 
 /** Seiten über der Karte. [Home] ist die Karte selbst. */
 sealed interface Page {
@@ -73,6 +79,8 @@ sealed interface Page {
     /** `id` aus der Region, oder nur ein Treffer ohne Einzelheiten. */
     data class Place(val id: String = "", val hit: Hit? = null) : Page
     data object Drive : Page
+    /** The saved places, and files of other apps. */
+    data object Saved : Page
     data object Keys : Page
     data object Wish : Page
     /** Das Osterei hinter der Versionsnummer. */
@@ -117,6 +125,10 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     val store = longcut.store
     val core = longcut.core
     val updater = longcut.updater
+    val live get() = longcut.live.state
+    fun updateCameras() = longcut.updateCameras()
+    /** The turn one looks at while being guided; null = the next one, as usual. */
+    var lookStep by mutableStateOf<Int?>(null)
 
     val pages = mutableStateListOf<Page>(Page.Home)
     fun open(p: Page) { if (pages.last() != p) pages += p }
@@ -243,6 +255,64 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     var openNow by mutableStateOf(false)
     /** Treffer, die als Marken auf der Karte liegen. */
     var mapPlaces by mutableStateOf<List<io.github.norobb.longcut.core.Place>>(emptyList())
+    /** Looking for places right on the map, in what it shows; [mapPlaces] are the hits. */
+    var browsing by mutableStateOf(false)
+        private set
+    var finding by mutableStateOf(false)
+        private set
+    /** The hits have just been put there from a list: the map moves to them once. */
+    var fitPlaces by mutableStateOf(false)
+    private var looking: Job? = null
+
+    /** Around a point: restaurants first, and the map shows a good kilometre. */
+    fun lookAround(at: LatLon) {
+        mapTarget = null
+        browsing = true
+        findIn(category ?: Category.RESTAURANT, at, around(at, AROUND_M), AROUND_M)
+        fitPlaces = true
+    }
+    fun browse() { browsing = true; mapPlaces = emptyList() }
+
+    /** Places of a kind in a box of the map, nearest to [at] first. The last question counts. */
+    fun findIn(c: Category, at: LatLon, box: List<Double>, withinM: Double = Double.MAX_VALUE) {
+        category = c
+        fitPlaces = false
+        looking?.cancel()
+        finding = true
+        looking = viewModelScope.launch {
+            mapPlaces = try { inBox(core, c, at, box, openNow, System.currentTimeMillis() / 1000, zone(at), withinM) } catch (_: CoreError) { emptyList() }
+            finding = false
+        }
+    }
+    fun closePlaces() {
+        looking?.cancel()
+        finding = false
+        browsing = false
+        mapPlaces = emptyList()
+        category = null
+    }
+
+    /** A point on the map somebody looks at, with what one can do there. */
+    var point by mutableStateOf<Hit?>(null)
+    fun showPoint(h: Hit) {
+        closePlaces()
+        pages.retainAll { it == Page.Home }
+        point = h
+        mapTarget = h.at
+    }
+    /** Dropped with a long press: at once with its coordinates' name, a moment later with the address. */
+    fun drop(at: LatLon) {
+        val bare = Hit(getApplication<App>().getString(R.string.map_point), kind = "point", at = at)
+        point = bare
+        viewModelScope.launch {
+            val near = try { core.reverse(at) } catch (_: CoreError) { null }?.named(getApplication<App>().resources) ?: return@launch
+            if (point === bare) point = bare.copy(name = near.name, area = near.area)
+        }
+    }
+    fun parkedHit(): Hit? = store.parked()?.let { Hit(getApplication<App>().getString(R.string.park_title), it.name, "point", it.at) }
+    /** The parked car, or where one stands, to park it there. */
+    fun parking() { parkedHit()?.let(::showPoint) ?: here?.let { drop(it.at) } }
+
     /** Zeitzone am Punkt `at`; ohne passende Region gilt die Zone des Geräts. */
     fun zone(at: LatLon): ZoneId {
         val r = regions?.firstOrNull { at[0] in it.bbox[0]..it.bbox[2] && at[1] in it.bbox[1]..it.bbox[3] }
@@ -281,7 +351,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     /** Nur solange die App sichtbar ist; während der Führung liefert der Dienst. */
     fun locate(on: Boolean) {
         locating?.cancel()
-        locating = if (on) viewModelScope.launch { fixes(getApplication(), 2_000).collect { here = it } } else null
+        locating = if (on) viewModelScope.launch { fixes(getApplication(), 1_000).collect { here = it } } else null
     }
 
     var draftStart by mutableStateOf<Hit?>(null)
@@ -303,7 +373,9 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     /** Kennungen gelten nur bis zum nächsten Kartenpaket, deshalb merkt sich der Verlauf keine. */
     private fun remember(hit: Hit) { store.remember(hit.copy(id = null)) }
     fun goTo(hit: Hit) {
-        remember(hit)
+        if (hit.at != store.parked()?.at) remember(hit)
+        point = null
+        browsing = false
         mapPlaces = emptyList()
         category = null
         pages.retainAll { it == Page.Home }
@@ -386,7 +458,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         // With location disabled the flow never emits. Offer manual start immediately.
         if (!canLocate(getApplication())) return null
         return here?.takeIf { SystemClock.elapsedRealtime() - it.elapsedMs < 120_000 }?.at
-            ?: withTimeoutOrNull(12_000) { fixes(getApplication(), 1_000).first() }?.also { here = it }?.at
+            ?: freshFix(getApplication(), 12_000)?.also { here = it }?.at
     }
 
     /** Die Führung braucht den genauen Standort; [Root] fragt danach und sagt, wenn er fehlt. */

@@ -53,7 +53,10 @@ import androidx.graphics.shapes.RoundedPolygon
 import androidx.graphics.shapes.toPath
 import io.github.norobb.longcut.R
 import io.github.norobb.longcut.core.Feat
+import io.github.norobb.longcut.core.Profile
+import io.github.norobb.longcut.data.Parked
 import io.github.norobb.longcut.data.Walk
+import io.github.norobb.longcut.ui.sign.PlainButton
 import io.github.norobb.longcut.data.learn
 import io.github.norobb.longcut.map.MapState
 import io.github.norobb.longcut.nav.Guide
@@ -68,21 +71,27 @@ fun ArriveOverlay(m: AppModel, @Suppress("UNUSED_PARAMETER") map: MapState) {
     val walk = Guide.finished.collectAsState().value ?: return
     val close = { Guide.finished.value = null }
     BackHandler(onBack = close)
-    ArriveContent(walk, onRate = { Guide.finished.value = m.rate(walk, it) }, onClose = close)
+    val here = m.here?.at ?: walk.route.line.lastOrNull()
+    ArriveContent(
+        walk, onRate = { Guide.finished.value = m.rate(walk, it) }, onClose = close,
+        parked = m.store.parked() != null,
+        onPark = if (walk.profile == Profile.CAR && walk.arrived && here != null) ({ m.store.park(Parked(here, System.currentTimeMillis(), walk.to)) }) else null,
+    )
 }
 
 @Composable
-fun ArriveContent(walk: Walk, onRate: (Boolean) -> Unit, onClose: () -> Unit) {
+fun ArriveContent(walk: Walk, onRate: (Boolean) -> Unit, onClose: () -> Unit, parked: Boolean = false, onPark: (() -> Unit)? = null) {
     Surface(Modifier.fillMaxSize()) {
         BoxWithConstraints(Modifier.safeDrawingPadding(), contentAlignment = Alignment.Center) {
             if (maxWidth > maxHeight) {
                 Row(Modifier.fillMaxSize().padding(horizontal = 24.dp), horizontalArrangement = Arrangement.spacedBy(32.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
                     Pane(Modifier.weight(1f)) { Moment(walk) }
-                    Pane(Modifier.weight(1f)) { Question(walk, onRate, onClose) }
+                    Pane(Modifier.weight(1f)) { Park(parked, onPark); Question(walk, onRate, onClose) }
                 }
             } else {
                 Pane(Modifier.fillMaxSize().padding(horizontal = 24.dp)) {
                     Moment(walk)
+                    Park(parked, onPark)
                     Question(walk, onRate, onClose)
                 }
             }
@@ -143,6 +152,17 @@ private fun Moment(walk: Walk) {
                 Text(it.name, style = MaterialTheme.typography.bodyLarge)
             }
         }
+    }
+}
+
+/** Arrived by car: where it stands is worth keeping. */
+@Composable
+private fun Park(parked: Boolean, onPark: (() -> Unit)?) {
+    if (onPark == null) return
+    if (parked) Text(stringResource(R.string.park_kept), Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.titleMedium)
+    else PlainButton(onPark, Modifier.fillMaxWidth()) {
+        Icon(painterResource(R.drawable.ic_parking), null)
+        Text(stringResource(R.string.park_here))
     }
 }
 

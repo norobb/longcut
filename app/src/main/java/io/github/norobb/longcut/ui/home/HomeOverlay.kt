@@ -68,7 +68,7 @@ fun HomeOverlay(m: AppModel, map: MapState) {
     }
 
     HomeContent(
-        HomeUi(m.settings.profile, notice, m.settings.onlineMap || m.regions?.isEmpty() != true, here?.acc ?: 0.0, access == Access.FOUND, m.ai != null, m.store.spots(), m.settings.satellite, m.crashHint, m.store.favourites(), m.draftStart),
+        HomeUi(m.settings.profile, notice, m.settings.onlineMap || m.regions?.isEmpty() != true, here?.acc ?: 0.0, access == Access.FOUND, m.ai != null, m.store.spots(), m.settings.satellite, m.crashHint, m.store.favourites(), m.store.parked() != null, m.regions?.isEmpty() != true, m.draftStart),
         HomeActions(
             start = { m.open(Page.Search(start = true)) },
             search = { m.open(Page.Search()) },
@@ -87,6 +87,8 @@ fun HomeOverlay(m: AppModel, map: MapState) {
             satellite = { m.update { it.copy(satellite = !it.satellite) } },
             report = { m.crashHint = false; m.open(Page.Report()) },
             dismissCrash = m::crashHandled,
+            parking = m::parking,
+            places = m::browse,
         ),
     )
 }

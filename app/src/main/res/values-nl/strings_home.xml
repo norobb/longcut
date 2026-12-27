@@ -23,5 +23,5 @@
     <string name="home_outside">Je bent buiten je gedownloade regio’s.</string>
     <string name="home_regions_show">Regio’s tonen</string>
     <string name="home_inaccurate">Je locatie is maar op %1$s nauwkeurig.</string>
-    <string name="home_long_press">Houd de kaart ingedrukt om een bestemming te kiezen.</string>
+    <string name="home_long_press">Houd de kaart ingedrukt om een punt te zetten.</string>
 </resources>

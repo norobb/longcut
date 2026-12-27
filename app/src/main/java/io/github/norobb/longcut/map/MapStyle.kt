@@ -182,6 +182,7 @@ const val ONLINE_TILES = "https://tiles.openfreemap.org/planet"
 const val ONLINE = "@online"
 const val SOLID = "solid"
 const val M_SHOP = "m-shop"
+const val M_POI = "m-poi"
 
 /**
  * Kartenstil aus dem Farbschema. Wege, Grün, Wasser und Küste stehen vorn, Autostraßen treten zurück.
@@ -403,11 +404,14 @@ private fun routes(c: MapColors): List<Map<String, Any>> {
 /** Linien der Verkehrsmeldungen unter der Route, ihre Zeichen darüber. Art an Strich und Zeichen erkennbar, nicht nur an der Farbe. */
 private fun traffic(c: MapColors, signs: Boolean): List<Map<String, Any>> {
     fun of(k: TrafficKind) = e("==", e("get", "kind"), k.name)
-    if (signs) return TrafficKind.entries.map {
-        mapOf(
-            "id" to "t-sign-${it.name}", "type" to "symbol", "source" to SRC_TRAFFIC, "filter" to of(it), "minzoom" to 11,
-            "layout" to mapOf("symbol-placement" to "line-center", "icon-image" to "traffic-${it.name}", "icon-rotation-alignment" to "viewport", "icon-allow-overlap" to true),
-        )
+    // A stretch carries its sign in the middle, a spot on itself; one placement cannot do both.
+    if (signs) return TrafficKind.entries.flatMap { k ->
+        listOf(Triple("t-sign-${k.name}", LINE, "line-center"), Triple("t-spot-${k.name}", POINT, "point")).map { (id, shape, place) ->
+            mapOf(
+                "id" to id, "type" to "symbol", "source" to SRC_TRAFFIC, "filter" to all(of(k), shape), "minzoom" to 11,
+                "layout" to mapOf("symbol-placement" to place, "icon-image" to "traffic-${k.name}", "icon-rotation-alignment" to "viewport", "icon-allow-overlap" to true),
+            )
+        }
     }
     fun line(id: String, k: TrafficKind, color: Color, width: Any, dash: List<Any>? = null) = mapOf(
         "id" to id, "type" to "line", "source" to SRC_TRAFFIC, "filter" to of(k),
@@ -417,6 +421,9 @@ private fun traffic(c: MapColors, signs: Boolean): List<Map<String, Any>> {
     val edge = zoom(11, 5, 15, 10, 18, 18)
     return listOf(
         line("t-jam", TrafficKind.JAM, c.alert, wide, e(0.5, 0.35)),
+        line("t-accident-edge", TrafficKind.ACCIDENT, c.casing, edge),
+        line("t-accident", TrafficKind.ACCIDENT, c.alert, wide, e(2, 0.6)),
+        line("t-hazard", TrafficKind.HAZARD, c.track, wide, e(0.5, 0.35)),
         line("t-works-edge", TrafficKind.ROADWORKS, c.casing, edge),
         line("t-works", TrafficKind.ROADWORKS, c.track, wide, e(1.4, 1.0)),
         line("t-closed-edge", TrafficKind.CLOSED, c.casing, edge),
@@ -452,7 +459,7 @@ private fun marks(c: MapColors): List<Map<String, Any>> = listOf(
         "paint" to mapOf("fill-color" to c.me, "fill-opacity" to 0.16),
     ),
     mapOf(
-        "id" to "m-poi", "type" to "symbol", "source" to SRC_PLACES, "filter" to e("==", e("get", "role"), "poi"),
+        "id" to M_POI, "type" to "symbol", "source" to SRC_PLACES, "filter" to e("==", e("get", "role"), "poi"),
         "layout" to mapOf(
             "icon-image" to e("get", "icon"), "icon-allow-overlap" to true, "text-field" to e("get", "name"), "text-font" to e(MEDIUM),
             "text-size" to 12, "text-anchor" to "top", "text-offset" to e(0, 1.3), "text-optional" to true, "text-max-width" to 8,

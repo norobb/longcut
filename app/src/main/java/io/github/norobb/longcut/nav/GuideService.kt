@@ -30,28 +30,33 @@ import io.github.norobb.longcut.core.ShareReq
 import io.github.norobb.longcut.core.Camera
 import io.github.norobb.longcut.core.CameraReq
 import io.github.norobb.longcut.core.Kind
+import io.github.norobb.longcut.core.LatLon
 import io.github.norobb.longcut.core.Line
 import io.github.norobb.longcut.core.Meta
 import io.github.norobb.longcut.core.Profile
 import io.github.norobb.longcut.core.Route
 import io.github.norobb.longcut.live.AlertStage
 import io.github.norobb.longcut.live.CameraAlerts
+import io.github.norobb.longcut.live.withListed
 import io.github.norobb.longcut.data.Session
 import io.github.norobb.longcut.map.nearest
-import io.github.norobb.longcut.map.remainingVias
 import io.github.norobb.longcut.data.fixes
 import io.github.norobb.longcut.ui.clock
 import io.github.norobb.longcut.ui.distance
 import io.github.norobb.longcut.ui.icon
 import io.github.norobb.longcut.ui.minutes
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * The language chosen for this app (Android 13+). Once the last activity is gone, the process falls back to the
@@ -80,8 +85,11 @@ class GuideService : Service() {
 
     private var lastFix = 0L
     private var lastSave = 0L
-    private var lastReroute = 0L
+    private var rerouteAfter = 0L
+    private var rerouteFailures = 0
     private var shown = ""
+    /** A route is being computed, also where the display does not say so. */
+    private var replacing = false
 
     private var regions = emptyList<Meta>()
     /** Die Route, zu der die geladenen Blitzer gehören. */
@@ -92,7 +100,9 @@ class GuideService : Service() {
     private var lastTraffic = 0L
     /** Stau und Sperrungen, nach denen schon gefragt wurde. */
     private var baselineS = 0
-    private var knownClosed = emptySet<String>()
+    private var known = emptySet<String>()
+    /** What the refused offer would have saved. */
+    private var refusedS: Int? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -101,6 +111,10 @@ class GuideService : Service() {
     companion object {
         const val TAKE = "io.github.norobb.longcut.guide.TAKE"
         const val KEEP = "io.github.norobb.longcut.guide.KEEP"
+        const val CHOOSE = "io.github.norobb.longcut.guide.CHOOSE"
+        const val KIND = "kind"
+        const val STOP_AT = "io.github.norobb.longcut.guide.STOP_AT"
+        const val AT = "at"
     }
 
     override fun onCreate() {
@@ -116,6 +130,8 @@ class GuideService : Service() {
             STOP -> { Guide.stop(this); stopSelf(); return START_NOT_STICKY }
             VOICE -> { Guide.state.value?.let { setVoice(!it.voice) }; return START_STICKY }
             TAKE, KEEP -> if (job != null) { answer(intent.action == TAKE); return START_STICKY }
+            CHOOSE -> if (job != null) { intent.getStringExtra(KIND)?.let { k -> Kind.entries.find { it.name == k } }?.let(::choose); return START_STICKY }
+            STOP_AT -> if (job != null) { intent.getDoubleArrayExtra(AT)?.toList()?.takeIf { it.size == 2 }?.let(::stopAt); return START_STICKY }
         }
         // Neustart durch das System: Der Prozess ist neu, der Zustand liegt nur noch in der Session.
         if (Guide.state.value == null) app.store.session()?.takeUnless { expired(it, System.currentTimeMillis()) }
@@ -136,6 +152,7 @@ class GuideService : Service() {
 
     private fun run() {
         job?.cancel()
+        replacing = false
         job = scope.launch {
             lastFix = SystemClock.elapsedRealtime()
             nav.withLock { restart() }
@@ -164,7 +181,7 @@ class GuideService : Service() {
                 }
             }
             launch { simulate() }
-            fixes(this@GuideService, 1_000).collect { if (!Guide.simulating) onFix(it) }
+            fixes(this@GuideService, if (Guide.state.value?.session?.profile == Profile.CAR) 500 else 1_000).collect { if (!Guide.simulating) onFix(it) }
         }
     }
 
@@ -190,7 +207,7 @@ class GuideService : Service() {
         if (old.session.profile != Profile.CAR || old.aside) return
         val view = try { app.core.navFix(placeless(last, SystemClock.elapsedRealtime())) } catch (_: CoreError) { return }
         val moves = view.leftM < before.leftM
-        Guide.state.value = old.copy(view = view, coasting = moves, heading = if (moves) view.bearing else old.heading, weakGps = old.weakGps || NavEvent.WeakGps in view.events)
+        Guide.state.value = old.copy(view = view, seenAt = SystemClock.elapsedRealtime(), coasting = moves, heading = if (moves) view.bearing else old.heading, weakGps = old.weakGps || NavEvent.WeakGps in view.events)
         if (view.step != before.step) prepareTurn(view.step)
         announce(view.events.filter { it != NavEvent.WeakGps || !old.weakGps })
     }
@@ -200,7 +217,12 @@ class GuideService : Service() {
         try { app.core.navStart(s.route, s.profile, s.state) } catch (_: CoreError) {}
     }
 
-    private suspend fun onFix(fix: Fix) {
+    /** The last fix the course can be told from. */
+    private var before: Fix? = null
+
+    private suspend fun onFix(measured: Fix) {
+        val fix = withCourse(measured, before)
+        if (startsCourse(fix, before)) before = fix
         // Der zuletzt bekannte Standort kann Stunden alt sein.
         if (SystemClock.elapsedRealtime() - fix.elapsedMs > 30_000) return
         lastFix = SystemClock.elapsedRealtime()
@@ -213,13 +235,13 @@ class GuideService : Service() {
             }
             val old = Guide.state.value ?: return
             signsMph = countryAt(regions, view.at) in MPH
-            val moving = fix.bearing?.takeIf { (fix.speed ?: 0.0) > 0.7 }
             val jump = jumped(old.session.profile, old.session.state, view.state, fix.speed)
             val next = old.copy(
                 session = old.session.copy(state = view.state, skippedM = old.session.skippedM + jump),
                 view = view,
                 fix = fix,
-                heading = moving ?: if (view.offRoute) old.heading else view.bearing,
+                heading = going(old.session.profile, fix, view.bearing.takeUnless { old.copy(view = view, fix = fix).apart }, old.heading.takeIf { old.view != null }),
+                seenAt = fix.elapsedMs,
                 coasting = false,
                 weakGps = NavEvent.WeakGps in view.events || (old.weakGps && fix.acc > 30),
             )
@@ -246,35 +268,26 @@ class GuideService : Service() {
     private fun reroute(fix: Fix) {
         val s = Guide.state.value ?: return
         val now = SystemClock.elapsedRealtime()
-        if (!mayReroute(s.session.route.kind, s.view?.offRoute == true, s.rerouting, now, lastReroute, s.session.shared)) return
+        if (s.view?.offRoute != true) rerouteFailures = 0
+        if (!mayReroute(s.session.route.kind, s.view?.offRoute == true, s.rerouting || replacing, now, rerouteAfter, s.session.shared)) return
         // On a shared route but not yet recognised: walking along it does that, leading to the start would not.
         if (s.approaching && (nearest(s.session.route.line, fix.at)?.off ?: 0.0) < ON_ROUTE_M) return
-        lastReroute = now
         // Ohne neue Route oder wieder auf der alten: alles bleibt, die Anzeige führt zurück.
         replace(fix, back = s.session.shared) { it.view?.offRoute == true }
     }
 
-    private fun taste(s: Session) = app.store.settings().let { it.copy(likes = it.likes + s.likes) }.taste
-
-    /** Die Zwischenziele, die noch vor einem liegen. */
-    private fun openVias(s: Session) = remainingVias(s.route.line, s.via, s.state?.m ?: 0.0)
-
-    private suspend fun fresh(s: GuideState, fix: Fix, kind: Kind = s.session.route.kind): Route? = try {
-        app.core.route(
-            RouteReq(
-                fix.at, s.session.route.line.last(), s.session.profile, taste(s.session),
-                System.currentTimeMillis() / 1000, only = kind, heading = fix.bearing, live = liveFor(s.traffic), via = openVias(s.session),
-                avoid = app.store.settings().avoiding(s.session.profile),
-            ),
-            online = app.store.settings().onlineMap, country = s.session.to?.countryCode.orEmpty(),
-        ).routes.firstOrNull()
-    } catch (_: CoreError) {
-        null
-    }
+    private suspend fun fresh(s: GuideState, fix: Fix, kind: Kind = s.session.route.kind): Route? =
+        try { app.ask(s, fix.at, kind).firstOrNull() } catch (_: CoreError) { null }
 
     /** Another way to the destination; shortens a scenic one that got far longer. */
-    private suspend fun other(s: GuideState, fix: Fix): Route? {
-        val found = fresh(s, fix)
+    private suspend fun other(s: GuideState, fix: Fix, kind: Kind, asked: Boolean): Route? {
+        // Whoever asked for this very way or stop gets it, however long it takes: the old way still holds.
+        if (asked) return fresh(s, fix, kind)
+        // Both at once: if the wished kind takes too long, the direct way is there already. What comes too late is dropped,
+        // since the core cannot be interrupted.
+        val direct = if (kind == Kind.DIRECT) null else scope.async { fresh(s, fix, Kind.DIRECT)?.copy(kind = kind) }
+        val wish = scope.async { fresh(s, fix, kind) }
+        val found = withTimeoutOrNull(PATIENCE_MS) { wish.await() } ?: direct?.await() ?: wish.await()
         // Wer einmal falsch abbiegt, soll nicht plötzlich doppelt so lange unterwegs sein.
         return if (found?.kind == Kind.SCENIC && tooLong(found.durS, s.view?.leftS)) {
             fresh(s, fix, Kind.BALANCED)?.takeIf { it.durS < found.durS }?.copy(kind = Kind.SCENIC) ?: found
@@ -292,7 +305,7 @@ class GuideService : Service() {
         val rest = if (from <= 0) session.route else app.core.openShare(app.core.share(ShareReq(session.route, session.profile, fromM = from))).route
         app.core.route(
             RouteReq(
-                fix.at, rest.line.first(), session.profile, taste(session),
+                fix.at, rest.line.first(), session.profile, app.taste(session),
                 System.currentTimeMillis() / 1000, only = Kind.DIRECT, heading = fix.bearing, live = liveFor(s.traffic),
                 avoid = app.store.settings().avoiding(session.profile),
             ),
@@ -303,22 +316,29 @@ class GuideService : Service() {
     }
 
     /** Rechnet vom Standort neu und tauscht die Route, wenn `still` danach noch gilt. `back` = lead back to the shared route. */
-    private fun replace(fix: Fix, back: Boolean = false, still: (GuideState) -> Boolean) {
-        val s = Guide.state.value ?: return
+    private fun replace(fix: Fix, back: Boolean = false, kind: Kind? = null, via: List<LatLon>? = null, still: (GuideState) -> Boolean) {
+        val old = Guide.state.value ?: return
+        val s = if (via == null) old else old.copy(session = old.session.copy(via = via))
         // Leading back often has nothing to offer (no map): then the arrow stays instead of a "calculating" that leads nowhere.
-        Guide.state.value = s.copy(rerouting = !back, offer = null)
+        Guide.state.value = old.copy(rerouting = !back, offer = null)
+        replacing = true
         // Kind des laufenden Jobs: stirbt mit der Führung, hält aber die Standorte nicht auf.
         scope.launch(job!!) {
-            val found = if (back) leadBack(s, fix) else other(s, fix)?.let { it to 0.0 }
+            val found = if (back) leadBack(s, fix) else other(s, fix, kind ?: s.session.route.kind, asked = s.view?.offRoute != true)?.let { it to 0.0 }
             nav.withLock {
+                replacing = false
+                rerouteFailures = if (found == null) rerouteFailures + 1 else 0
+                rerouteAfter = SystemClock.elapsedRealtime() + rerouteWait(rerouteFailures)
                 val cur = Guide.state.value ?: return@withLock
                 if (found == null || cur.session.route !== s.session.route || !still(cur)) {
                     Guide.state.value = cur.copy(rerouting = false)
+                    // It was kept back because a new route usually follows at once.
+                    if (found == null && !back && rerouteFailures == 1 && cur.voice && cur.view?.offRoute == true) announcer.say(getString(R.string.guide_say_off), urgent = true)
                     return@withLock
                 }
                 val (route, lead) = found
                 val walked = head(cur.session.route, cur.session.state?.m ?: 0.0)
-                val session = cur.session.copy(route = route, state = carried(cur.session.state), done = joined(cur.session.done, walked), via = openVias(cur.session), lead = lead)
+                val session = cur.session.copy(route = route, state = carried(cur.session.state), done = joined(cur.session.done, walked), via = via ?: openVias(cur.session), lead = lead)
                 val view = try { app.core.navStart(route, session.profile, session.state) } catch (_: CoreError) { null }
                 if (view == null) {
                     restart()
@@ -326,7 +346,7 @@ class GuideService : Service() {
                     return@withLock
                 }
                 baselineS = ahead(cur.traffic, route.line, 0.0).delayS
-                Guide.state.value = cur.copy(session = session, view = view, rerouting = false, heading = view.bearing, cameras = emptyList(), alert = null, offer = null)
+                Guide.state.value = cur.copy(session = session, view = view, rerouting = false, cameras = emptyList(), alert = null, offer = null)
                 if (!Guide.simulating) app.store.save(session)
                 if (cur.voice && !warningsOnly) announcer.say(getString(if (back) R.string.guide_to_shared else R.string.guide_new_route))
                 announcer.buzz(Buzz.TICK)
@@ -338,7 +358,22 @@ class GuideService : Service() {
         val s = Guide.state.value ?: return
         if (s.offer == null) return
         val fix = s.fix
-        if (take && fix != null) replace(fix) { true } else Guide.state.value = s.copy(offer = null)
+        if (take && fix != null) replace(fix) { true } else {
+            refusedS = s.offer.savedS
+            Guide.state.value = s.copy(offer = null)
+        }
+    }
+
+    private fun choose(kind: Kind) {
+        val s = Guide.state.value ?: return
+        if (!s.session.swappable || kind == Kind.ROUND) return
+        replace(s.fix ?: return, kind = kind) { true }
+    }
+
+    private fun stopAt(at: LatLon) {
+        val s = Guide.state.value ?: return
+        if (!s.session.swappable) return
+        replace(s.fix ?: return, via = withStop(s.session.route.line, openVias(s.session), at, s.session.state?.m ?: 0.0)) { true }
     }
 
     /** Blitzer zum aktuellen Standort. Liefert die Ansage, wenn gerade eine fällig ist. */
@@ -349,7 +384,8 @@ class GuideService : Service() {
         if (route !== camerasFor) {
             camerasFor = route
             alerts.reset()
-            cameras = try { app.core.cameras(CameraReq(route = Line(route.line))) } catch (_: CoreError) { emptyList() }
+            val own = try { app.core.cameras(CameraReq(route = Line(route.line))) } catch (_: CoreError) { emptyList() }
+            cameras = if (!app.store.settings().cameraList) own else withContext(Dispatchers.Default) { withListed(own, app.cameraList.all(), route.line) }
         }
         val on = app.store.settings().warnsAt(countryAt(regions, view.at))
         val fix = s.fix
@@ -393,19 +429,22 @@ class GuideService : Service() {
         Guide.state.value = with
         val here = ahead(events, s.session.route.line, view.state.m)
         baselineS = minOf(baselineS, here.delayS)
-        if (s.offer != null && !here.closed && here.delayS < 120) Guide.state.value = with.copy(offer = null)
+        if (s.offer != null && here.known.isEmpty() && here.delayS < 120) Guide.state.value = with.copy(offer = null)
         // Ein Rundweg hat kein Ziel, zu dem man anders käme.
-        if (s.session.route.kind == Kind.ROUND || !worthAsking(here, baselineS, knownClosed, view.leftS)) return
+        if (!s.session.swappable || s.offer != null) return
+        val sudden = worthAsking(here, baselineS, known, view.leftS)
+        if (!sudden && !worthLooking(here)) return
         val other = fresh(with, fix) ?: return
         val saved = gain(here, view.leftS, ahead(events, other.line, 0.0), other.durS) ?: return
+        if (!sudden && !mayOffer(saved, refusedS)) return
         nav.withLock {
             val cur = Guide.state.value ?: return
             if (cur.session.route !== s.session.route || cur.rerouting || cur.view?.offRoute != false) return
             baselineS = here.delayS
-            knownClosed = knownClosed + here.closedIds
-            val offer = Offer(saved, here.closed)
+            known = known + here.known
+            val offer = Offer(saved, here.closed, accident = here.accidentIds.isNotEmpty() && saved < 120, route = other)
             Guide.state.value = cur.copy(offer = offer)
-            if (cur.voice && (!warningsOnly || offer.closed)) announcer.say(resources.offerSentence(offer))
+            if (cur.voice && (!warningsOnly || offer.closed || offer.accident)) announcer.say(resources.offerSentence(offer))
             announcer.buzz(Buzz.ALERT)
         }
     }
@@ -432,7 +471,9 @@ class GuideService : Service() {
         }?.let(announcer::buzz)
         if (!s.voice) return
         // Ein Satz je Standort: die Stimme hält nur eine wartende Ansage.
-        val said = list.filter { !warningsOnly || it.warns }.mapNotNull { resources.spoken(it, s.session.route, s.session.profile, s.fix?.speed) } + listOfNotNull(warning?.first)
+        // A new route follows at once and is announced; two sentences would only be in each other's way.
+        val follows = !warningsOnly && s.session.route.kind != Kind.ROUND && !s.session.shared
+        val said = list.filter { (!warningsOnly || it.warns) && !(it == NavEvent.OffRoute && follows) }.mapNotNull { resources.spoken(it, s.session.route, s.session.profile, s.fix?.speed) } + listOfNotNull(warning?.first)
         if (said.isEmpty()) return
         val urgent = warning?.second == true || list.any { it is NavEvent.TurnAhead && it.stage >= 2 || it == NavEvent.OffRoute }
         announcer.say(said.joinToString(" "), urgent)
@@ -447,7 +488,7 @@ class GuideService : Service() {
 
     private fun update(s: GuideState?) {
         if (s == null) return
-        val key = describe(s).let { "${it.title}|${it.text}|${it.short}|${it.progress / 20}|${s.voice}|${s.offer}|${s.view?.step}" }
+        val key = describe(s).let { "${it.title}|${it.text}|${it.short}|${it.progress / 20}|${s.voice}|${s.offer?.savedS}|${s.view?.step}|${Seen.phone}|${Seen.car}" }
         if (key == shown) return
         shown = key
         // A new turn may pop up in the car; the same turn coming closer only updates it.
@@ -466,11 +507,12 @@ class GuideService : Service() {
         val open = CarPendingIntent.getCarApp(
             this, 0, Intent(CarContext.ACTION_NAVIGATE).setComponent(ComponentName(this, LongcutCarService::class.java)), PendingIntent.FLAG_UPDATE_CURRENT,
         )
+        val pops = popsUp(newTurn, Seen.connected, Seen.car)
         CarAppExtender.Builder().setContentTitle(l.car.first).setContentText(l.car.second).setSmallIcon(l.icon).setContentIntent(open)
-            .setImportance(if (newTurn) NotificationManager.IMPORTANCE_HIGH else NotificationManager.IMPORTANCE_LOW)
+            .setImportance(if (pops) NotificationManager.IMPORTANCE_HIGH else NotificationManager.IMPORTANCE_LOW)
             .build().extend(b)
         // The phone channel stays silent either way.
-        b.setOnlyAlertOnce(!newTurn)
+        b.setOnlyAlertOnce(!pops)
     }
 
     private fun describe(s: GuideState): Lines {
@@ -528,7 +570,7 @@ class GuideService : Service() {
             )
             if (l.short.isNotEmpty()) b.setShortCriticalText(l.short)
             // Als Extra: die Methode dazu gibt es erst ab 36.1.
-            b.addExtras(Bundle().apply { putBoolean("android.requestPromotedOngoing", true) })
+            b.addExtras(Bundle().apply { putBoolean("android.requestPromotedOngoing", !Seen.phone) })
         } else {
             b.setProgress(l.total, l.progress, s.view == null)
         }
