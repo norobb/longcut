@@ -42,7 +42,7 @@ concurrency:
 jobs:
   test:
     name: Test ${{ matrix.look }}
-    runs-on: ${{ github.repository_owner == 'jkramertech' && 'warp-macos-26-arm64-6x' || 'macos-latest' }}
+    runs-on: macos-latest
     timeout-minutes: 40
     strategy:
       fail-fast: false
@@ -95,7 +95,7 @@ jobs:
             ios/build/*.xcresult
   ipa:
     name: Unsigned IPA
-    runs-on: ${{ github.repository_owner == 'jkramertech' && 'warp-macos-26-arm64-6x' || 'macos-latest' }}
+    runs-on: macos-latest
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v7
