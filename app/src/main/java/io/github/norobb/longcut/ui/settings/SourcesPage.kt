@@ -134,6 +134,7 @@ private val groups: List<Pair<Int, List<Source>>> = listOf(
         Source("Material Symbols", R.string.sources_symbols, "Google, Apache 2.0", "https://fonts.google.com/icons", License.APACHE),
         Source("MapLibre Native", R.string.sources_maplibre, "© MapLibre contributors, MapTiler.com, Mapbox. BSD 2-Clause", "https://maplibre.org", License.BSD_MAPLIBRE),
         Source("AndroidX, Jetpack Compose, Kotlin, kotlinx", R.string.sources_android, "Google, JetBrains. Apache 2.0", license = License.APACHE),
+        Source("Google Play services", R.string.google_title, "Google. Android Software Development Kit License", "https://developer.android.com/studio/terms"),
         Source("serde, memmap2, bytemuck, jni-rs", R.string.sources_rust, "Apache 2.0", license = License.APACHE),
         Source("fst", R.string.sources_fst, "© 2015 Andrew Gallant, MIT", license = License.MIT_FST),
         Source(

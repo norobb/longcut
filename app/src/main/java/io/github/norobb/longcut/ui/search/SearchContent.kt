@@ -47,6 +47,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
@@ -64,6 +65,7 @@ import io.github.norobb.longcut.core.Hit
 import io.github.norobb.longcut.core.Open
 import io.github.norobb.longcut.core.Place
 import io.github.norobb.longcut.data.AiSearch
+import io.github.norobb.longcut.data.CalendarEvent
 import io.github.norobb.longcut.data.OnlineHit
 import io.github.norobb.longcut.data.Spot
 import io.github.norobb.longcut.data.covers
@@ -82,6 +84,7 @@ import io.github.norobb.longcut.ui.sign.PlainButton
 import io.github.norobb.longcut.ui.sign.Plate
 import io.github.norobb.longcut.ui.sign.Waiting
 import io.github.norobb.longcut.ui.text
+import io.github.norobb.longcut.ui.walk.walkDate
 import io.github.norobb.longcut.ui.welcome.text
 import kotlin.math.cos
 import kotlin.math.hypot
@@ -149,6 +152,7 @@ class SearchActions(
     val ai: () -> Unit = {},
     /** An address from the phone's contacts. */
     val contact: () -> Unit = {},
+    val event: (CalendarEvent) -> Unit = {},
     /** Ask the web about it after all. */
     val askWeb: () -> Unit = {},
     val saved: () -> Unit = {},
@@ -188,6 +192,8 @@ fun SearchContent(
     aiHint: Boolean = false,
     /** Somebody's address: it is only looked up on the device until the web is asked for. */
     quiet: Boolean = false,
+    /** What the Google calendar says is next; only offered as a destination. */
+    events: List<CalendarEvent> = emptyList(),
 ) {
     val q = field.text.toString()
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surfaceContainer) {
@@ -209,7 +215,7 @@ fun SearchContent(
                     q.isBlank() && nearby != null && !noRegion -> nearbyList(nearby, on.openNow, on.place, on.onMap, on.retry)
                     q.isBlank() && nearby != null -> message(R.string.search_no_region, R.string.search_load_region, on.regions)
                     q.isBlank() -> {
-                        idle(field, recents, start, setting, spots, favourites, on, !noRegion && !start)
+                        idle(field, recents, start, setting, spots, favourites, if (start) emptyList() else events, on, !noRegion && !start)
                         // Ohne Region und ohne Onlinesuche findet die Seite nichts.
                         if (noRegion && !online) message(R.string.search_no_region, R.string.search_load_region, on.regions)
                     }
@@ -383,7 +389,7 @@ private fun Field(field: TextFieldState, hint: Int, on: SearchActions) {
     )
 }
 
-private fun LazyListScope.idle(field: TextFieldState, recents: List<Hit>, start: Boolean, setting: Spot?, spots: Map<Spot, Hit>, favourites: List<Hit>, on: SearchActions, categories: Boolean) {
+private fun LazyListScope.idle(field: TextFieldState, recents: List<Hit>, start: Boolean, setting: Spot?, spots: Map<Spot, Hit>, favourites: List<Hit>, events: List<CalendarEvent>, on: SearchActions, categories: Boolean) {
     if (start) item {
         Plate(Modifier.fillMaxWidth().padding(bottom = 8.dp), onClick = { on.pick(null) }) {
             Icon(painterResource(R.drawable.ic_locate), null)
@@ -404,6 +410,7 @@ private fun LazyListScope.idle(field: TextFieldState, recents: List<Hit>, start:
                 }
             }
         }
+        if (events.isNotEmpty()) eventRows(events, on.event)
         if (categories) item { Categories(on.category, SIGHTS.map { (label, _) -> stringResource(label) }) { field.setTextAndPlaceCursorAtEnd(it) } }
     }
     if (recents.isEmpty()) return
@@ -418,6 +425,26 @@ private fun LazyListScope.idle(field: TextFieldState, recents: List<Hit>, start:
         }
     }
     hits(recents, on.pick)
+}
+
+private fun LazyListScope.eventRows(events: List<CalendarEvent>, open: (CalendarEvent) -> Unit) {
+    item {
+        Text(
+            stringResource(R.string.search_calendar),
+            Modifier.fillMaxWidth().padding(start = 4.dp, top = 8.dp, bottom = 4.dp).semantics { heading() },
+            style = MaterialTheme.typography.titleMediumEmphasized,
+        )
+    }
+    itemsIndexed(events) { i, e ->
+        SegmentedListItem(
+            onClick = { open(e) },
+            shapes = ListItemDefaults.segmentedShapes(i, events.size),
+            leadingContent = { Icon(painterResource(R.drawable.ic_clock), null, tint = MaterialTheme.colorScheme.primary) },
+            supportingContent = { Text(walkDate(LocalContext.current, e.start, time = !e.allDay) + "\n" + e.place) },
+            verticalAlignment = Alignment.CenterVertically,
+            colors = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceBright),
+        ) { Text(e.title.ifEmpty { e.query }, style = MaterialTheme.typography.titleMedium) }
+    }
 }
 
 private fun LazyListScope.hits(hits: List<Hit>, pick: (Hit) -> Unit, source: @Composable (Int) -> String? = { null }) {

@@ -6,8 +6,10 @@
 	<false/>
 	<key>NSPrivacyTrackingDomains</key>
 	<array/>
-	<!-- No account, no identifier, nothing linked to a person. Only what a service may keep once a feature that
-	     sends it is used: traffic on the way (TomTom, own key), online search, AI (own account), map requests, reports. -->
+	<!-- No account of ours, no identifier, nothing linked to a person. Only what a service may keep once a feature that
+	     sends it is used: traffic on the way (TomTom, own key), online search, AI (own account), map requests, reports.
+	     The optional Google account is only read: name, e-mail address, picture and events come from Google to this phone
+	     and are passed on to nobody, except the address of an event if one taps to search for it online. -->
 	<key>NSPrivacyCollectedDataTypes</key>
 	<array>
 		<dict>

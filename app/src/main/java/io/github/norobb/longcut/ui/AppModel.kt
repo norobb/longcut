@@ -28,6 +28,7 @@ import io.github.norobb.longcut.core.RoundReq
 import io.github.norobb.longcut.core.Route
 import io.github.norobb.longcut.core.RouteReq
 import io.github.norobb.longcut.data.AiAccount
+import io.github.norobb.longcut.data.Google
 import io.github.norobb.longcut.data.AiSearch
 import io.github.norobb.longcut.data.KeyVault
 import io.github.norobb.longcut.data.Like
@@ -145,6 +146,8 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     }
     /** Suchtext aus einem Link; die Suchseite übernimmt ihn und setzt ihn auf null. */
     var searchText by mutableStateOf<String?>(null)
+
+    val google = Google(app, store, viewModelScope)
 
     private val aiVault = KeyVault(File(app.filesDir, "ai.bin"))
     private val tomtomVault = KeyVault(File(app.filesDir, TOMTOM_FILE))

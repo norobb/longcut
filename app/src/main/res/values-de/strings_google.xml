@@ -1,0 +1,12 @@
+<resources>
+    <string name="google_title">Google-Konto</string>
+    <string name="google_sign_in">Mit Google anmelden</string>
+    <string name="google_what">Freiwillig. Liest deinen Namen, deine E-Mail-Adresse, dein Bild und die nächsten Termine deines eigenen Kalenders.</string>
+    <string name="google_no_calendar">Kein Zugriff auf den Kalender</string>
+    <string name="google_calendar_ask">Tippe, um Google noch einmal zu fragen.</string>
+    <string name="google_sign_out">Abmelden</string>
+    <string name="google_no_play">Dafür müssen die Google Play-Dienste eingeschaltet und aktuell sein.</string>
+    <string name="google_not_set_up">Die Anmeldung mit Google ist für diese Fassung der App nicht eingerichtet.</string>
+    <string name="google_failed">Die Anmeldung hat nicht geklappt. Prüfe deine Verbindung und versuch es noch einmal.</string>
+    <string name="search_calendar">Aus deinem Kalender</string>
+</resources>

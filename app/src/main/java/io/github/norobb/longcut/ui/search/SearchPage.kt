@@ -92,16 +92,19 @@ fun SearchPage(m: AppModel, start: Boolean, setting: Spot? = null, center: LatLo
         Found(q, err = e.err)
     }
     var web by remember { mutableStateOf<Web?>(null) }
-    /** An address from the contacts stays on the device: neither the web nor the AI gets to see it unasked. */
+    /** An address from the contacts or the calendar stays on the device: neither the web nor the AI gets to see it unasked. */
     var quiet by rememberSaveable { mutableStateOf<String?>(null) }
     val private = quiet != null && q == quiet
     val online = m.settings.onlineSearch && !private
     val ctx = LocalContext.current
-    val contact = rememberLauncherForActivityResult(PickAddress()) { uri ->
-        val address = uri?.let { readAddress(ctx, it) }?.let(::contactQuery)?.takeIf { it.isNotBlank() } ?: return@rememberLauncherForActivityResult
+    fun quietly(address: String) {
         quiet = address
         field.setTextAndPlaceCursorAtEnd(address)
     }
+    val contact = rememberLauncherForActivityResult(PickAddress()) { uri ->
+        uri?.let { readAddress(ctx, it) }?.let(::contactQuery)?.takeIf { it.isNotBlank() }?.let(::quietly)
+    }
+    LaunchedEffect(Unit) { m.google.load() }
     val lang = LocalConfiguration.current.locales[0].language
     // IME submit skips the debounce and joins the same request as suggestions.
     val localQuery = remember(q, attempt, online, start) { scope.async(start = CoroutineStart.LAZY) { search(q) } }
@@ -219,6 +222,7 @@ fun SearchPage(m: AppModel, start: Boolean, setting: Spot? = null, center: LatLo
         spots = spots, matched = matchSpots(q, names), web = web, setting = setting, online = m.settings.onlineSearch, quiet = private,
         nearby = category?.let { Nearby(it, m.openNow, here != null, near, step) },
         ai = aiPanel, aiHint = aiHint,
+        events = m.google.events,
         favourites = favourites, matchedFavourites = matchFavourites(q, favourites),
         on = SearchActions(
             back = { if (m.category != null) m.category = null else m.back() },
@@ -232,7 +236,7 @@ fun SearchPage(m: AppModel, start: Boolean, setting: Spot? = null, center: LatLo
                     matchSpots(q, names).firstOrNull { it in spots && setting == null }?.let { return@launch spot(it) }
                     matchFavourites(q, favourites).firstOrNull()?.takeIf { setting == null }?.let { return@launch favourite(it) }
                     // A sentence is never opened blindly: the AI reads it and the list shows what there is.
-                    if (account != null && isSentence(q)) {
+                    if (account != null && !private && isSentence(q)) {
                         focusManager.clearFocus()
                         return@launch askAi(again = true)
                     }
@@ -245,6 +249,7 @@ fun SearchPage(m: AppModel, start: Boolean, setting: Spot? = null, center: LatLo
             },
             retry = { found = null; attempt++ },
             contact = { try { contact.launch(Unit) } catch (_: ActivityNotFoundException) { Toast.makeText(ctx, R.string.places_no_app, Toast.LENGTH_LONG).show() } },
+            event = { quietly(it.query) },
             askWeb = { quiet = null },
             saved = { m.open(Page.Saved) },
             ai = { focusManager.clearFocus(); askAi(again = true) },

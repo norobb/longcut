@@ -3,7 +3,7 @@
 Read first: `BRIEF.md`, `DESIGN-LANGUAGE.md`, `ARCHITECTURE.md`. Evidence in `research/`.
 
 ## Decided
-- Name **Longcut**, package `io.github.norobb.longcut`. No server, no trackers, no accounts.
+- Name **Longcut**, package `io.github.norobb.longcut`. No server, no trackers, no account needed; a Google account is optional.
 - Modes: on foot, ordinary bicycle, e-scooter, car. The “car mode” is read as car navigation.
 - A single public repo, `norobb/longcut`: source code, website (`web/`, on GitHub Pages via `.github/workflows/pages.yml`), README and the regions as release `regions`. Source-available under MITNC-1.0.
 - 16 regions in the web navigator and the app, more in the app on request, format v2 (`GRAPH_FORMAT`), catalogue v1. Boundaries in `packer/regions.json`; rebuild the packer after a change.
@@ -30,7 +30,8 @@ Read first: `BRIEF.md`, `DESIGN-LANGUAGE.md`, `ARCHITECTURE.md`. Evidence in `re
 - Vehicles on the map are drawn in code (`map/Vehicles.kt`). Favourites are in `favourites.json`, home, work and school still in `spots.json`.
 - `avoid` (toll, motorway, ferry, unpaved) in route and round trip requests is a surcharge, not a ban.
 - Places one keeps are `favourites.json`, the parked car is `parked.json`; both stay on the device. A long press on the map sets a point instead of starting a route (`ui/spots/PointOverlay.kt`): go, save, park, share, look around.
-- No Google sign-in. Google has no interface that hands an app somebody's saved places; the Data Portability API needs a client checked by Google and an own OAuth project. So they come in as files (`data/PlacesFile.kt`: KML, KMZ, GPX, GeoJSON, CSV, Takeout among them) and as shared links that name their point. Takeout's lists often hold only a link without a position; the app says how many. Short links (`maps.app.goo.gl`) are not followed: that would tell Google.
+- Google sign-in is optional; the owner decided on 2026-12-28 to add it, against the earlier "no Google sign-in". It reads name, e-mail address, picture and the next events of the own calendar with an address (`data/Google.kt`), which the destination search offers. On Android Play services' AuthorizationClient hands out the tokens; nothing is saved but the profile in `google.json`. The iPhone does without an SDK (`ios/App/Data/Google.swift`): the system's sign-in window, a code with PKCE, the refresh token in the Keychain; the row in the settings stays hidden while `GOOGLE_CLIENT_ID` is empty. An event's address goes the way of one from the contacts. Setup in the Google console: README, "Google sign-in setup".
+- Google has no interface that hands an app somebody's saved places; the Data Portability API needs a client checked by Google. So they come in as files (`data/PlacesFile.kt`: KML, KMZ, GPX, GeoJSON, CSV, Takeout among them) and as shared links that name their point. Takeout's lists often hold only a link without a position; the app says how many. Short links (`maps.app.goo.gl`) are not followed: that would tell Google.
 - An address from the contacts comes through the contacts app's own picker, so there is no permission for the address book. It is looked up on the device; the web and the AI only see it after a tap.
 - The own position moves by `nav/Motion.kt` on the phone and in the car: `going` picks the direction, `Glide` moves the marker between fixes, `Lens` the camera. The compass counts on foot and without guidance, never while driving.
 - Rerouting starts with the first "off route", waits 3 s after a new route and 5 to 30 s after failures. The direct route is computed beside the wished kind and taken if that is not there after 1.5 s.
@@ -69,6 +70,7 @@ Read first: `BRIEF.md`, `DESIGN-LANGUAGE.md`, `ARCHITECTURE.md`. Evidence in `re
 - AI and TomTom with a real key.
 - Route time on a phone.
 - No lawyer has checked whether Copernicus and WorldCover are compatible with the ODbL. Sources and terms are in the `NOTICE` of each region.
+- Google sign-in on Android (2026-12-28): built, parsing tested, never run against Google. No OAuth client existed yet, so signing in, a refused calendar, signing out and the message for a missing setup are untried. On the iPhone likewise: tested against made-up answers only, the window and the pages never seen.
 
 ## Releases
 - Updater (install, wrong checksum, wrong certificate, same version, interrupted download) and minified release APK were tried on the simulator on 2026-12-26. Not yet on a phone.

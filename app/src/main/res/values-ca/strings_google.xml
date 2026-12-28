@@ -1,0 +1,12 @@
+<resources>
+    <string name="google_title">Compte de Google</string>
+    <string name="google_sign_in">Inicia la sessió amb Google</string>
+    <string name="google_what">Opcional. Llegeix el teu nom, l’adreça electrònica, la foto i els pròxims esdeveniments del teu propi calendari.</string>
+    <string name="google_no_calendar">Sense accés al calendari</string>
+    <string name="google_calendar_ask">Toca per tornar-ho a demanar a Google.</string>
+    <string name="google_sign_out">Tanca la sessió</string>
+    <string name="google_no_play">Calen els Serveis de Google Play, activats i actualitzats.</string>
+    <string name="google_not_set_up">L’inici de sessió amb Google no està configurat en aquesta versió de l’app.</string>
+    <string name="google_failed">No s’ha pogut iniciar la sessió. Comprova la connexió i torna-ho a provar.</string>
+    <string name="search_calendar">Del teu calendari</string>
+</resources>

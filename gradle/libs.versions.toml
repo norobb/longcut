@@ -29,6 +29,7 @@ maplibre = { module = "org.maplibre.gl:android-sdk-opengl", version.ref = "mapli
 car = { module = "androidx.car.app:app", version.ref = "car" }
 car-testing = { module = "androidx.car.app:app-testing", version.ref = "car" }
 robolectric = { module = "org.robolectric:robolectric", version = "4.16.1" }
+play-auth = { module = "com.google.android.gms:play-services-auth", version = "22.0.0" }
 shizuku-api = { module = "dev.rikka.shizuku:api", version.ref = "shizuku" }
 shizuku-provider = { module = "dev.rikka.shizuku:provider", version.ref = "shizuku" }
 junit = { module = "junit:junit", version = "4.13.2" }

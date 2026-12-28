@@ -1,0 +1,12 @@
+<resources>
+    <string name="google_title">Compte Google</string>
+    <string name="google_sign_in">Se connecter avec Google</string>
+    <string name="google_what">Facultatif. Lit votre nom, votre adresse e-mail, votre photo et les prochains événements de votre propre agenda.</string>
+    <string name="google_no_calendar">Pas d’accès à l’agenda</string>
+    <string name="google_calendar_ask">Touchez pour redemander à Google.</string>
+    <string name="google_sign_out">Se déconnecter</string>
+    <string name="google_no_play">Les services Google Play doivent être activés et à jour.</string>
+    <string name="google_not_set_up">La connexion avec Google n’est pas configurée pour cette version de l’appli.</string>
+    <string name="google_failed">La connexion au compte n’a pas marché. Vérifiez le réseau et réessayez.</string>
+    <string name="search_calendar">Depuis votre agenda</string>
+</resources>

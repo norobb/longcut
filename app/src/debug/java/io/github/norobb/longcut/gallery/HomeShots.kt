@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 import io.github.norobb.longcut.core.Err
 import io.github.norobb.longcut.core.Fake
 import io.github.norobb.longcut.core.Profile
+import io.github.norobb.longcut.data.CalendarEvent
 import io.github.norobb.longcut.map.Me
 import io.github.norobb.longcut.ui.home.HomeActions
 import io.github.norobb.longcut.ui.home.HomeContent
@@ -21,8 +22,8 @@ private fun Home(ui: HomeUi, menu: Boolean = false) =
 private val hits = Fake.HITS.take(5).mapIndexed { i, h -> h.copy(distM = 240.0 + i * 610) }
 
 @Composable
-private fun Search(q: String = "", found: Found? = null, start: Boolean = false, noRegion: Boolean = false, recents: Boolean = true) =
-    SearchContent(rememberTextFieldState(q), found, if (recents) Fake.HITS.take(3) else emptyList(), start, noRegion, SearchActions())
+private fun Search(q: String = "", found: Found? = null, start: Boolean = false, noRegion: Boolean = false, recents: Boolean = true, events: List<CalendarEvent> = emptyList()) =
+    SearchContent(rememberTextFieldState(q), found, if (recents) Fake.HITS.take(3) else emptyList(), start, noRegion, SearchActions(), events = events)
 
 val homeShots: Shots = mapOf(
     "home" to { Home(HomeUi(Profile.FOOT)) },
@@ -37,6 +38,12 @@ val homeShots: Shots = mapOf(
     "home-outside" to { Home(HomeUi(Profile.FOOT, Notice.OUTSIDE)) },
     "home-inaccurate" to { Home(HomeUi(Profile.FOOT, Notice.INACCURATE, accuracy = 350.0)) },
     "search" to { Search() },
+    "search-events" to {
+        Search(events = listOf(
+            CalendarEvent("Dentist", "Carrer Major, 12, 03700 Dénia, Alicante, Spain", 1_798_538_400_000, false),
+            CalendarEvent("Market", "Plaça del Mercat, Dénia", 1_798_671_600_000, true),
+        ))
+    },
     "search-start" to { Search(start = true) },
     "search-hits" to { Search("de", Found("de", hits)) },
     "search-loading" to { Search("cast") },

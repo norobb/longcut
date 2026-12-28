@@ -1,0 +1,12 @@
+<resources>
+    <string name="google_title">Google account</string>
+    <string name="google_sign_in">Sign in with Google</string>
+    <string name="google_what">Optional. Reads your name, e-mail address, picture and the upcoming events of your own calendar.</string>
+    <string name="google_no_calendar">No access to the calendar</string>
+    <string name="google_calendar_ask">Tap to ask Google again.</string>
+    <string name="google_sign_out">Sign out</string>
+    <string name="google_no_play">This needs Google Play services, up to date and switched on.</string>
+    <string name="google_not_set_up">Google sign-in is not set up for this build of the app.</string>
+    <string name="google_failed">Signing in did not work. Check your connection and try again.</string>
+    <string name="search_calendar">From your calendar</string>
+</resources>

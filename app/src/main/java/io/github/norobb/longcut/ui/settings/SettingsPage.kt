@@ -1,13 +1,18 @@
 package io.github.norobb.longcut.ui.settings
 
 import android.app.LocaleManager
+import android.app.PendingIntent
 import android.content.Intent
 import android.os.Build
 import android.provider.Settings.ACTION_APP_LOCALE_SETTINGS
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
@@ -24,11 +29,15 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import io.github.norobb.longcut.BuildConfig
@@ -48,6 +57,7 @@ import io.github.norobb.longcut.R
 import io.github.norobb.longcut.core.Feat
 import io.github.norobb.longcut.core.Meta
 import io.github.norobb.longcut.core.Profile
+import io.github.norobb.longcut.data.GoogleAccount
 import io.github.norobb.longcut.data.Like
 import io.github.norobb.longcut.data.Appearance
 import io.github.norobb.longcut.data.Settings
@@ -59,7 +69,9 @@ import kotlin.math.abs
 import androidx.compose.foundation.lazy.items
 import io.github.norobb.longcut.ui.sign.Option
 import io.github.norobb.longcut.ui.sign.Picker
+import io.github.norobb.longcut.ui.place.loaded
 import io.github.norobb.longcut.ui.sign.SwitchRow
+import io.github.norobb.longcut.ui.sign.Waiting
 import kotlinx.coroutines.delay
 
 /** Merkmale, die die App deutlich mehr bzw. weniger mag, stärkste zuerst. Kleines Rauschen zählt nicht. */
@@ -77,7 +89,7 @@ internal val featNames = mapOf(
 )
 
 @Composable
-fun SettingsPage(m: AppModel) {
+fun SettingsPage(m: AppModel, googleWindow: (PendingIntent) -> Unit) {
     val ctx = LocalContext.current
     // Die Sprachwahl je App gibt es im System erst ab Android 13.
     val language = if (Build.VERSION.SDK_INT >= 33) {
@@ -86,6 +98,8 @@ fun SettingsPage(m: AppModel) {
     } else null
     // Asked again every second: Shizuku is installed, started and allowed outside of this page.
     var car by remember { mutableStateOf(if (BuildConfig.PLAY) null else CarInstall.step(ctx)) }
+    val google = m.google
+    LaunchedEffect(Unit) { google.load() }
     var carOpen by rememberSaveable { mutableStateOf(false) }
     if (!BuildConfig.PLAY) LaunchedEffect(Unit) {
         while (true) {
@@ -113,10 +127,16 @@ fun SettingsPage(m: AppModel) {
         onEgg = { m.open(Page.Egg) },
         car = car?.let { it == CarStep.ON },
         onCar = { carOpen = true },
+        google = GoogleUi(m.store.google(), google.noCalendar, google.busy, google.error),
+        onGoogle = { google.signIn(googleWindow) },
+        onGoogleOut = google::signOut,
     )
     car?.takeIf { carOpen }?.let { CarDialog(it, m.updater) { carOpen = false } }
     UpdateDialog(m.updater)
 }
+
+/** [error] is a string resource. */
+class GoogleUi(val account: GoogleAccount? = null, val noCalendar: Boolean = false, val busy: Boolean = false, val error: Int? = null)
 
 @Composable
 fun SettingsContent(
@@ -143,6 +163,9 @@ fun SettingsContent(
     /** Whether Android Auto shows the app; null = no row. */
     car: Boolean? = null,
     onCar: () -> Unit = {},
+    google: GoogleUi = GoogleUi(),
+    onGoogle: () -> Unit = {},
+    onGoogleOut: () -> Unit = {},
 ) {
     var confirm by rememberSaveable { mutableStateOf(askReset) }
     val (more, less) = learnedFeats(settings.learned.zip(settings.pictures) { a, b -> a + b / 2 })
@@ -223,6 +246,9 @@ fun SettingsContent(
                 supportingContent = { Text(stringResource(R.string.saved_what)) },
             ) { Text(stringResource(R.string.car_saved)) }
         }
+
+        header { stringResource(R.string.google_title) }
+        googleRows(google, onGoogle, onGoogleOut)
 
         header { stringResource(R.string.settings_learned) }
         val learned = more.isNotEmpty() || less.isNotEmpty()
@@ -377,6 +403,49 @@ fun SettingsContent(
         },
         dismissButton = { TextButton({ confirm = false }) { Text(stringResource(R.string.cancel)) } },
     )
+}
+
+private fun LazyListScope.googleRows(g: GoogleUi, signIn: () -> Unit, signOut: () -> Unit) {
+    val waiting: (@Composable () -> Unit)? = if (g.busy) ({ Waiting() }) else null
+    val a = g.account
+    if (a == null) return item {
+        SegmentedListItem(
+            onClick = signIn,
+            shapes = ListItemDefaults.segmentedShapes(0, 1),
+            colors = rowColors(),
+            leadingContent = { Icon(painterResource(R.drawable.ic_contact), null) },
+            supportingContent = { Text(stringResource(g.error ?: R.string.google_what), Modifier.semantics { liveRegion = LiveRegionMode.Polite }) },
+            trailingContent = waiting,
+        ) { Text(stringResource(R.string.google_sign_in)) }
+    }
+    val rows = if (g.noCalendar) 3 else 2
+    item {
+        val picture = if (a.picture.isEmpty()) null else loaded(a.picture).value
+        SegmentedListItem(
+            shapes = ListItemDefaults.segmentedShapes(0, rows),
+            colors = rowColors(),
+            leadingContent = { if (picture != null) Image(picture, null, Modifier.size(40.dp).clip(CircleShape)) else Icon(painterResource(R.drawable.ic_contact), null) },
+            supportingContent = { Text(a.email) },
+        ) { Text(a.name) }
+    }
+    if (g.noCalendar) item {
+        SegmentedListItem(
+            onClick = signIn,
+            shapes = ListItemDefaults.segmentedShapes(1, rows),
+            colors = rowColors(),
+            leadingContent = { Icon(painterResource(R.drawable.ic_warning), null) },
+            supportingContent = { Text(stringResource(g.error ?: R.string.google_calendar_ask), Modifier.semantics { liveRegion = LiveRegionMode.Polite }) },
+            trailingContent = waiting,
+        ) { Text(stringResource(R.string.google_no_calendar)) }
+    }
+    item {
+        SegmentedListItem(
+            onClick = signOut,
+            shapes = ListItemDefaults.segmentedShapes(rows - 1, rows),
+            colors = rowColors(),
+            leadingContent = { Icon(painterResource(R.drawable.ic_close), null) },
+        ) { Text(stringResource(R.string.google_sign_out)) }
+    }
 }
 
 /** One of two kinds of build, explained in a sentence. */

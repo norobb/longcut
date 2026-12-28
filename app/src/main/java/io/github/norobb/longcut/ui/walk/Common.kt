@@ -61,8 +61,8 @@ val Walk.durS get() = (end - id).coerceAtLeast(0) / 1000.0
 fun Walk.highlights(max: Int): List<RoutePoi> =
     route.pois.filter { it.name.isNotBlank() && (arrived || it.m <= passedM) }.sortedByDescending { it.rank }.take(max).sortedBy { it.m }
 
-fun walkDate(ctx: Context, ms: Long): String = DateUtils.formatDateTime(
-    ctx, ms, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_WEEKDAY or DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_ABBREV_ALL,
+fun walkDate(ctx: Context, ms: Long, time: Boolean = true): String = DateUtils.formatDateTime(
+    ctx, ms, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_WEEKDAY or (if (time) DateUtils.FORMAT_SHOW_TIME else 0) or DateUtils.FORMAT_ABBREV_ALL,
 )
 
 @Composable

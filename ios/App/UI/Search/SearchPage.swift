@@ -41,6 +41,8 @@ struct SearchPage: View {
     let setting: Spot?
 
     @State private var query = ""
+    /// An address from the calendar stays on the device: neither the web nor the AI gets to see it unasked.
+    @State private var quiet: String? = nil
     @State private var found: Found? = nil
     @State private var web: Web? = nil
     @State private var lookup: (q: String, task: Task<Web, Never>)?
@@ -60,7 +62,8 @@ struct SearchPage: View {
     private var blank: Bool { query.trimmingCharacters(in: .whitespaces).isEmpty }
     private var noRegion: Bool { model.metas.isEmpty }
     private var origin: LatLon? { start ? model.location.at : model.searchOrigin }
-    private var online: Bool { model.store.settings.onlineSearch }
+    private var secret: Bool { quiet == query }
+    private var online: Bool { model.store.settings.onlineSearch && !secret }
     private var spots: [Spot: Hit] { model.store.spots.mapValues { $0.named() } }
     private var names: [Spot: String] {
         var all: [Spot: String] = [:]
@@ -74,7 +77,10 @@ struct SearchPage: View {
             .task(id: SearchKey(q: query, attempt: attempt, online: online)) { await run() }
             .task(id: nearKey) { await loadNearby() }
             .task(id: AskKey(q: asked, account: model.modelAccount)) { await askByItself() }
-            .onAppear { recents = model.store.recents() }
+            .onAppear {
+                recents = model.store.recents()
+                model.google.load()
+            }
             .onDisappear {
                 entering?.cancel()
                 lookup?.task.cancel()
@@ -239,7 +245,7 @@ struct SearchPage: View {
                 if let f = matchFavourites(q, model.store.favourites).first { return favourite(f) }
             }
             // A sentence is never opened blindly: the AI reads it and the list shows what there is.
-            if model.modelAccount != nil && isSentence(q) {
+            if model.modelAccount != nil && !secret && isSentence(q) {
                 typing = false
                 return askAi(again: true)
             }
@@ -316,6 +322,9 @@ struct SearchPage: View {
             keyHint
             if setting == nil { spotRows(matchSpots(query, names), matchFavourites(query, model.store.favourites)) }
             results
+            if secret, model.store.settings.onlineSearch, let found, found.q == query, needsOnline(query, found.hits) {
+                message("contact_not_here", "contact_ask_web") { quiet = nil }
+            }
         }
     }
 
@@ -332,6 +341,7 @@ struct SearchPage: View {
         }
         if setting == nil {
             spotRows(Spot.allCases, model.store.favourites)
+            if !start { eventRows }
             if !noRegion && !start { categories }
         }
         if !recents.isEmpty {
@@ -354,8 +364,8 @@ struct SearchPage: View {
     // MARK: AI
 
     private var asked: String { query.trimmingCharacters(in: .whitespacesAndNewlines) }
-    /// Links and positions are never sent to a service.
-    private var typed: Bool { linkCode(asked) == nil && !isGeo(asked) }
+    /// Links, positions and an address from the calendar are never sent to a service.
+    private var typed: Bool { linkCode(asked) == nil && !isGeo(asked) && !secret }
 
     /// Offered from two words on, asked by itself for a sentence once typing rests.
     private func askByItself() async {
@@ -464,7 +474,7 @@ struct SearchPage: View {
             fromWeb(w, first, shown)
         }
         if found.hits.isEmpty && found.q == query && w?.failed != true && (w == nil || w?.busy == false && w?.hits.isEmpty == true) {
-            if noRegion && !online {
+            if noRegion && !model.store.settings.onlineSearch {
                 message("search_no_region", "search_load_region") { model.open(.regions) }
             } else {
                 message("search_none")
@@ -556,6 +566,34 @@ struct SearchPage: View {
                 renaming = hit
                 renameOpen = true
             })
+        }
+    }
+
+    /// What the Google calendar says is next.
+    @ViewBuilder private var eventRows: some View {
+        let events = model.google.events
+        if !events.isEmpty {
+            note(text("search_calendar")).accessibilityAddTraits(.isHeader)
+            ForEach(Array(events.enumerated()), id: \.offset) { _, e in
+                Button {
+                    quiet = e.query
+                    query = e.query
+                } label: {
+                    HStack(spacing: 12) {
+                        Icon("ic_clock")
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(e.title.isEmpty ? e.query : e.title).park(.headline, 700)
+                            Text(walkDate(e.start, time: !e.allDay) + "\n" + e.place).park(.subheadline).foregroundStyle(Sign.post.color)
+                        }
+                        .multilineTextAlignment(.leading)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .row()
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("event")
+            }
         }
     }
 

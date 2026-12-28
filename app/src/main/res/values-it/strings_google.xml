@@ -1,0 +1,12 @@
+<resources>
+    <string name="google_title">Account Google</string>
+    <string name="google_sign_in">Accedi con Google</string>
+    <string name="google_what">Facoltativo. Legge il tuo nome, l’indirizzo e-mail, la foto e i prossimi eventi del tuo calendario personale.</string>
+    <string name="google_no_calendar">Nessun accesso al calendario</string>
+    <string name="google_calendar_ask">Tocca per chiederlo di nuovo a Google.</string>
+    <string name="google_sign_out">Esci</string>
+    <string name="google_no_play">Servono i Google Play Services, attivi e aggiornati.</string>
+    <string name="google_not_set_up">L’accesso con Google non è configurato per questa versione dell’app.</string>
+    <string name="google_failed">Accesso non riuscito. Controlla la connessione e riprova.</string>
+    <string name="search_calendar">Dal tuo calendario</string>
+</resources>

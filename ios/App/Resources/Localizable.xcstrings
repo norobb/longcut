@@ -14485,6 +14485,591 @@
     }
    }
   },
+  "google_calendar_ask": {
+   "extractionState": "manual",
+   "localizations": {
+    "ca": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Toca per tornar-ho a demanar a Google."
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Tippe, um Google noch einmal zu fragen."
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Tap to ask Google again."
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Toca para volver a pedírselo a Google."
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Touchez pour redemander à Google."
+     }
+    },
+    "it": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Tocca per chiederlo di nuovo a Google."
+     }
+    },
+    "nl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Tik om het Google opnieuw te vragen."
+     }
+    },
+    "pl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Dotknij, aby ponownie zapytać Google."
+     }
+    },
+    "pt": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Toque para voltar a pedir ao Google."
+     }
+    },
+    "tr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Google'a yeniden sormak için dokunun."
+     }
+    }
+   }
+  },
+  "google_failed": {
+   "extractionState": "manual",
+   "localizations": {
+    "ca": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "No s’ha pogut iniciar la sessió. Comprova la connexió i torna-ho a provar."
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Die Anmeldung hat nicht geklappt. Prüfe deine Verbindung und versuch es noch einmal."
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Signing in did not work. Check your connection and try again."
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "No se ha podido iniciar sesión. Comprueba la conexión e inténtalo de nuevo."
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "La connexion au compte n’a pas marché. Vérifiez le réseau et réessayez."
+     }
+    },
+    "it": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Accesso non riuscito. Controlla la connessione e riprova."
+     }
+    },
+    "nl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Inloggen is niet gelukt. Controleer je verbinding en probeer het opnieuw."
+     }
+    },
+    "pl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Logowanie nie powiodło się. Sprawdź połączenie i spróbuj ponownie."
+     }
+    },
+    "pt": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Não foi possível iniciar sessão. Verifique a ligação e tente de novo."
+     }
+    },
+    "tr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Oturum açılamadı. Bağlantınızı kontrol edip yeniden deneyin."
+     }
+    }
+   }
+  },
+  "google_no_calendar": {
+   "extractionState": "manual",
+   "localizations": {
+    "ca": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Sense accés al calendari"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Kein Zugriff auf den Kalender"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "No access to the calendar"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Sin acceso al calendario"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Pas d’accès à l’agenda"
+     }
+    },
+    "it": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Nessun accesso al calendario"
+     }
+    },
+    "nl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Geen toegang tot de agenda"
+     }
+    },
+    "pl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Brak dostępu do kalendarza"
+     }
+    },
+    "pt": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Sem acesso ao calendário"
+     }
+    },
+    "tr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Takvime erişim yok"
+     }
+    }
+   }
+  },
+  "google_no_play": {
+   "extractionState": "manual",
+   "localizations": {
+    "ca": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Calen els Serveis de Google Play, activats i actualitzats."
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Dafür müssen die Google Play-Dienste eingeschaltet und aktuell sein."
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "This needs Google Play services, up to date and switched on."
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Para esto hacen falta los Servicios de Google Play, activados y actualizados."
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Les services Google Play doivent être activés et à jour."
+     }
+    },
+    "it": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Servono i Google Play Services, attivi e aggiornati."
+     }
+    },
+    "nl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Hiervoor moeten de Google Play-services aanstaan en bijgewerkt zijn."
+     }
+    },
+    "pl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Potrzebne są włączone i aktualne Usługi Google Play."
+     }
+    },
+    "pt": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "São necessários os Serviços do Google Play, ativos e atualizados."
+     }
+    },
+    "tr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Bunun için Google Play Hizmetleri açık ve güncel olmalıdır."
+     }
+    }
+   }
+  },
+  "google_not_set_up": {
+   "extractionState": "manual",
+   "localizations": {
+    "ca": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "L’inici de sessió amb Google no està configurat en aquesta versió de l’app."
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Die Anmeldung mit Google ist für diese Fassung der App nicht eingerichtet."
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Google sign-in is not set up for this build of the app."
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "El inicio de sesión con Google no está configurado en esta versión de la aplicación."
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "La connexion avec Google n’est pas configurée pour cette version de l’appli."
+     }
+    },
+    "it": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "L’accesso con Google non è configurato per questa versione dell’app."
+     }
+    },
+    "nl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Inloggen met Google is niet ingesteld voor deze versie van de app."
+     }
+    },
+    "pl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Logowanie przez Google nie jest skonfigurowane w tej wersji aplikacji."
+     }
+    },
+    "pt": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "O início de sessão com o Google não está configurado nesta versão da app."
+     }
+    },
+    "tr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Google ile oturum açma, uygulamanın bu sürümü için ayarlanmamış."
+     }
+    }
+   }
+  },
+  "google_sign_in": {
+   "extractionState": "manual",
+   "localizations": {
+    "ca": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Inicia la sessió amb Google"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Mit Google anmelden"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Sign in with Google"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Iniciar sesión con Google"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Se connecter avec Google"
+     }
+    },
+    "it": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Accedi con Google"
+     }
+    },
+    "nl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Inloggen met Google"
+     }
+    },
+    "pl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Zaloguj się przez Google"
+     }
+    },
+    "pt": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Iniciar sessão com o Google"
+     }
+    },
+    "tr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Google ile oturum aç"
+     }
+    }
+   }
+  },
+  "google_sign_out": {
+   "extractionState": "manual",
+   "localizations": {
+    "ca": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Tanca la sessió"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Abmelden"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Sign out"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Cerrar sesión"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Se déconnecter"
+     }
+    },
+    "it": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Esci"
+     }
+    },
+    "nl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Uitloggen"
+     }
+    },
+    "pl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Wyloguj się"
+     }
+    },
+    "pt": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Terminar sessão"
+     }
+    },
+    "tr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Oturumu kapat"
+     }
+    }
+   }
+  },
+  "google_title": {
+   "extractionState": "manual",
+   "localizations": {
+    "ca": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Compte de Google"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Google-Konto"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Google account"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Cuenta de Google"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Compte Google"
+     }
+    },
+    "it": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Account Google"
+     }
+    },
+    "nl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Google-account"
+     }
+    },
+    "pl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Konto Google"
+     }
+    },
+    "pt": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Conta Google"
+     }
+    },
+    "tr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Google hesabı"
+     }
+    }
+   }
+  },
+  "google_what": {
+   "extractionState": "manual",
+   "localizations": {
+    "ca": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Opcional. Llegeix el teu nom, l’adreça electrònica, la foto i els pròxims esdeveniments del teu propi calendari."
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Freiwillig. Liest deinen Namen, deine E-Mail-Adresse, dein Bild und die nächsten Termine deines eigenen Kalenders."
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Optional. Reads your name, e-mail address, picture and the upcoming events of your own calendar."
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Opcional. Lee tu nombre, tu correo electrónico, tu foto y los próximos eventos de tu propio calendario."
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Facultatif. Lit votre nom, votre adresse e-mail, votre photo et les prochains événements de votre propre agenda."
+     }
+    },
+    "it": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Facoltativo. Legge il tuo nome, l’indirizzo e-mail, la foto e i prossimi eventi del tuo calendario personale."
+     }
+    },
+    "nl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Niet verplicht. Leest je naam, je e-mailadres, je foto en de komende afspraken in je eigen agenda."
+     }
+    },
+    "pl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Opcjonalne. Odczytuje twoje imię i nazwisko, adres e-mail, zdjęcie i najbliższe wydarzenia z twojego własnego kalendarza."
+     }
+    },
+    "pt": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Opcional. Lê o seu nome, o endereço de e-mail, a fotografia e os próximos eventos do seu próprio calendário."
+     }
+    },
+    "tr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "İsteğe bağlı. Adınızı, e-posta adresinizi, resminizi ve kendi takviminizdeki yaklaşan etkinlikleri okur."
+     }
+    }
+   }
+  },
   "guide_arrival": {
    "extractionState": "manual",
    "localizations": {
@@ -40615,6 +41200,71 @@
     }
    }
   },
+  "search_calendar": {
+   "extractionState": "manual",
+   "localizations": {
+    "ca": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Del teu calendari"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Aus deinem Kalender"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "From your calendar"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "De tu calendario"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Depuis votre agenda"
+     }
+    },
+    "it": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Dal tuo calendario"
+     }
+    },
+    "nl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Uit je agenda"
+     }
+    },
+    "pl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Z twojego kalendarza"
+     }
+    },
+    "pt": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Do seu calendário"
+     }
+    },
+    "tr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Takviminizden"
+     }
+    }
+   }
+  },
   "search_cat_beach": {
    "extractionState": "manual",
    "localizations": {
@@ -44131,61 +44781,61 @@
     "ca": {
      "stringUnit": {
       "state": "translated",
-      "value": "Mapes, rutes i guiatge funcionen al teu telèfon. Longcut es connecta per baixar regions, per a la cerca en línia, fotos, opinions, imatges de satèl·lit i actualitzacions, i per als serveis que configuris amb una clau. Amb “Mapa i rutes en línia” activat, OpenFreeMap veu quina zona del mapa mires i BRouter (brouter.de) rep sol·licituds de trams de carretera al llarg del teu recorregut. Tot es pot deixar desactivat. Un informe només surt quan l’envies."
+      "value": "Mapes, rutes i guiatge funcionen al teu telèfon. Longcut es connecta per baixar regions, per a la cerca en línia, fotos, opinions, imatges de satèl·lit i actualitzacions, i per als serveis que configuris amb una clau. Amb “Mapa i rutes en línia” activat, OpenFreeMap veu quina zona del mapa mires i BRouter (brouter.de) rep sol·licituds de trams de carretera al llarg del teu recorregut. Iniciar la sessió amb Google és opcional: llavors Longcut demana a Google el teu nom, l’adreça electrònica, la foto i els pròxims esdeveniments del teu propi calendari. Els esdeveniments no es desen. Tot es pot deixar desactivat. Un informe només surt quan l’envies."
      }
     },
     "de": {
      "stringUnit": {
       "state": "translated",
-      "value": "Karten, Routen und Führung laufen auf deinem Handy. Ins Netz geht Longcut zum Laden von Regionen, für Onlinesuche, Fotos, Bewertungen, Satellitenbilder und Updates sowie für Dienste, die du mit einem Schlüssel einrichtest. Ist „Live-Karte und Routen“ an, sieht OpenFreeMap, welchen Kartenausschnitt du ansiehst, und BRouter (brouter.de) erhält Anfragen für Straßenabschnitte entlang deiner Strecke. Alles lässt sich weglassen. Eine Meldung geht nur raus, wenn du sie sendest."
+      "value": "Karten, Routen und Führung laufen auf deinem Handy. Ins Netz geht Longcut zum Laden von Regionen, für Onlinesuche, Fotos, Bewertungen, Satellitenbilder und Updates sowie für Dienste, die du mit einem Schlüssel einrichtest. Ist „Live-Karte und Routen“ an, sieht OpenFreeMap, welchen Kartenausschnitt du ansiehst, und BRouter (brouter.de) erhält Anfragen für Straßenabschnitte entlang deiner Strecke. Die Anmeldung mit Google ist freiwillig: Dann fragt Longcut bei Google deinen Namen, deine E-Mail-Adresse, dein Bild und die nächsten Termine deines eigenen Kalenders ab. Die Termine werden nicht gespeichert. Alles lässt sich weglassen. Eine Meldung geht nur raus, wenn du sie sendest."
      }
     },
     "en": {
      "stringUnit": {
       "state": "translated",
-      "value": "Maps, routes and guidance run on your phone. Longcut goes online to download regions, for online search, photos, reviews, satellite images and updates, and for the services you set up with a key. With Live map and routes on, OpenFreeMap sees which map area you view, and BRouter (brouter.de) receives requests for road sections along your trip. Each can be left off. A report leaves the phone only when you send it."
+      "value": "Maps, routes and guidance run on your phone. Longcut goes online to download regions, for online search, photos, reviews, satellite images and updates, and for the services you set up with a key. With Live map and routes on, OpenFreeMap sees which map area you view, and BRouter (brouter.de) receives requests for road sections along your trip. Signing in with Google is optional: Longcut then asks Google for your name, e-mail address, picture and the upcoming events of your own calendar. The events are not stored. Each can be left off. A report leaves the phone only when you send it."
      }
     },
     "es": {
      "stringUnit": {
       "state": "translated",
-      "value": "Mapas, rutas y guiado funcionan en tu teléfono. Longcut se conecta para descargar regiones, para la búsqueda en línea, fotos, opiniones, imágenes de satélite y actualizaciones, y para los servicios que configures con una clave. Con «Mapa y rutas en línea» activado, OpenFreeMap ve qué zona del mapa miras y BRouter (brouter.de) recibe solicitudes de tramos de carretera a lo largo de tu recorrido. Todo se puede dejar desactivado. Un informe solo sale cuando lo envías."
+      "value": "Mapas, rutas y guiado funcionan en tu teléfono. Longcut se conecta para descargar regiones, para la búsqueda en línea, fotos, opiniones, imágenes de satélite y actualizaciones, y para los servicios que configures con una clave. Con «Mapa y rutas en línea» activado, OpenFreeMap ve qué zona del mapa miras y BRouter (brouter.de) recibe solicitudes de tramos de carretera a lo largo de tu recorrido. Iniciar sesión con Google es opcional: entonces Longcut pide a Google tu nombre, tu correo electrónico, tu foto y los próximos eventos de tu propio calendario. Los eventos no se guardan. Todo se puede dejar desactivado. Un informe solo sale cuando lo envías."
      }
     },
     "fr": {
      "stringUnit": {
       "state": "translated",
-      "value": "Cartes, itinéraires et guidage fonctionnent sur votre téléphone. Longcut se connecte pour télécharger des régions, pour la recherche en ligne, les photos, les avis, les images satellite et les mises à jour, et pour les services configurés avec une clé. Si « Carte et itinéraires en ligne » est activé, OpenFreeMap voit la zone de la carte que vous regardez et BRouter (brouter.de) reçoit des demandes de tronçons de route le long de votre trajet. Tout peut rester désactivé. Un signalement ne part que quand vous l’envoyez."
+      "value": "Cartes, itinéraires et guidage fonctionnent sur votre téléphone. Longcut se connecte pour télécharger des régions, pour la recherche en ligne, les photos, les avis, les images satellite et les mises à jour, et pour les services configurés avec une clé. Si « Carte et itinéraires en ligne » est activé, OpenFreeMap voit la zone de la carte que vous regardez et BRouter (brouter.de) reçoit des demandes de tronçons de route le long de votre trajet. La connexion avec Google est facultative : Longcut demande alors à Google votre nom, votre adresse e-mail, votre photo et les prochains événements de votre propre agenda. Les événements ne sont pas enregistrés. Tout peut rester désactivé. Un signalement ne part que quand vous l’envoyez."
      }
     },
     "it": {
      "stringUnit": {
       "state": "translated",
-      "value": "Mappe, percorsi e guida funzionano sul telefono. Longcut va online per scaricare regioni, per ricerca online, foto, recensioni, immagini satellitari e aggiornamenti, e per i servizi configurati con una chiave. Con “Mappa e percorsi online” attivo, OpenFreeMap vede quale zona della mappa guardi e BRouter (brouter.de) riceve richieste di tratti di strada lungo il tuo percorso. Tutto si può lasciare spento. Una segnalazione parte solo quando la invii."
+      "value": "Mappe, percorsi e guida funzionano sul telefono. Longcut va online per scaricare regioni, per ricerca online, foto, recensioni, immagini satellitari e aggiornamenti, e per i servizi configurati con una chiave. Con “Mappa e percorsi online” attivo, OpenFreeMap vede quale zona della mappa guardi e BRouter (brouter.de) riceve richieste di tratti di strada lungo il tuo percorso. L’accesso con Google è facoltativo: in quel caso Longcut chiede a Google il tuo nome, l’indirizzo e-mail, la foto e i prossimi eventi del tuo calendario personale. Gli eventi non vengono salvati. Tutto si può lasciare spento. Una segnalazione parte solo quando la invii."
      }
     },
     "nl": {
      "stringUnit": {
       "state": "translated",
-      "value": "Kaarten, routes en begeleiding draaien op je telefoon. Longcut gaat online om regio's te downloaden, voor online zoeken, foto's, beoordelingen, satellietbeelden en updates, en voor diensten die je met een sleutel instelt. Staat ‘Livekaart en routes’ aan, dan ziet OpenFreeMap welk deel van de kaart je bekijkt en krijgt BRouter (brouter.de) verzoeken om wegdelen langs je route. Alles kan uit blijven. Een melding gaat alleen weg als je hem verstuurt."
+      "value": "Kaarten, routes en begeleiding draaien op je telefoon. Longcut gaat online om regio's te downloaden, voor online zoeken, foto's, beoordelingen, satellietbeelden en updates, en voor diensten die je met een sleutel instelt. Staat ‘Livekaart en routes’ aan, dan ziet OpenFreeMap welk deel van de kaart je bekijkt en krijgt BRouter (brouter.de) verzoeken om wegdelen langs je route. Inloggen met Google is niet verplicht: Longcut vraagt Google dan om je naam, je e-mailadres, je foto en de komende afspraken in je eigen agenda. De afspraken worden niet opgeslagen. Alles kan uit blijven. Een melding gaat alleen weg als je hem verstuurt."
      }
     },
     "pl": {
      "stringUnit": {
       "state": "translated",
-      "value": "Mapy, trasy i prowadzenie działają w telefonie. Longcut łączy się z siecią, by pobierać regiony, dla wyszukiwania w sieci, zdjęć, opinii, zdjęć satelitarnych i aktualizacji oraz dla usług ustawionych z kluczem. Po włączeniu opcji „Mapa i trasy online” OpenFreeMap widzi, jaki obszar mapy oglądasz, a BRouter (brouter.de) otrzymuje zapytania o odcinki dróg wzdłuż twojej trasy. Wszystko można zostawić wyłączone. Zgłoszenie wychodzi tylko, gdy je wyślesz."
+      "value": "Mapy, trasy i prowadzenie działają w telefonie. Longcut łączy się z siecią, by pobierać regiony, dla wyszukiwania w sieci, zdjęć, opinii, zdjęć satelitarnych i aktualizacji oraz dla usług ustawionych z kluczem. Po włączeniu opcji „Mapa i trasy online” OpenFreeMap widzi, jaki obszar mapy oglądasz, a BRouter (brouter.de) otrzymuje zapytania o odcinki dróg wzdłuż twojej trasy. Logowanie przez Google jest opcjonalne: Longcut pyta wtedy Google o twoje imię i nazwisko, adres e-mail, zdjęcie i najbliższe wydarzenia z twojego własnego kalendarza. Wydarzenia nie są zapisywane. Wszystko można zostawić wyłączone. Zgłoszenie wychodzi tylko, gdy je wyślesz."
      }
     },
     "pt": {
      "stringUnit": {
       "state": "translated",
-      "value": "Mapas, rotas e orientação funcionam no seu telemóvel. O Longcut liga-se para transferir regiões, para pesquisa online, fotos, avaliações, imagens de satélite e atualizações, e para os serviços que configurar com uma chave. Com “Mapa e rotas online” ligado, o OpenFreeMap vê que zona do mapa consulta e o BRouter (brouter.de) recebe pedidos de troços de estrada ao longo do seu trajeto. Tudo pode ficar desligado. Um relatório só sai quando o enviar."
+      "value": "Mapas, rotas e orientação funcionam no seu telemóvel. O Longcut liga-se para transferir regiões, para pesquisa online, fotos, avaliações, imagens de satélite e atualizações, e para os serviços que configurar com uma chave. Com “Mapa e rotas online” ligado, o OpenFreeMap vê que zona do mapa consulta e o BRouter (brouter.de) recebe pedidos de troços de estrada ao longo do seu trajeto. Iniciar sessão com o Google é opcional: nesse caso, o Longcut pede ao Google o seu nome, o endereço de e-mail, a fotografia e os próximos eventos do seu próprio calendário. Os eventos não são guardados. Tudo pode ficar desligado. Um relatório só sai quando o enviar."
      }
     },
     "tr": {
      "stringUnit": {
       "state": "translated",
-      "value": "Haritalar, rotalar ve yönlendirme telefonunuzda çalışır. Longcut; bölge indirmek, çevrimiçi arama, fotoğraflar, yorumlar, uydu görüntüleri ve güncellemeler ile anahtarla kurduğunuz hizmetler için internete çıkar. “Canlı harita ve rotalar” açıkken OpenFreeMap hangi harita alanına baktığınızı görür, BRouter (brouter.de) ise yolculuğunuz boyunca uzanan yol kesimleri için istek alır. Hepsi kapalı bırakılabilir. Bildirim yalnızca siz gönderdiğinizde çıkar."
+      "value": "Haritalar, rotalar ve yönlendirme telefonunuzda çalışır. Longcut; bölge indirmek, çevrimiçi arama, fotoğraflar, yorumlar, uydu görüntüleri ve güncellemeler ile anahtarla kurduğunuz hizmetler için internete çıkar. “Canlı harita ve rotalar” açıkken OpenFreeMap hangi harita alanına baktığınızı görür, BRouter (brouter.de) ise yolculuğunuz boyunca uzanan yol kesimleri için istek alır. Google ile oturum açmak isteğe bağlıdır: Longcut bu durumda Google'dan adınızı, e-posta adresinizi, resminizi ve kendi takviminizdeki yaklaşan etkinlikleri ister. Etkinlikler kaydedilmez. Hepsi kapalı bırakılabilir. Bildirim yalnızca siz gönderdiğinizde çıkar."
      }
     }
    }
@@ -44196,61 +44846,61 @@
     "ca": {
      "stringUnit": {
       "state": "translated",
-      "value": "Mapes, rutes i guiatge funcionen al teu telèfon. Longcut es connecta per baixar regions, per a la cerca en línia, fotos, opinions i imatges de satèl·lit, i per als serveis que configuris amb una clau. Amb “Mapa i rutes en línia” activat, OpenFreeMap veu quina zona del mapa mires i BRouter (brouter.de) rep sol·licituds de trams de carretera al llarg del teu recorregut. Tot es pot deixar desactivat. Un informe només surt quan l’envies."
+      "value": "Mapes, rutes i guiatge funcionen al teu telèfon. Longcut es connecta per baixar regions, per a la cerca en línia, fotos, opinions i imatges de satèl·lit, i per als serveis que configuris amb una clau. Amb “Mapa i rutes en línia” activat, OpenFreeMap veu quina zona del mapa mires i BRouter (brouter.de) rep sol·licituds de trams de carretera al llarg del teu recorregut. Iniciar la sessió amb Google és opcional: llavors Longcut demana a Google el teu nom, l’adreça electrònica, la foto i els pròxims esdeveniments del teu propi calendari. Els esdeveniments no es desen. Tot es pot deixar desactivat. Un informe només surt quan l’envies."
      }
     },
     "de": {
      "stringUnit": {
       "state": "translated",
-      "value": "Karten, Routen und Führung laufen auf deinem Handy. Ins Netz geht Longcut zum Laden von Regionen, für Onlinesuche, Fotos, Bewertungen und Satellitenbilder sowie für Dienste, die du mit einem Schlüssel einrichtest. Ist „Live-Karte und Routen“ an, sieht OpenFreeMap, welchen Kartenausschnitt du ansiehst, und BRouter (brouter.de) erhält Anfragen für Straßenabschnitte entlang deiner Strecke. Alles lässt sich weglassen. Eine Meldung geht nur raus, wenn du sie sendest."
+      "value": "Karten, Routen und Führung laufen auf deinem Handy. Ins Netz geht Longcut zum Laden von Regionen, für Onlinesuche, Fotos, Bewertungen und Satellitenbilder sowie für Dienste, die du mit einem Schlüssel einrichtest. Ist „Live-Karte und Routen“ an, sieht OpenFreeMap, welchen Kartenausschnitt du ansiehst, und BRouter (brouter.de) erhält Anfragen für Straßenabschnitte entlang deiner Strecke. Die Anmeldung mit Google ist freiwillig: Dann fragt Longcut bei Google deinen Namen, deine E-Mail-Adresse, dein Bild und die nächsten Termine deines eigenen Kalenders ab. Die Termine werden nicht gespeichert. Alles lässt sich weglassen. Eine Meldung geht nur raus, wenn du sie sendest."
      }
     },
     "en": {
      "stringUnit": {
       "state": "translated",
-      "value": "Maps, routes and guidance run on your phone. Longcut goes online to download regions, for online search, photos, reviews and satellite images, and for the services you set up with a key. With Live map and routes on, OpenFreeMap sees which map area you view, and BRouter (brouter.de) receives requests for road sections along your trip. Each can be left off. A report leaves the phone only when you send it."
+      "value": "Maps, routes and guidance run on your phone. Longcut goes online to download regions, for online search, photos, reviews and satellite images, and for the services you set up with a key. With Live map and routes on, OpenFreeMap sees which map area you view, and BRouter (brouter.de) receives requests for road sections along your trip. Signing in with Google is optional: Longcut then asks Google for your name, e-mail address, picture and the upcoming events of your own calendar. The events are not stored. Each can be left off. A report leaves the phone only when you send it."
      }
     },
     "es": {
      "stringUnit": {
       "state": "translated",
-      "value": "Mapas, rutas y guiado funcionan en tu teléfono. Longcut se conecta para descargar regiones, para la búsqueda en línea, fotos, opiniones e imágenes de satélite, y para los servicios que configures con una clave. Con «Mapa y rutas en línea» activado, OpenFreeMap ve qué zona del mapa miras y BRouter (brouter.de) recibe solicitudes de tramos de carretera a lo largo de tu recorrido. Todo se puede dejar desactivado. Un informe solo sale cuando lo envías."
+      "value": "Mapas, rutas y guiado funcionan en tu teléfono. Longcut se conecta para descargar regiones, para la búsqueda en línea, fotos, opiniones e imágenes de satélite, y para los servicios que configures con una clave. Con «Mapa y rutas en línea» activado, OpenFreeMap ve qué zona del mapa miras y BRouter (brouter.de) recibe solicitudes de tramos de carretera a lo largo de tu recorrido. Iniciar sesión con Google es opcional: entonces Longcut pide a Google tu nombre, tu correo electrónico, tu foto y los próximos eventos de tu propio calendario. Los eventos no se guardan. Todo se puede dejar desactivado. Un informe solo sale cuando lo envías."
      }
     },
     "fr": {
      "stringUnit": {
       "state": "translated",
-      "value": "Cartes, itinéraires et guidage fonctionnent sur votre téléphone. Longcut se connecte pour télécharger des régions, pour la recherche en ligne, les photos, les avis et les images satellite, et pour les services configurés avec une clé. Si « Carte et itinéraires en ligne » est activé, OpenFreeMap voit la zone de la carte que vous regardez et BRouter (brouter.de) reçoit des demandes de tronçons de route le long de votre trajet. Tout peut rester désactivé. Un signalement ne part que quand vous l’envoyez."
+      "value": "Cartes, itinéraires et guidage fonctionnent sur votre téléphone. Longcut se connecte pour télécharger des régions, pour la recherche en ligne, les photos, les avis et les images satellite, et pour les services configurés avec une clé. Si « Carte et itinéraires en ligne » est activé, OpenFreeMap voit la zone de la carte que vous regardez et BRouter (brouter.de) reçoit des demandes de tronçons de route le long de votre trajet. La connexion avec Google est facultative : Longcut demande alors à Google votre nom, votre adresse e-mail, votre photo et les prochains événements de votre propre agenda. Les événements ne sont pas enregistrés. Tout peut rester désactivé. Un signalement ne part que quand vous l’envoyez."
      }
     },
     "it": {
      "stringUnit": {
       "state": "translated",
-      "value": "Mappe, percorsi e guida funzionano sul telefono. Longcut va online per scaricare regioni, per ricerca online, foto, recensioni e immagini satellitari, e per i servizi configurati con una chiave. Con “Mappa e percorsi online” attivo, OpenFreeMap vede quale zona della mappa guardi e BRouter (brouter.de) riceve richieste di tratti di strada lungo il tuo percorso. Tutto si può lasciare spento. Una segnalazione parte solo quando la invii."
+      "value": "Mappe, percorsi e guida funzionano sul telefono. Longcut va online per scaricare regioni, per ricerca online, foto, recensioni e immagini satellitari, e per i servizi configurati con una chiave. Con “Mappa e percorsi online” attivo, OpenFreeMap vede quale zona della mappa guardi e BRouter (brouter.de) riceve richieste di tratti di strada lungo il tuo percorso. L’accesso con Google è facoltativo: in quel caso Longcut chiede a Google il tuo nome, l’indirizzo e-mail, la foto e i prossimi eventi del tuo calendario personale. Gli eventi non vengono salvati. Tutto si può lasciare spento. Una segnalazione parte solo quando la invii."
      }
     },
     "nl": {
      "stringUnit": {
       "state": "translated",
-      "value": "Kaarten, routes en begeleiding draaien op je telefoon. Longcut gaat online om regio’s te downloaden, voor online zoeken, foto’s, beoordelingen en satellietbeelden, en voor diensten die je met een sleutel instelt. Staat ‘Livekaart en routes’ aan, dan ziet OpenFreeMap welk deel van de kaart je bekijkt en krijgt BRouter (brouter.de) verzoeken om wegdelen langs je route. Alles kan uit blijven. Een melding gaat alleen weg als je hem verstuurt."
+      "value": "Kaarten, routes en begeleiding draaien op je telefoon. Longcut gaat online om regio’s te downloaden, voor online zoeken, foto’s, beoordelingen en satellietbeelden, en voor diensten die je met een sleutel instelt. Staat ‘Livekaart en routes’ aan, dan ziet OpenFreeMap welk deel van de kaart je bekijkt en krijgt BRouter (brouter.de) verzoeken om wegdelen langs je route. Inloggen met Google is niet verplicht: Longcut vraagt Google dan om je naam, je e-mailadres, je foto en de komende afspraken in je eigen agenda. De afspraken worden niet opgeslagen. Alles kan uit blijven. Een melding gaat alleen weg als je hem verstuurt."
      }
     },
     "pl": {
      "stringUnit": {
       "state": "translated",
-      "value": "Mapy, trasy i prowadzenie działają w telefonie. Longcut łączy się z siecią, by pobierać regiony, dla wyszukiwania w sieci, zdjęć, opinii i zdjęć satelitarnych oraz dla usług ustawionych z kluczem. Po włączeniu opcji „Mapa i trasy online” OpenFreeMap widzi, jaki obszar mapy oglądasz, a BRouter (brouter.de) otrzymuje zapytania o odcinki dróg wzdłuż twojej trasy. Wszystko można zostawić wyłączone. Zgłoszenie wychodzi tylko, gdy je wyślesz."
+      "value": "Mapy, trasy i prowadzenie działają w telefonie. Longcut łączy się z siecią, by pobierać regiony, dla wyszukiwania w sieci, zdjęć, opinii i zdjęć satelitarnych oraz dla usług ustawionych z kluczem. Po włączeniu opcji „Mapa i trasy online” OpenFreeMap widzi, jaki obszar mapy oglądasz, a BRouter (brouter.de) otrzymuje zapytania o odcinki dróg wzdłuż twojej trasy. Logowanie przez Google jest opcjonalne: Longcut pyta wtedy Google o twoje imię i nazwisko, adres e-mail, zdjęcie i najbliższe wydarzenia z twojego własnego kalendarza. Wydarzenia nie są zapisywane. Wszystko można zostawić wyłączone. Zgłoszenie wychodzi tylko, gdy je wyślesz."
      }
     },
     "pt": {
      "stringUnit": {
       "state": "translated",
-      "value": "Mapas, rotas e orientação funcionam no seu telemóvel. O Longcut liga-se para transferir regiões, para pesquisa online, fotos, avaliações e imagens de satélite, e para os serviços que configurar com uma chave. Com “Mapa e rotas online” ligado, o OpenFreeMap vê que zona do mapa consulta e o BRouter (brouter.de) recebe pedidos de troços de estrada ao longo do seu trajeto. Tudo pode ficar desligado. Um relatório só sai quando o enviar."
+      "value": "Mapas, rotas e orientação funcionam no seu telemóvel. O Longcut liga-se para transferir regiões, para pesquisa online, fotos, avaliações e imagens de satélite, e para os serviços que configurar com uma chave. Com “Mapa e rotas online” ligado, o OpenFreeMap vê que zona do mapa consulta e o BRouter (brouter.de) recebe pedidos de troços de estrada ao longo do seu trajeto. Iniciar sessão com o Google é opcional: nesse caso, o Longcut pede ao Google o seu nome, o endereço de e-mail, a fotografia e os próximos eventos do seu próprio calendário. Os eventos não são guardados. Tudo pode ficar desligado. Um relatório só sai quando o enviar."
      }
     },
     "tr": {
      "stringUnit": {
       "state": "translated",
-      "value": "Haritalar, rotalar ve yönlendirme telefonunuzda çalışır. Longcut; bölge indirmek, çevrimiçi arama, fotoğraflar, yorumlar ve uydu görüntüleri ile anahtarla kurduğunuz hizmetler için internete çıkar. “Canlı harita ve rotalar” açıkken OpenFreeMap hangi harita alanına baktığınızı görür, BRouter (brouter.de) ise yolculuğunuz boyunca uzanan yol kesimleri için istek alır. Hepsi kapalı bırakılabilir. Bildirim yalnızca siz gönderdiğinizde çıkar."
+      "value": "Haritalar, rotalar ve yönlendirme telefonunuzda çalışır. Longcut; bölge indirmek, çevrimiçi arama, fotoğraflar, yorumlar ve uydu görüntüleri ile anahtarla kurduğunuz hizmetler için internete çıkar. “Canlı harita ve rotalar” açıkken OpenFreeMap hangi harita alanına baktığınızı görür, BRouter (brouter.de) ise yolculuğunuz boyunca uzanan yol kesimleri için istek alır. Google ile oturum açmak isteğe bağlıdır: Longcut bu durumda Google'dan adınızı, e-posta adresinizi, resminizi ve kendi takviminizdeki yaklaşan etkinlikleri ister. Etkinlikler kaydedilmez. Hepsi kapalı bırakılabilir. Bildirim yalnızca siz gönderdiğinizde çıkar."
      }
     }
    }

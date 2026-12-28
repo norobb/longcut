@@ -36,9 +36,11 @@ import androidx.compose.runtime.setValue
 import io.github.norobb.longcut.core.Fake
 import io.github.norobb.longcut.core.Feat
 import io.github.norobb.longcut.core.Profile
+import io.github.norobb.longcut.data.GoogleAccount
 import io.github.norobb.longcut.data.Like
 import io.github.norobb.longcut.data.Settings
 import io.github.norobb.longcut.ui.settings.DriveContent
+import io.github.norobb.longcut.ui.settings.GoogleUi
 import io.github.norobb.longcut.ui.settings.ModelState
 import io.github.norobb.longcut.ui.settings.SettingsContent
 import io.github.norobb.longcut.ui.settings.SourcesContent
@@ -48,9 +50,9 @@ private val learned = MutableList(Feat.COUNT) { 0f }.apply {
 }
 
 @Composable
-private fun Demo(start: Settings, language: String? = "Deutsch", ask: Boolean = false, scrollTo: Int = 0) {
+private fun Demo(start: Settings, language: String? = "Deutsch", ask: Boolean = false, scrollTo: Int = 0, google: GoogleUi = GoogleUi()) {
     var s by remember { mutableStateOf(start) }
-    SettingsContent(s, Fake.METAS, language, { f -> s = f(s) }, {}, {}, {}, {}, ask, scrollTo)
+    SettingsContent(s, Fake.METAS, language, { f -> s = f(s) }, {}, {}, {}, {}, ask, scrollTo, google = google)
 }
 
 private val full = Settings(welcomed = true, profile = Profile.BIKE, likes = setOf(Like.SEA, Like.VIEW), learned = learned)
@@ -110,6 +112,8 @@ val settingsShots: Shots = mapOf(
     "settings" to { Demo(full) },
     "settings-new" to { Demo(Settings(welcomed = true)) },
     "settings-end" to { Demo(full, scrollTo = 20) },
+    "settings-google" to { Demo(full, scrollTo = 23) },
+    "settings-google-in" to { Demo(full, scrollTo = 23, google = GoogleUi(GoogleAccount("Ada Example", "ada@example.org"), noCalendar = true)) },
     "settings-reset" to { Demo(full, ask = true) },
     "sources" to { SourcesContent(Fake.METAS, {}) },
     "sources-mid" to { SourcesContent(Fake.METAS, {}, scrollTo = 14) },

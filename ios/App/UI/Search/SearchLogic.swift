@@ -67,6 +67,27 @@ func askOnline(_ q: String, _ near: LatLon?, _ lang: String, _ local: [Hit], fet
     }
 }
 
+private let POSTCODE = #"(?<![\p{L}\d.])(?:[A-Z]{1,2}-)?\d{4,5}(?:\s?[A-Z]{2})?(?![\p{L}\d])"#
+
+/// Somebody's address as a search text: street and town, the twin of `contactQuery` in data/PlacesFile.kt. The own maps
+/// know no postcodes, and the country, if one stands in a line of its own, would only have to be matched.
+func contactQuery(_ address: String) -> String {
+    let around = CharacterSet(charactersIn: " ,")
+    let lines = address.components(separatedBy: .newlines).map { $0.trimmingCharacters(in: around) }.filter { !$0.isEmpty }
+    if lines.count < 2 { return lines.first ?? "" }
+    // The last number of that size is the postcode, one before it a house number: "1600 Amphitheatre Pkwy".
+    let code = lines.lastIndex { $0.range(of: POSTCODE, options: .regularExpression) != nil } ?? 0
+    let rest = lines.enumerated().dropFirst().map { i, line in
+        i != code ? line : line.replacingOccurrences(of: POSTCODE, with: " ", options: .regularExpression)
+            .replacingOccurrences(of: "\\s+", with: " ", options: .regularExpression)
+            .trimmingCharacters(in: around)
+    }.filter { !$0.isEmpty }
+    let town = rest.count > 1 && !lines[lines.count - 1].contains(where: \.isNumber) ? rest.dropLast() : rest[...]
+    // What begins with the postcode is the town: it stays, however much stands before it.
+    let count = code > 2 && lines[code].range(of: "^" + POSTCODE, options: .regularExpression) != nil ? code : 2
+    return ([lines[0]] + town.prefix(count)).joined(separator: ", ")
+}
+
 extension Spot {
     var label: String { "spot_\(rawValue)" }
     /// Words the search finds the place by, besides its name.

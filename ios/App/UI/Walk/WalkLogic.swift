@@ -18,13 +18,13 @@ extension Walk {
     }
 }
 
-/// Weekday, date and time, the year only where it is not this one.
-func walkDate(_ ms: Int, now: Date = Date()) -> String {
+/// Weekday, date and, unless `time` is off, time, the year only where it is not this one.
+func walkDate(_ ms: Int, time: Bool = true, now: Date = Date()) -> String {
     let date = Date(timeIntervalSince1970: Double(ms) / 1000)
     let f = DateFormatter()
     f.locale = appLocale
     let thisYear = Calendar.current.component(.year, from: date) == Calendar.current.component(.year, from: now)
-    f.setLocalizedDateFormatFromTemplate(thisYear ? "EEEMMMdjmm" : "EEEMMMdyjmm")
+    f.setLocalizedDateFormatFromTemplate((thisYear ? "EEEMMMd" : "EEEMMMdy") + (time ? "jmm" : ""))
     return f.string(from: date)
 }
 

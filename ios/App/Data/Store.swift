@@ -227,6 +227,8 @@ final class Store {
     private(set) var favourites: [Hit]
     /// Maps asked for, newest first.
     private(set) var asked: [MapRequest]
+    /// The signed-in Google account, or none.
+    private(set) var google: GoogleAccount?
 
     init(dir: URL = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]) {
         let walks = dir.appendingPathComponent("walks", isDirectory: true)
@@ -243,6 +245,7 @@ final class Store {
         spots = Self.read(dir.appendingPathComponent("spots.json")) ?? [:]
         favourites = Self.read(dir.appendingPathComponent("favourites.json")) ?? []
         asked = Self.read(dir.appendingPathComponent("asked.json")) ?? []
+        google = Self.read(dir.appendingPathComponent("google.json"))
         units = settings.units
     }
 
@@ -294,6 +297,15 @@ final class Store {
     func keepAsked(_ r: MapRequest) {
         asked = [r] + openRequests(asked, now: r.time, offers: [])
         write(file("asked.json"), asked)
+    }
+
+    func keepGoogle(_ a: GoogleAccount?) {
+        google = a
+        if let a {
+            write(file("google.json"), a)
+        } else {
+            try? FileManager.default.removeItem(at: file("google.json"))
+        }
     }
 
     func session() -> Session? { Self.read(file("session.json")) }

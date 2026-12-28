@@ -1,0 +1,12 @@
+<resources>
+    <string name="google_title">Konto Google</string>
+    <string name="google_sign_in">Zaloguj się przez Google</string>
+    <string name="google_what">Opcjonalne. Odczytuje twoje imię i nazwisko, adres e-mail, zdjęcie i najbliższe wydarzenia z twojego własnego kalendarza.</string>
+    <string name="google_no_calendar">Brak dostępu do kalendarza</string>
+    <string name="google_calendar_ask">Dotknij, aby ponownie zapytać Google.</string>
+    <string name="google_sign_out">Wyloguj się</string>
+    <string name="google_no_play">Potrzebne są włączone i aktualne Usługi Google Play.</string>
+    <string name="google_not_set_up">Logowanie przez Google nie jest skonfigurowane w tej wersji aplikacji.</string>
+    <string name="google_failed">Logowanie nie powiodło się. Sprawdź połączenie i spróbuj ponownie.</string>
+    <string name="search_calendar">Z twojego kalendarza</string>
+</resources>

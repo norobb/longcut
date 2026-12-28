@@ -1,4 +1,5 @@
-// The twin of data/KeyVault.kt: one secret per entry of the Keychain, the TomTom key or the account at the AI service.
+// The twin of data/KeyVault.kt: one secret per entry of the Keychain, the TomTom key, the account at the AI service
+// or the refresh token of the Google account.
 // An account keeps key and address in one piece, so that a key never goes to an address it was not entered for.
 import Foundation
 import Security
@@ -10,6 +11,7 @@ struct KeyVault: Sendable {
 
     static let tomtom = KeyVault(name: "tomtom")
     static let ai = KeyVault(name: "ai")
+    static let google = KeyVault(name: "google")
 
     @discardableResult func save(_ account: AiAccount) -> Bool {
         guard let data = try? JSONEncoder().encode(account) else { return false }

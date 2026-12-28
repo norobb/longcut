@@ -100,6 +100,8 @@ dependencies {
     implementation(libs.graphics.shapes)
     implementation(libs.maplibre)
     implementation(libs.car)
+    // Google sign-in: only the authorization client, matched by package name and signing key.
+    implementation(libs.play.auth)
     // Installs through the system installer as the shell user, which is what Android Auto asks of us (CarInstall).
     implementation(libs.shizuku.api)
     implementation(libs.shizuku.provider)

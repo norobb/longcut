@@ -1,0 +1,12 @@
+<resources>
+    <string name="google_title">Google hesabı</string>
+    <string name="google_sign_in">Google ile oturum aç</string>
+    <string name="google_what">İsteğe bağlı. Adınızı, e-posta adresinizi, resminizi ve kendi takviminizdeki yaklaşan etkinlikleri okur.</string>
+    <string name="google_no_calendar">Takvime erişim yok</string>
+    <string name="google_calendar_ask">Google\'a yeniden sormak için dokunun.</string>
+    <string name="google_sign_out">Oturumu kapat</string>
+    <string name="google_no_play">Bunun için Google Play Hizmetleri açık ve güncel olmalıdır.</string>
+    <string name="google_not_set_up">Google ile oturum açma, uygulamanın bu sürümü için ayarlanmamış.</string>
+    <string name="google_failed">Oturum açılamadı. Bağlantınızı kontrol edip yeniden deneyin.</string>
+    <string name="search_calendar">Takviminizden</string>
+</resources>

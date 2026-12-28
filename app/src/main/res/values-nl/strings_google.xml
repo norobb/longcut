@@ -1,0 +1,12 @@
+<resources>
+    <string name="google_title">Google-account</string>
+    <string name="google_sign_in">Inloggen met Google</string>
+    <string name="google_what">Niet verplicht. Leest je naam, je e-mailadres, je foto en de komende afspraken in je eigen agenda.</string>
+    <string name="google_no_calendar">Geen toegang tot de agenda</string>
+    <string name="google_calendar_ask">Tik om het Google opnieuw te vragen.</string>
+    <string name="google_sign_out">Uitloggen</string>
+    <string name="google_no_play">Hiervoor moeten de Google Play-services aanstaan en bijgewerkt zijn.</string>
+    <string name="google_not_set_up">Inloggen met Google is niet ingesteld voor deze versie van de app.</string>
+    <string name="google_failed">Inloggen is niet gelukt. Controleer je verbinding en probeer het opnieuw.</string>
+    <string name="search_calendar">Uit je agenda</string>
+</resources>

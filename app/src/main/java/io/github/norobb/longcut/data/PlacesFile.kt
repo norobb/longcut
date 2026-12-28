@@ -225,7 +225,7 @@ fun placeText(h: Hit): String {
     return listOf(h.name, h.area.ifBlank { null }, "https://www.openstreetmap.org/?mlat=${at.substringBefore(',')}&mlon=${at.substringAfter(',')}#map=18/${at.replace(',', '/')}").filterNotNull().joinToString("\n")
 }
 
-private val POSTCODE = Regex("""(?<![\p{L}\d])(?:[A-Z]{1,2}-)?\d{4,5}(?:\s?[A-Z]{2})?(?![\p{L}\d])""")
+private val POSTCODE = Regex("""(?<![\p{L}\d.])(?:[A-Z]{1,2}-)?\d{4,5}(?:\s?[A-Z]{2})?(?![\p{L}\d])""")
 
 /**
  * A contact's address as a search text: street and town. The own maps know no postcodes, and the country, if one stands
@@ -234,7 +234,11 @@ private val POSTCODE = Regex("""(?<![\p{L}\d])(?:[A-Z]{1,2}-)?\d{4,5}(?:\s?[A-Z]
 fun contactQuery(address: String): String {
     val lines = address.lines().map { it.trim().trimEnd(',') }.filter { it.isNotEmpty() }
     if (lines.size < 2) return lines.firstOrNull().orEmpty()
-    val rest = lines.drop(1).map { it.replace(POSTCODE, " ").replace(Regex("""\s+"""), " ").trim(' ', ',') }.filter { it.isNotEmpty() }
+    // The last number of that size is the postcode, one before it a house number: "1600 Amphitheatre Pkwy".
+    val code = lines.indexOfLast(POSTCODE::containsMatchIn)
+    val rest = lines.mapIndexed { i, l -> if (i == code) l.replace(POSTCODE, " ").replace(Regex("""\s+"""), " ").trim(' ', ',') else l }.drop(1).filter { it.isNotEmpty() }
     val town = if (rest.size > 1 && lines.last().none(Char::isDigit)) rest.dropLast(1) else rest
-    return (listOf(lines[0]) + town.take(2)).joinToString(", ")
+    // What begins with the postcode is the town: it stays, however much stands before it.
+    val count = if (code > 2 && POSTCODE.matchesAt(lines[code], 0)) code else 2
+    return (listOf(lines[0]) + town.take(count)).joinToString(", ")
 }

@@ -44,6 +44,7 @@ final class AppModel {
     private(set) var asking: MapRequest?
     private(set) var askFailed: MapRequest?
     let location = Location()
+    let google: Google
     private let core: Core
 
     private(set) var metas: [Meta] = []
@@ -170,6 +171,7 @@ final class AppModel {
         forgetKeysOfAnEarlierInstall()
         // After RegionStore has tidied up.
         core = Core(root: RegionStore.root)
+        google = Google(store: store)
         let host = GuideHost(location: location, store: store)
         self.host = host
         guide = Guide(core: core, store: store, platform: host, live: live)
@@ -935,6 +937,7 @@ private func forgetKeysOfAnEarlierInstall() {
     if !FileManager.default.fileExists(atPath: URL.applicationSupportDirectory.appending(path: "settings.json").path) {
         KeyVault.ai.delete()
         KeyVault.tomtom.delete()
+        KeyVault.google.delete()
     }
     UserDefaults.standard.set(true, forKey: mark)
 }

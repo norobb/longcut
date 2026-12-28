@@ -141,7 +141,7 @@ private fun credit(p: Photo) = listOf(p.author, p.license).filter { it.isNotEmpt
 
 /** Loads a photo; [fail] is called when there is nothing to show. */
 @Composable
-private fun loaded(url: String, fail: () -> Unit = {}): State<ImageBitmap?> = produceState<ImageBitmap?>(null, url) {
+internal fun loaded(url: String, fail: () -> Unit = {}): State<ImageBitmap?> = produceState<ImageBitmap?>(null, url) {
     value = withContext(Dispatchers.IO) {
         try {
             get(url, 3 * 1024 * 1024)?.let { BitmapFactory.decodeByteArray(it, 0, it.size) }?.asImageBitmap()

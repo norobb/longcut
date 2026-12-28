@@ -17,7 +17,7 @@ A planning attempt loads up to 96 sections and 24 MB, with six concurrent reads.
 For an optional live latency check, set `LONGCUT_LIVE_TEST=1` in the Xcode test scheme and run `RoadCellsTests/testLivePlanningTime`. It prints the time for two public address lookups plus planning, then repeats the route on the warm cache. Use a release build on an iPhone to evaluate the two-second target. Network and trip length affect the result.
 
 ## What is in it
-Welcome with picture pairs, regions (background download with resume, SHA-256 and format check, automatic updates, `.longcut` import, asking for a new map), search (offline, online, voice, AI), places with photos and reviews, routes and round trips with taste, via points and another start, guidance with rerouting, natural or system voice, resume after the app was closed, shared trips and links, live traffic and speed cameras, walk history and learning, favourites and home/work/school, settings, reports, update and crash hints, satellite imagery, easter eggs, Live Activity, home screen widget, CarPlay (switched off, see below). Ten languages, light and dark, Dynamic Type, VoiceOver labels.
+Welcome with picture pairs, regions (background download with resume, SHA-256 and format check, automatic updates, `.longcut` import, asking for a new map), search (offline, online, voice, AI), places with photos and reviews, routes and round trips with taste, via points and another start, guidance with rerouting, natural or system voice, resume after the app was closed, shared trips and links, live traffic and speed cameras, walk history and learning, favourites and home/work/school, the optional Google account with the next events of its calendar as destinations, settings, reports, update and crash hints, satellite imagery, easter eggs, Live Activity, home screen widget, CarPlay (switched off, see below). Ten languages, light and dark, Dynamic Type, VoiceOver labels.
 
 Code: `ios/App/{Core,Data,Map,Nav,Live,Voice,Geo,Car,UI}`, widget and Live Activity in `ios/Widgets/`. Strings and icons come from the Android resources (`tools/ios-strings.py`, `tools/ios-icons.py`); run them after changing `app/src/main/res`.
 
@@ -32,6 +32,7 @@ Logic tests (`ios/Tests`) run there too, against the real core.
 - The natural voice on iOS (download and playback; the engine itself was run on Linux)
 - A real region download over the network, in the background
 - AI and TomTom with a real key; live sources in the app
+- Signing in with Google: the iOS OAuth client ID is in `ios/App/Data/Google.swift` (setup: README, "Google sign-in setup"); it has never run against Google. The logic is tested against made-up answers
 - Landscape, VoiceOver itself, the eight languages besides English and German
 
 ## Different from Android
@@ -46,6 +47,7 @@ Logic tests (`ios/Tests`) run there too, against the real core.
 | Vibration with the screen off | Only in the foreground | Haptics limit of iOS |
 | `https://norobb.github.io/longcut/go` opens the app | Only `longcut:`, `geo:`, `google.navigation:` | Universal links need the paid developer account |
 | "Other app" asks which | Opens Apple Maps | No chooser |
+| Google sign-in through Play services | The system's sign-in window and Google's OAuth addresses, the refresh token in the Keychain | No SDK needed |
 | Key page hidden from screenshots | Not hidden | No `FLAG_SECURE` |
 | Speech recognition of the system | Apple's; without on-device support the sound goes to Apple | |
 | Widget | Medium size only | A small one has one target, not three |
@@ -63,7 +65,7 @@ On a Mac: `brew install xcodegen`, `ios/build.sh`, open `ios/Longcut.xcodeproj`.
 ## Installing
 The IPA is **unsigned**; iOS does not run it as it is. These limits are Apple's and were not tried with this build:
 
-- **SideStore or AltStore with a free Apple ID**: they sign the IPA with your ID. The app expires after 7 days and has to be refreshed, and at most 3 such apps can be active. Keep the app extension (widget, Live Activity) when asked; without it guidance works but shows nothing on the lock screen. If the signing tool leaves out the Keychain entitlement, AI and TomTom keys cannot be saved.
+- **SideStore or AltStore with a free Apple ID**: they sign the IPA with your ID. The app expires after 7 days and has to be refreshed, and at most 3 such apps can be active. Keep the app extension (widget, Live Activity) when asked; without it guidance works but shows nothing on the lock screen. If the signing tool leaves out the Keychain entitlement, AI and TomTom keys cannot be saved and signing in with Google does not work.
 - **TestFlight and the App Store** need the Apple Developer Program, 99 USD a year.
 
 ## Next

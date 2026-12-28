@@ -1,0 +1,12 @@
+<resources>
+    <string name="google_title">Cuenta de Google</string>
+    <string name="google_sign_in">Iniciar sesión con Google</string>
+    <string name="google_what">Opcional. Lee tu nombre, tu correo electrónico, tu foto y los próximos eventos de tu propio calendario.</string>
+    <string name="google_no_calendar">Sin acceso al calendario</string>
+    <string name="google_calendar_ask">Toca para volver a pedírselo a Google.</string>
+    <string name="google_sign_out">Cerrar sesión</string>
+    <string name="google_no_play">Para esto hacen falta los Servicios de Google Play, activados y actualizados.</string>
+    <string name="google_not_set_up">El inicio de sesión con Google no está configurado en esta versión de la aplicación.</string>
+    <string name="google_failed">No se ha podido iniciar sesión. Comprueba la conexión e inténtalo de nuevo.</string>
+    <string name="search_calendar">De tu calendario</string>
+</resources>

@@ -6,6 +6,7 @@ import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
@@ -125,6 +126,8 @@ fun Root(m: AppModel) {
 
     AskLocation(m)
     TripDialogs(m)
+    // Here and not in the settings: the app opens on the map if the system ended it behind Google's window.
+    val googleWindow = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { m.google.answer(it.data) }
     LaunchedEffect(Unit) {
         m.updater.check(manual = false, m.settings)
         m.updateRegions()
@@ -183,7 +186,10 @@ fun Root(m: AppModel) {
                     Page.Walks -> WalksPage(m)
                     is Page.WalkDetail -> WalkPage(m, page.id)
                     Page.Regions -> RegionsPage(m)
-                    Page.Settings -> SettingsPage(m)
+                    Page.Settings -> SettingsPage(m) {
+                        // After a turn of the screen there is nothing left to open the window from.
+                        try { googleWindow.launch(IntentSenderRequest.Builder(it.intentSender).build()) } catch (_: IllegalStateException) {}
+                    }
                     Page.Sources -> SourcesPage(m)
                     is Page.Report -> ReportPage(m, page.route)
                     is Page.Place -> PlacePage(m, page.id, page.hit)

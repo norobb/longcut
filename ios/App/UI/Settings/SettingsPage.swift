@@ -1,4 +1,5 @@
 // The settings, the twin of ui/settings/SettingsPage.kt. Android Auto and the channel of builds have no place on iOS.
+import AuthenticationServices
 import SwiftUI
 import UIKit
 
@@ -15,8 +16,11 @@ struct SettingsPage: View {
     let model: AppModel
     @State private var confirm = false
     @State private var taps = 0
+    /// The picture of the Google account that could not be loaded.
+    @State private var noPicture: String? = nil
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.openURL) private var openURL
+    @Environment(\.webAuthenticationSession) private var signInPage
 
     private var settings: Settings { model.store.settings }
 
@@ -26,6 +30,7 @@ struct SettingsPage: View {
             shown
             internet
             guidance
+            if !GOOGLE_CLIENT_ID.isEmpty { google }
             learned
             app
             privacy
@@ -99,6 +104,53 @@ struct SettingsPage: View {
         PageHeader(title: text("settings_guidance"))
         LinkRow(icon: "ic_car", title: text("drive_title"), detail: text("drive_what")) { model.open(.drive) }
             .accessibilityIdentifier("settings.drive")
+    }
+
+    // MARK: Google account
+
+    @ViewBuilder private var google: some View {
+        let g = model.google
+        PageHeader(title: text("google_title")).onAppear { g.load() }
+        if let account = model.store.google {
+            HStack(spacing: 16) {
+                if account.picture.isEmpty || noPicture == account.picture {
+                    Icon("ic_contact")
+                } else {
+                    RemotePhoto(url: account.picture, label: "") { noPicture = account.picture }
+                        // Another account brings another picture; the view would keep the one it has.
+                        .id(account.picture)
+                        .frame(width: 40, height: 40)
+                        .clipShape(Circle())
+                        .accessibilityHidden(true)
+                }
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(account.name).park(.headline, 700)
+                    Text(account.email).park(.subheadline).foregroundStyle(Sign.post.color)
+                }
+            }
+            .row()
+            .accessibilityElement(children: .combine)
+            if g.noCalendar { ask("ic_warning", "google_no_calendar", "google_calendar_ask") }
+            LinkRow(icon: "ic_close", title: text("google_sign_out")) { g.signOut() }
+        } else {
+            ask("ic_contact", "google_sign_in", "google_what")
+        }
+    }
+
+    private func ask(_ icon: String, _ title: String, _ detail: String) -> some View {
+        let g = model.google
+        return LinkRow(icon: icon, title: text(title), detail: text(g.error ?? detail)) {
+            g.signIn { url in
+                do {
+                    return try await signInPage.authenticate(using: url, callbackURLScheme: googleScheme())
+                } catch ASWebAuthenticationSessionError.canceledLogin {
+                    return nil
+                }
+            }
+        }
+        .disabled(g.busy)
+        .opacity(g.busy ? 0.45 : 1)
+        .onChange(of: g.error) { if let error = g.error { AccessibilityNotification.Announcement(text(error)).post() } }
     }
 
     @ViewBuilder private var learned: some View {

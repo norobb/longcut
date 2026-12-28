@@ -19,7 +19,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/licence-MITNC--1.0%2C%20source--available-59615B" alt="Licence MITNC-1.0, source-available"></a>
 </p>
 
-Longcut is an Android navigation app that finds the prettiest way instead of the fastest. On foot, by bike, by e-scooter or by car. Once a region is on the phone, map, search, routing and guidance work without a connection. No account, no server of its own.
+Longcut is an Android navigation app that finds the prettiest way instead of the fastest. On foot, by bike, by e-scooter or by car. Once a region is on the phone, map, search, routing and guidance work without a connection. No account needed, no server of its own.
 
 **[Navigate in your browser](https://norobb.github.io/longcut/go/)**, on an iPhone too, in 16 regions. Or [open a trip somebody shared](https://norobb.github.io/longcut/go/#AV1T30tUQRQ-Z-b-3Lt3jfyRGtY1izDdStAsipBYafuJVBQEEaNO3sndudu9cxOFiqi3MJEgosBefIhIxIIgrJck6K23CnrqUSiiPyDp7rZGNi9nzpzvm_PNdxgAaD7FlM_iyFOB118YLPmi4LOwGEjBnzgzbn3LCe3I08-T-u2VcTtDNLfBqXPseZwjPVHrjov7zS32pt7BWkIDuoj1oC_gFkqnscmo3dy7saa2o8Fu2tC-71xrB7VNuq-jo2UKd6HRqlPi1KFGCcIdbMNmXofO5k8UIWt1GaAhQRNMQAqgEQsMHUhzm4YpalHLMdqtbVaXlU2Z6cO9_ak977AZ9n4kRt8NMnAG87E2cATzd4nWfYGkS2TrHpJ7Td0eA7sJ9mjYN0u049-QdG_Dzl6t3cR1JnUtTAursw27t-PeLswdIAPfsQ4A0lVziiwcVQCUJHoMaDgcBkuPuXc08JmUIopUyJKcUjuBlBcCoFGNFNxDgS-5XIMyIX1u6WVhkIeREnykAtXLFLNCcfJB6RKXlbYVApKkppcxkM5xMeT_vc0CcJ1yUwCyGqsaSFXDam5U61rqT3R12DhQYGrCG-ahl-OxioZ8Lr1-IX0uVIVDzaqomgoFNNDHmOLhVwssX0QqCMXQBxv0yGfD_JYGdikMilwmyQqmG2NohxRTidYhJQIJZtXPV3j-OvSBEV2JWcjJA7y2hHAQKAsV1OTHRwQXLHsojGXi2z3c-ZY0djrQkOdCJu38bHnDszkuR4uscHleW6ZzNJ2B9afVTu-kGA0KTHgn4ojHRdXivqAtDjQeE2H5bWGcML1_cM9x0xv8RUkG6s8KHhaWZmVihpCr3dky_qQPDchYj_AHncT3lpEB93SpPIPy8NiwmsZFlDftAxmoXXNerCh4hl_IlH7fbcpAzX__awF3t824u8C-KvhYKRBSgZ7MY4Jd-g1krw): from Hamburg's town hall to the Elbphilharmonie, the whole route is in that link. The [website](https://norobb.github.io/longcut/) shows how the router thinks.
 
@@ -162,7 +162,7 @@ All numbers come from the routes the website ships ([`routes.json`](web/data/new
 | **Your car on the map** | Arrow, city car, estate, sports car, camper van or snail, in six colours. |
 | **Roads to avoid** | Toll roads, motorways, ferries, unpaved roads. |
 | **Trip links** | Share a way as a link. Whoever opens it is guided along exactly the same route, turn for turn, in the app or [in the browser](https://norobb.github.io/longcut/go/). |
-| **Search** | Places, addresses, shops with opening hours, coordinates. Offline first. Restaurants, fuel and more right in the part of the map you look at. Home, work, school and places saved under your own names. An address from your contacts, without access to the address book. |
+| **Search** | Places, addresses, shops with opening hours, coordinates. Offline first. Restaurants, fuel and more right in the part of the map you look at. Home, work, school and places saved under your own names. An address from your contacts, without access to the address book. If you sign in with Google, the next events in your calendar that have an address. |
 | **Places from other apps** | KML, KMZ, GPX, GeoJSON and CSV files, Google Takeout among them, read on the phone. Out again as GPX. |
 | **Offline** | Regions carry map, relief, routing graph and search index. |
 
@@ -933,7 +933,7 @@ endsolid fingerpost
 
 ## Privacy
 
-No account, no tracker, no server of ours. Routes are computed on the phone. These are the features that go online, and whom they talk to:
+No account needed, no tracker, no server of ours. Signing in with Google is optional. Routes are computed on the phone. These are the features that go online, and whom they talk to:
 
 | Feature | Out of the box | Talks to | What goes out |
 |---|:-:|---|---|
@@ -952,11 +952,15 @@ No account, no tracker, no server of ours. Routes are computed on the phone. The
 | Satellite view | off | EOX, USGS, IGN (France and Spain), PDOK, GUGiK, ČÚZK, Hamburg LGV | Which map tiles you look at |
 | Traffic, accidents and closures, car only | off | Autobahn GmbH, DGT, Servei Català de Trànsit, Bison Futé, NDW, NYC Open Data, TomTom with your key | Motorway numbers or, for TomTom, the area |
 | Official list of speed cameras in Spain, once a week | off | DGT | An ordinary request; the whole list comes and stays on the phone |
+| Google account: name, e-mail address and picture | when you sign in | Google | A request with your access token; on Android through Google Play services. The picture is loaded again when you open the settings |
+| Events from your Google calendar, the next 14 days | when you signed in and allowed it | Google | A request with your access token when you open the search or the settings, at most every 5 minutes while it works |
 | AI wish | your key | Gemini, OpenAI, Anthropic or your compatible service | Your sentence, names and kinds of places nearby; for a wish about a planned way, of places along it, with roughly how far along and off it they lie. No coordinates |
 | AI search, by itself for a sentence or question, else on tap | your key | the same | Your search text, the names of your regions and of the town you are in, the app language. No coordinates or streets |
 | AI route description | your key | the same | Numbers, and names along the way. No coordinates, streets or destination |
 
-An address picked from your contacts is looked up on the phone only; it goes to the online search if you tap that. Saved places, the parked car and suggestions never leave the phone unless you share them. There is no Google sign-in: Google has no interface that gives an app your saved places, so they come in as a file from Google Takeout.
+An address picked from your contacts is looked up on the phone only; it goes to the online search if you tap that. Saved places, the parked car and suggestions never leave the phone unless you share them. Your saved places in Google Maps come in as a file from Google Takeout: Google has no interface that gives them to an app, signed in or not.
+
+If you sign in with Google, the phone keeps your name, e-mail address and the address of your picture. Events are held in memory only, never written down, and their titles go nowhere. The address of an event is treated like one from your contacts. Access tokens are not saved by the app; on the iPhone, the token that renews them is in the Keychain. Signing out deletes all of it and takes the permission back at Google; without a connection that last part fails, then remove Longcut under [your Google account's connections](https://myaccount.google.com/connections).
 
 Each of the features that is on can be switched off in the settings. The voice of your phone and its location service follow the phone's own rules. The website loads everything from GitHub Pages and contacts nobody else, except ntfy.sh when you ask for a map in the navigator.
 
@@ -991,6 +995,20 @@ tools/app-native.sh               # Rust library into app/src/main/jniLibs
 A release build is signed only if `~/.config/longcut/signing.properties` exists. `-Pplay` builds the variant for Google Play, without the self-updater.
 
 [CI](.github/workflows/ci.yml) tests what a push touched and publishes signed APKs: every push to `main` replaces the `ci` prerelease, a tag `v1.2.3` creates the release. It needs the signing key once, see [`tools/ci-secrets.sh`](tools/ci-secrets.sh).
+
+### Google sign-in setup
+
+Google only answers builds it knows. Without these steps everything else works; signing in fails with a message on Android and is not offered on the iPhone. There is no client secret, and nothing from the console goes into the Android code.
+
+1. In the [Google Cloud console](https://console.cloud.google.com), create a project and enable the **Google Calendar API** (APIs & Services → Library).
+2. Open **Google Auth Platform** and fill in **Branding**: app name, support address, home page, privacy policy.
+3. Under **Audience**, choose **External**, then **Publish app** so that the status is **In production**. While it is **Testing**, only the test users you list can sign in, and a grant that includes the calendar ends after 7 days.
+4. Under **Data Access**, add `openid`, `.../auth/userinfo.email`, `.../auth/userinfo.profile` and `https://www.googleapis.com/auth/calendar.events.owned.readonly`. Until Google has verified the app for the calendar, people see a warning that the app is unverified, and no more than 100 can sign in over the life of the project.
+5. Under **Clients**, create one client of type **Android** for each signing certificate, all with the package name `io.github.norobb.longcut` and its SHA-1:
+   - your own debug builds: `keytool -list -v -keystore ~/.android/debug.keystore -alias androiddebugkey -storepass android`
+   - the published APKs, release and debug alike: `keytool -list -v -keystore <release keystore>`, or `apksigner verify --print-certs longcut-X.Y.Z.apk`
+   - Google Play: the app signing key certificate in the Play Console, not the upload key
+6. For the iPhone, create a client of type **iOS** with the bundle ID `io.github.norobb.longcut` and put its client ID into `GOOGLE_CLIENT_ID` at the top of [`ios/App/Data/Google.swift`](ios/App/Data/Google.swift). It is not a secret. While it is empty, the iPhone app does not offer the sign-in.
 
 <details>
 <summary>Website, regions, README art</summary>

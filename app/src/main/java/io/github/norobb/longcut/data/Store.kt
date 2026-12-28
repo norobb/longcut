@@ -218,6 +218,14 @@ class Store(ctx: Context, private val onPlaces: () -> Unit = {}) {
         File(dir, "parked.json").let { if (p == null) AtomicFile(it).delete() else write(it, Parked.serializer(), p) }
     }
 
+    private var google by mutableStateOf(read(File(dir, "google.json"), GoogleAccount.serializer()))
+    /** The signed-in Google account, or none. */
+    fun google() = google
+    fun keepGoogle(a: GoogleAccount?) {
+        google = a
+        File(dir, "google.json").let { if (a == null) AtomicFile(it).delete() else write(it, GoogleAccount.serializer(), a) }
+    }
+
     /** Several places at once, from a file; those already there stay as they are. Returns how many are new. */
     fun addFavourites(list: List<Hit>): Int {
         val new = list.map { it.copy(id = null, distM = null, missing = null) }.distinctBy { it.at }.filter { h -> favourites.none { it.at == h.at } }

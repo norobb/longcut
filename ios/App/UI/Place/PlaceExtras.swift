@@ -79,7 +79,7 @@ struct OutsideRegion: View {
 private func credit(_ p: Photo) -> String { [p.author, p.license].filter { !$0.isEmpty }.joined(separator: ", ") }
 
 /// A photo from the web, loaded without cookies and cache; `fail` is called when there is nothing to show.
-private struct RemotePhoto: View {
+struct RemotePhoto: View {
     let url: String
     var fill = true
     let label: String
