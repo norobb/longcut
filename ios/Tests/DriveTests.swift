@@ -58,9 +58,17 @@ final class DriveTests: XCTestCase {
         XCTAssertEqual(countryAt([Meta(id: "h", name: "Hamburg", country: "DE", bbox: [53.3, 9.5, 53.8, 10.4])], line[0]), "DE")
     }
 
-    func testAnOfflineChoiceSurvivesUpgrade() throws {
-        let old = try JSONDecoder().decode(Settings.self, from: Data(#"{"onlineMap":false}"#.utf8))
-        XCTAssertFalse(old.onlineMap)
+    func testASavedLiveMapChoiceSurvivesUpgrade() throws {
+        for on in [true, false] {
+            let old = try JSONDecoder().decode(Settings.self, from: Data(#"{"onlineMap":\#(on)}"#.utf8))
+            XCTAssertEqual(old.onlineMap, on)
+            // Written even where it equals the default, so a later change of the default cannot flip it.
+            let saved = try JSONSerialization.jsonObject(with: JSONEncoder().encode(old)) as? [String: Any]
+            XCTAssertEqual(saved?["onlineMap"] as? Bool, on)
+        }
+        let without = try JSONDecoder().decode(Settings.self, from: Data(#"{"welcomed":true}"#.utf8))
+        XCTAssertTrue(without.welcomed)
+        XCTAssertFalse(without.onlineMap)
     }
 
     func testWarningsStayOffWhereForbidden() {
@@ -68,7 +76,7 @@ final class DriveTests: XCTestCase {
         for c in ["DE", "FR", "CH", "IT", "XX", ""] { XCTAssertFalse(s.warnsAt(c), c) }
         XCTAssertTrue(s.warnsAt("ES"))
         XCTAssertFalse(s.liveTraffic)
-        XCTAssertTrue(s.onlineMap)
+        XCTAssertFalse(s.onlineMap)
         s.cameraWarn = ["DE": true]
         XCTAssertTrue(s.warnsAt("DE"))
     }

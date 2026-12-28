@@ -71,8 +71,8 @@ struct Settings: Codable, Sendable, Equatable {
     /// Which Android builds the updater offers. Kept so that the file has the same fields; iOS never reads them.
     var ci: Bool? = nil
     var debugApk: Bool? = nil
-    /// On-demand maps and roads. Keep an existing offline choice on upgrade.
-    var onlineMap = true
+    /// On-demand maps and roads, off until chosen. A saved choice survives an upgrade.
+    var onlineMap = false
     var liveTraffic = false
     /// Camera warning per country; a missing one follows `CameraLaw.enabledByDefault`.
     var cameraWarn: [String: Bool] = [:]

@@ -182,7 +182,7 @@ struct WelcomePage: View {
 
     @ViewBuilder private var regionStep: some View {
         WelcomeHead(title: "live_map", words: "live_hint")
-        ToggleRow(title: text("drive_map"), on: settings.onlineMap) { v in model.update { $0.onlineMap = v } }
+        ToggleRow(title: text("live_map"), on: settings.onlineMap) { v in model.update { $0.onlineMap = v } }
         WelcomeHead(title: "offline_maps", words: "welcome_region_body")
         RegionList(model: model)
     }

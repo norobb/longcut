@@ -90,7 +90,7 @@ class DriveTest {
         assertTrue(s.warnsAt("ES"))
         assertTrue(s.copy(cameraWarn = mapOf("DE" to true)).warnsAt("DE"))
         assertFalse(s.liveTraffic)
-        assertTrue(s.onlineMap)
+        assertFalse(s.onlineMap)
     }
 
     @Test fun oldLibraryIsAnErrorNotACrash() {

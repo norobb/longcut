@@ -56,12 +56,14 @@ import io.github.norobb.longcut.live.CameraAlert
 import io.github.norobb.longcut.live.CameraDirection
 import io.github.norobb.longcut.live.CameraKind
 import io.github.norobb.longcut.live.CameraPoint
+import io.github.norobb.longcut.nav.Change
 import io.github.norobb.longcut.nav.Guide
 import io.github.norobb.longcut.nav.GuideService
 import io.github.norobb.longcut.nav.instruction
 import io.github.norobb.longcut.ui.distance
 import io.github.norobb.longcut.nav.GuideState
 import io.github.norobb.longcut.nav.Offer
+import io.github.norobb.longcut.nav.request
 import org.junit.After
 import org.maplibre.android.MapLibre
 import org.junit.Assert.assertEquals
@@ -337,6 +339,10 @@ class CarTest {
         fun at(m: Double) = guideKey(car, s.copy(seenAt = m.toLong(), view = s.view!!.copy(stepDistM = m)))
         assertEquals(at(1000.0), at(1004.0))
         assertTrue(at(1000.0) != at(400.0))
+        // On the way to a shared route the card counts down to its start.
+        fun off(lat: Double) = guideKey(car, s.copy(session = s.session.copy(shared = true), fix = io.github.norobb.longcut.core.Fix(listOf(lat, HERE[1]), 5.0, 1)))
+        assertEquals(off(38.83), off(38.83001))
+        assertTrue(off(38.83) != off(38.835))
         val navigation = car.getCarService(TestNavigationManager::class.java)
         val sent = navigation.tripsSent.size
         repeat(5) { Guide.state.value = s.copy(seenAt = it.toLong()); idle() }
@@ -573,6 +579,19 @@ class CarTest {
         assertEquals("Tennis", ((template() as SearchTemplate).itemList!!.items.first() as Row).title.toString())
         app.store.setFavourite(other, null)
         assertEquals(listOf("Oma"), app.store.favourites().map { it.name })
+        // The widget shows them too.
+        var told = 0
+        val store = io.github.norobb.longcut.data.Store(app) { told++ }
+        assertEquals(1, store.addFavourites(listOf(PLACE, PLACE.copy(at = other))))
+        assertEquals(0, store.addFavourites(listOf(PLACE)))
+        assertEquals(1, told)
+    }
+
+    @Test fun `a stop just added is asked for even beside what was already driven`() {
+        guide()
+        val s = Guide.state.value!!.let { it.copy(session = it.session.copy(state = io.github.norobb.longcut.core.NavState(m = 700.0))) }
+        val stop = listOf(HERE[0], HERE[1] + 0.001)
+        assertEquals(listOf(stop), app.request(s, HERE, null, Change().stop(s.session, stop).via!!).via)
     }
 
     @Test fun `in the car guidance is by car`() {

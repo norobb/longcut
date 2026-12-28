@@ -14,7 +14,7 @@
     <string name="welcome_permission_title">Can Longcut come along?</string>
     <string name="welcome_permission_body">You can say no to both and still plan routes.</string>
     <string name="welcome_location">Location</string>
-    <string name="welcome_location_why">To plan from where you are and to guide you. Your location stays on your phone.</string>
+    <string name="welcome_location_why">To plan from where you are and to guide you. Your exact location stays on your phone. With Live map and routes on, OpenFreeMap sees which map area you view, and BRouter (brouter.de) receives requests for road sections along your trip.</string>
     <string name="welcome_location_allow">Allow location</string>
     <string name="welcome_location_denied">Not allowed. Pick your starting point yourself, or allow it later in the Android settings. Guidance needs precise location.</string>
     <string name="welcome_notify">Notifications</string>

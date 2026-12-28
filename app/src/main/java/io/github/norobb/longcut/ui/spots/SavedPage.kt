@@ -120,7 +120,7 @@ fun SavedContent(places: List<Hit>, said: String?, back: () -> Unit, import: () 
 /** Null if it cannot be read or is far too large for a list of places. */
 private fun bytes(ctx: Context, uri: Uri): ByteArray? = try {
     ctx.contentResolver.openInputStream(uri)?.use { it.readAtMost(MAX_FILE) }
-} catch (_: IOException) { null } catch (_: SecurityException) { null } catch (_: io.github.norobb.longcut.data.RegionException) { null }
+} catch (_: IOException) { null } catch (_: SecurityException) { null } catch (_: io.github.norobb.longcut.data.RegionException) { null } catch (_: OutOfMemoryError) { null }
 
 private fun export(ctx: Context, places: List<Hit>) {
     val file = File(File(ctx.cacheDir, "share").apply { mkdirs() }, "longcut-places.gpx")

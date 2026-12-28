@@ -15,7 +15,7 @@
     <string name="welcome_permission_title">Longcut sana eşlik etsin mi?</string>
     <string name="welcome_permission_body">İkisine de hayır diyebilir, yine de rota planlayabilirsin.</string>
     <string name="welcome_location">Konum</string>
-    <string name="welcome_location_why">Bulunduğun yerden planlamak ve yönlendirmek için. Konumun telefonda kalır.</string>
+    <string name="welcome_location_why">Bulunduğun yerden planlamak ve yönlendirmek için. Tam konumun telefonda kalır. “Canlı harita ve rotalar” açıkken OpenFreeMap hangi harita alanına baktığını görür, BRouter (brouter.de) ise yolculuğun boyunca uzanan yol kesimleri için istek alır.</string>
     <string name="welcome_location_allow">Konuma izin ver</string>
     <string name="welcome_location_denied">İzin yok. Başlangıcı kendin seç ya da sonra Android ayarlarından izin ver. Yönlendirme kesin konum ister.</string>
     <string name="welcome_notify">Bildirimler</string>

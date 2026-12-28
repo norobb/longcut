@@ -1,6 +1,7 @@
 package io.github.norobb.longcut
 
 import io.github.norobb.longcut.geo.GeoTarget
+import io.github.norobb.longcut.geo.onEarth
 import io.github.norobb.longcut.geo.parseGeo
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -16,6 +17,11 @@ class GeoLinkTest {
         assertEquals(GeoTarget(denia), parseGeo("geo:0,0?z=3&q=38.8404%2C0.1057"))
         assertEquals(GeoTarget(listOf(-33.5, -70.0)), parseGeo("geo:-33.5,-70"))
         assertEquals(GeoTarget(denia), parseGeo("google.navigation:q=38.8404,0.1057&mode=w"))
+    }
+
+    @Test fun onlyPointsOnEarth() {
+        assertEquals(denia, onEarth(denia[0], denia[1]))
+        for ((lat, lon) in listOf(Double.NaN to 0.0, 0.0 to Double.NaN, 91.0 to 0.0, 0.0 to Double.POSITIVE_INFINITY)) assertNull(onEarth(lat, lon))
     }
 
     @Test fun searches() {

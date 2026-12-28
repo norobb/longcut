@@ -19,6 +19,7 @@ import androidx.lifecycle.ViewModel
 import io.github.norobb.longcut.core.Hit
 import io.github.norobb.longcut.data.Appearance
 import io.github.norobb.longcut.data.linkCode
+import io.github.norobb.longcut.geo.onEarth
 import io.github.norobb.longcut.geo.parseGeo
 import io.github.norobb.longcut.data.sharedPlace
 import io.github.norobb.longcut.nav.Guide
@@ -111,7 +112,7 @@ class MainActivity : ComponentActivity() {
                 if (place != null) model.showPoint(place) else Toast.makeText(this, R.string.shared_unknown, Toast.LENGTH_LONG).show()
             }
             ACTION_GO -> {
-                val at = intent.getDoubleArrayExtra(EXTRA_AT)?.toList()?.takeIf { it.size == 2 } ?: return
+                val at = intent.getDoubleArrayExtra(EXTRA_AT)?.takeIf { it.size == 2 }?.let { onEarth(it[0], it[1]) } ?: return
                 home()
                 model.goTo(Hit(intent.getStringExtra(EXTRA_NAME).orEmpty().ifBlank { getString(R.string.map_point) }, kind = "point", at = at))
             }

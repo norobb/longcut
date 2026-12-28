@@ -31,11 +31,11 @@
     <string name="settings_regions_none">Encara cap</string>
     <string name="settings_language">Idioma de l’app</string>
     <string name="settings_privacy">Privadesa</string>
-    <string name="settings_privacy_text">Mapes, rutes i guiatge funcionen al teu telèfon. Longcut es connecta per baixar regions, per a la cerca en línia, fotos, opinions, imatges de satèl·lit i actualitzacions, i per als serveis que configuris amb una clau. Tot es pot deixar desactivat. Un informe només surt quan l’envies.</string>
+    <string name="settings_privacy_text">Mapes, rutes i guiatge funcionen al teu telèfon. Longcut es connecta per baixar regions, per a la cerca en línia, fotos, opinions, imatges de satèl·lit i actualitzacions, i per als serveis que configuris amb una clau. Amb “Mapa i rutes en línia” activat, OpenFreeMap veu quina zona del mapa mires i BRouter (brouter.de) rep sol·licituds de trams de carretera al llarg del teu recorregut. Tot es pot deixar desactivat. Un informe només surt quan l’envies.</string>
     <string name="settings_about">Quant a</string>
     <string name="settings_sources">Fonts i llicències</string>
     <string name="settings_version">Versió</string>
-    <string name="settings_privacy_text_play">Mapes, rutes i guiatge funcionen al teu telèfon. Longcut es connecta per baixar regions, per a la cerca en línia, fotos, opinions i imatges de satèl·lit, i per als serveis que configuris amb una clau. Tot es pot deixar desactivat. Un informe només surt quan l’envies.</string>
+    <string name="settings_privacy_text_play">Mapes, rutes i guiatge funcionen al teu telèfon. Longcut es connecta per baixar regions, per a la cerca en línia, fotos, opinions i imatges de satèl·lit, i per als serveis que configuris amb una clau. Amb “Mapa i rutes en línia” activat, OpenFreeMap veu quina zona del mapa mires i BRouter (brouter.de) rep sol·licituds de trams de carretera al llarg del teu recorregut. Tot es pot deixar desactivat. Un informe només surt quan l’envies.</string>
     <string name="car_on">El cotxe mostra Longcut</string>
     <string name="car_off">El cotxe encara no mostra Longcut</string>
     <string name="car_on_long">El teu cotxe pot mostrar Longcut.</string>

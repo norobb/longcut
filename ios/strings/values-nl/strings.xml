@@ -1,6 +1,6 @@
 <resources>
     <string name="guide_turn_desc">%1$s, over %2$s</string>
-    <string name="location_why">Om te plannen vanaf waar je bent en je de weg te wijzen. Je locatie blijft op je telefoon.</string>
+    <string name="location_why">Om te plannen vanaf waar je bent en je de weg te wijzen. Je exacte locatie blijft op je telefoon. Staat ‘Livekaart en routes’ aan, dan ziet OpenFreeMap welk deel van de kaart je bekijkt en krijgt BRouter (brouter.de) verzoeken om wegdelen langs je route.</string>
     <string name="mic_why">Om een bestemming of een wens te zeggen in plaats van te typen.</string>
     <string name="speech_why">Om wat je zegt om te zetten in tekst.</string>
     <string name="map_label">Kaart</string>

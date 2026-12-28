@@ -1,6 +1,6 @@
 <resources>
     <string name="guide_turn_desc">%1$s, em %2$s</string>
-    <string name="location_why">Para planear a partir de onde estás e guiar-te. A tua localização fica no telemóvel.</string>
+    <string name="location_why">Para planear a partir de onde estás e guiar-te. A tua localização exata fica no telemóvel. Com “Mapa e rotas online” ligado, o OpenFreeMap vê que zona do mapa consultas e o BRouter (brouter.de) recebe pedidos de troços de estrada ao longo do teu trajeto.</string>
     <string name="mic_why">Para dizeres um destino ou um desejo em vez de o escreveres.</string>
     <string name="speech_why">Para transformar em texto o que dizes.</string>
     <string name="map_label">Mapa</string>

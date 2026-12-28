@@ -22941,61 +22941,61 @@
     "ca": {
      "stringUnit": {
       "state": "translated",
-      "value": "Per planificar des d’on ets i guiar-te. La teva ubicació es queda al telèfon."
+      "value": "Per planificar des d’on ets i guiar-te. La teva ubicació exacta es queda al telèfon. Amb “Mapa i rutes en línia” activat, OpenFreeMap veu quina zona del mapa mires i BRouter (brouter.de) rep sol·licituds de trams de carretera al llarg del teu recorregut."
      }
     },
     "de": {
      "stringUnit": {
       "state": "translated",
-      "value": "Damit die Wege dort beginnen, wo du bist, und die Führung dich findet. Dein Standort bleibt auf dem Handy."
+      "value": "Damit die Wege dort beginnen, wo du bist, und die Führung dich findet. Dein genauer Standort bleibt auf dem Handy. Ist „Live-Karte und Routen“ an, sieht OpenFreeMap, welchen Kartenausschnitt du ansiehst, und BRouter (brouter.de) erhält Anfragen für Straßenabschnitte entlang deiner Strecke."
      }
     },
     "en": {
      "stringUnit": {
       "state": "translated",
-      "value": "To plan from where you are and to guide you. Your location stays on your phone."
+      "value": "To plan from where you are and to guide you. Your exact location stays on your phone. With Live map and routes on, OpenFreeMap sees which map area you view, and BRouter (brouter.de) receives requests for road sections along your trip."
      }
     },
     "es": {
      "stringUnit": {
       "state": "translated",
-      "value": "Para planificar desde donde estás y guiarte. Tu ubicación se queda en tu teléfono."
+      "value": "Para planificar desde donde estás y guiarte. Tu ubicación exacta se queda en tu teléfono. Con «Mapa y rutas en línea» activado, OpenFreeMap ve qué zona del mapa miras y BRouter (brouter.de) recibe solicitudes de tramos de carretera a lo largo de tu recorrido."
      }
     },
     "fr": {
      "stringUnit": {
       "state": "translated",
-      "value": "Pour partir de l’endroit où tu es et te guider. Ta position reste sur ton téléphone."
+      "value": "Pour partir de l’endroit où tu es et te guider. Ta position exacte reste sur ton téléphone. Si « Carte et itinéraires en ligne » est activé, OpenFreeMap voit la zone de la carte que tu regardes et BRouter (brouter.de) reçoit des demandes de tronçons de route le long de ton trajet."
      }
     },
     "it": {
      "stringUnit": {
       "state": "translated",
-      "value": "Per partire da dove sei e guidarti. La tua posizione resta sul telefono."
+      "value": "Per partire da dove sei e guidarti. La tua posizione esatta resta sul telefono. Con “Mappa e percorsi online” attivo, OpenFreeMap vede quale zona della mappa guardi e BRouter (brouter.de) riceve richieste di tratti di strada lungo il tuo percorso."
      }
     },
     "nl": {
      "stringUnit": {
       "state": "translated",
-      "value": "Om te plannen vanaf waar je bent en je de weg te wijzen. Je locatie blijft op je telefoon."
+      "value": "Om te plannen vanaf waar je bent en je de weg te wijzen. Je exacte locatie blijft op je telefoon. Staat ‘Livekaart en routes’ aan, dan ziet OpenFreeMap welk deel van de kaart je bekijkt en krijgt BRouter (brouter.de) verzoeken om wegdelen langs je route."
      }
     },
     "pl": {
      "stringUnit": {
       "state": "translated",
-      "value": "Aby planować z miejsca, w którym jesteś, i prowadzić cię. Twoja lokalizacja zostaje w telefonie."
+      "value": "Aby planować z miejsca, w którym jesteś, i prowadzić cię. Twoja dokładna lokalizacja zostaje w telefonie. Po włączeniu opcji „Mapa i trasy online” OpenFreeMap widzi, jaki obszar mapy oglądasz, a BRouter (brouter.de) otrzymuje zapytania o odcinki dróg wzdłuż twojej trasy."
      }
     },
     "pt": {
      "stringUnit": {
       "state": "translated",
-      "value": "Para planear a partir de onde estás e guiar-te. A tua localização fica no telemóvel."
+      "value": "Para planear a partir de onde estás e guiar-te. A tua localização exata fica no telemóvel. Com “Mapa e rotas online” ligado, o OpenFreeMap vê que zona do mapa consultas e o BRouter (brouter.de) recebe pedidos de troços de estrada ao longo do teu trajeto."
      }
     },
     "tr": {
      "stringUnit": {
       "state": "translated",
-      "value": "Bulunduğun yerden plan yapmak ve sana yol göstermek için. Konumun telefonunda kalır."
+      "value": "Bulunduğun yerden plan yapmak ve sana yol göstermek için. Tam konumun telefonunda kalır. “Canlı harita ve rotalar” açıkken OpenFreeMap hangi harita alanına baktığını görür, BRouter (brouter.de) ise yolculuğun boyunca uzanan yol kesimleri için istek alır."
      }
     }
    }
@@ -44131,61 +44131,61 @@
     "ca": {
      "stringUnit": {
       "state": "translated",
-      "value": "Mapes, rutes i guiatge funcionen al teu telèfon. Longcut es connecta per baixar regions, per a la cerca en línia, fotos, opinions, imatges de satèl·lit i actualitzacions, i per als serveis que configuris amb una clau. Tot es pot deixar desactivat. Un informe només surt quan l’envies."
+      "value": "Mapes, rutes i guiatge funcionen al teu telèfon. Longcut es connecta per baixar regions, per a la cerca en línia, fotos, opinions, imatges de satèl·lit i actualitzacions, i per als serveis que configuris amb una clau. Amb “Mapa i rutes en línia” activat, OpenFreeMap veu quina zona del mapa mires i BRouter (brouter.de) rep sol·licituds de trams de carretera al llarg del teu recorregut. Tot es pot deixar desactivat. Un informe només surt quan l’envies."
      }
     },
     "de": {
      "stringUnit": {
       "state": "translated",
-      "value": "Karten, Routen und Führung laufen auf deinem Handy. Ins Netz geht Longcut zum Laden von Regionen, für Onlinesuche, Fotos, Bewertungen, Satellitenbilder und Updates sowie für Dienste, die du mit einem Schlüssel einrichtest. Alles lässt sich weglassen. Eine Meldung geht nur raus, wenn du sie sendest."
+      "value": "Karten, Routen und Führung laufen auf deinem Handy. Ins Netz geht Longcut zum Laden von Regionen, für Onlinesuche, Fotos, Bewertungen, Satellitenbilder und Updates sowie für Dienste, die du mit einem Schlüssel einrichtest. Ist „Live-Karte und Routen“ an, sieht OpenFreeMap, welchen Kartenausschnitt du ansiehst, und BRouter (brouter.de) erhält Anfragen für Straßenabschnitte entlang deiner Strecke. Alles lässt sich weglassen. Eine Meldung geht nur raus, wenn du sie sendest."
      }
     },
     "en": {
      "stringUnit": {
       "state": "translated",
-      "value": "Maps, routes and guidance run on your phone. Longcut goes online to download regions, for online search, photos, reviews, satellite images and updates, and for the services you set up with a key. Each can be left off. A report leaves the phone only when you send it."
+      "value": "Maps, routes and guidance run on your phone. Longcut goes online to download regions, for online search, photos, reviews, satellite images and updates, and for the services you set up with a key. With Live map and routes on, OpenFreeMap sees which map area you view, and BRouter (brouter.de) receives requests for road sections along your trip. Each can be left off. A report leaves the phone only when you send it."
      }
     },
     "es": {
      "stringUnit": {
       "state": "translated",
-      "value": "Mapas, rutas y guiado funcionan en tu teléfono. Longcut se conecta para descargar regiones, para la búsqueda en línea, fotos, opiniones, imágenes de satélite y actualizaciones, y para los servicios que configures con una clave. Todo se puede dejar desactivado. Un informe solo sale cuando lo envías."
+      "value": "Mapas, rutas y guiado funcionan en tu teléfono. Longcut se conecta para descargar regiones, para la búsqueda en línea, fotos, opiniones, imágenes de satélite y actualizaciones, y para los servicios que configures con una clave. Con «Mapa y rutas en línea» activado, OpenFreeMap ve qué zona del mapa miras y BRouter (brouter.de) recibe solicitudes de tramos de carretera a lo largo de tu recorrido. Todo se puede dejar desactivado. Un informe solo sale cuando lo envías."
      }
     },
     "fr": {
      "stringUnit": {
       "state": "translated",
-      "value": "Cartes, itinéraires et guidage fonctionnent sur votre téléphone. Longcut se connecte pour télécharger des régions, pour la recherche en ligne, les photos, les avis, les images satellite et les mises à jour, et pour les services configurés avec une clé. Tout peut rester désactivé. Un signalement ne part que quand vous l’envoyez."
+      "value": "Cartes, itinéraires et guidage fonctionnent sur votre téléphone. Longcut se connecte pour télécharger des régions, pour la recherche en ligne, les photos, les avis, les images satellite et les mises à jour, et pour les services configurés avec une clé. Si « Carte et itinéraires en ligne » est activé, OpenFreeMap voit la zone de la carte que vous regardez et BRouter (brouter.de) reçoit des demandes de tronçons de route le long de votre trajet. Tout peut rester désactivé. Un signalement ne part que quand vous l’envoyez."
      }
     },
     "it": {
      "stringUnit": {
       "state": "translated",
-      "value": "Mappe, percorsi e guida funzionano sul telefono. Longcut va online per scaricare regioni, per ricerca online, foto, recensioni, immagini satellitari e aggiornamenti, e per i servizi configurati con una chiave. Tutto si può lasciare spento. Una segnalazione parte solo quando la invii."
+      "value": "Mappe, percorsi e guida funzionano sul telefono. Longcut va online per scaricare regioni, per ricerca online, foto, recensioni, immagini satellitari e aggiornamenti, e per i servizi configurati con una chiave. Con “Mappa e percorsi online” attivo, OpenFreeMap vede quale zona della mappa guardi e BRouter (brouter.de) riceve richieste di tratti di strada lungo il tuo percorso. Tutto si può lasciare spento. Una segnalazione parte solo quando la invii."
      }
     },
     "nl": {
      "stringUnit": {
       "state": "translated",
-      "value": "Kaarten, routes en begeleiding draaien op je telefoon. Longcut gaat online om regio's te downloaden, voor online zoeken, foto's, beoordelingen, satellietbeelden en updates, en voor diensten die je met een sleutel instelt. Alles kan uit blijven. Een melding gaat alleen weg als je hem verstuurt."
+      "value": "Kaarten, routes en begeleiding draaien op je telefoon. Longcut gaat online om regio's te downloaden, voor online zoeken, foto's, beoordelingen, satellietbeelden en updates, en voor diensten die je met een sleutel instelt. Staat ‘Livekaart en routes’ aan, dan ziet OpenFreeMap welk deel van de kaart je bekijkt en krijgt BRouter (brouter.de) verzoeken om wegdelen langs je route. Alles kan uit blijven. Een melding gaat alleen weg als je hem verstuurt."
      }
     },
     "pl": {
      "stringUnit": {
       "state": "translated",
-      "value": "Mapy, trasy i prowadzenie działają w telefonie. Longcut łączy się z siecią, by pobierać regiony, dla wyszukiwania w sieci, zdjęć, opinii, zdjęć satelitarnych i aktualizacji oraz dla usług ustawionych z kluczem. Wszystko można zostawić wyłączone. Zgłoszenie wychodzi tylko, gdy je wyślesz."
+      "value": "Mapy, trasy i prowadzenie działają w telefonie. Longcut łączy się z siecią, by pobierać regiony, dla wyszukiwania w sieci, zdjęć, opinii, zdjęć satelitarnych i aktualizacji oraz dla usług ustawionych z kluczem. Po włączeniu opcji „Mapa i trasy online” OpenFreeMap widzi, jaki obszar mapy oglądasz, a BRouter (brouter.de) otrzymuje zapytania o odcinki dróg wzdłuż twojej trasy. Wszystko można zostawić wyłączone. Zgłoszenie wychodzi tylko, gdy je wyślesz."
      }
     },
     "pt": {
      "stringUnit": {
       "state": "translated",
-      "value": "Mapas, rotas e orientação funcionam no seu telemóvel. O Longcut liga-se para transferir regiões, para pesquisa online, fotos, avaliações, imagens de satélite e atualizações, e para os serviços que configurar com uma chave. Tudo pode ficar desligado. Um relatório só sai quando o enviar."
+      "value": "Mapas, rotas e orientação funcionam no seu telemóvel. O Longcut liga-se para transferir regiões, para pesquisa online, fotos, avaliações, imagens de satélite e atualizações, e para os serviços que configurar com uma chave. Com “Mapa e rotas online” ligado, o OpenFreeMap vê que zona do mapa consulta e o BRouter (brouter.de) recebe pedidos de troços de estrada ao longo do seu trajeto. Tudo pode ficar desligado. Um relatório só sai quando o enviar."
      }
     },
     "tr": {
      "stringUnit": {
       "state": "translated",
-      "value": "Haritalar, rotalar ve yönlendirme telefonunuzda çalışır. Longcut; bölge indirmek, çevrimiçi arama, fotoğraflar, yorumlar, uydu görüntüleri ve güncellemeler ile anahtarla kurduğunuz hizmetler için internete çıkar. Hepsi kapalı bırakılabilir. Bildirim yalnızca siz gönderdiğinizde çıkar."
+      "value": "Haritalar, rotalar ve yönlendirme telefonunuzda çalışır. Longcut; bölge indirmek, çevrimiçi arama, fotoğraflar, yorumlar, uydu görüntüleri ve güncellemeler ile anahtarla kurduğunuz hizmetler için internete çıkar. “Canlı harita ve rotalar” açıkken OpenFreeMap hangi harita alanına baktığınızı görür, BRouter (brouter.de) ise yolculuğunuz boyunca uzanan yol kesimleri için istek alır. Hepsi kapalı bırakılabilir. Bildirim yalnızca siz gönderdiğinizde çıkar."
      }
     }
    }
@@ -44196,61 +44196,61 @@
     "ca": {
      "stringUnit": {
       "state": "translated",
-      "value": "Mapes, rutes i guiatge funcionen al teu telèfon. Longcut es connecta per baixar regions, per a la cerca en línia, fotos, opinions i imatges de satèl·lit, i per als serveis que configuris amb una clau. Tot es pot deixar desactivat. Un informe només surt quan l’envies."
+      "value": "Mapes, rutes i guiatge funcionen al teu telèfon. Longcut es connecta per baixar regions, per a la cerca en línia, fotos, opinions i imatges de satèl·lit, i per als serveis que configuris amb una clau. Amb “Mapa i rutes en línia” activat, OpenFreeMap veu quina zona del mapa mires i BRouter (brouter.de) rep sol·licituds de trams de carretera al llarg del teu recorregut. Tot es pot deixar desactivat. Un informe només surt quan l’envies."
      }
     },
     "de": {
      "stringUnit": {
       "state": "translated",
-      "value": "Karten, Routen und Führung laufen auf deinem Handy. Ins Netz geht Longcut zum Laden von Regionen, für Onlinesuche, Fotos, Bewertungen und Satellitenbilder sowie für Dienste, die du mit einem Schlüssel einrichtest. Alles lässt sich weglassen. Eine Meldung geht nur raus, wenn du sie sendest."
+      "value": "Karten, Routen und Führung laufen auf deinem Handy. Ins Netz geht Longcut zum Laden von Regionen, für Onlinesuche, Fotos, Bewertungen und Satellitenbilder sowie für Dienste, die du mit einem Schlüssel einrichtest. Ist „Live-Karte und Routen“ an, sieht OpenFreeMap, welchen Kartenausschnitt du ansiehst, und BRouter (brouter.de) erhält Anfragen für Straßenabschnitte entlang deiner Strecke. Alles lässt sich weglassen. Eine Meldung geht nur raus, wenn du sie sendest."
      }
     },
     "en": {
      "stringUnit": {
       "state": "translated",
-      "value": "Maps, routes and guidance run on your phone. Longcut goes online to download regions, for online search, photos, reviews and satellite images, and for the services you set up with a key. Each can be left off. A report leaves the phone only when you send it."
+      "value": "Maps, routes and guidance run on your phone. Longcut goes online to download regions, for online search, photos, reviews and satellite images, and for the services you set up with a key. With Live map and routes on, OpenFreeMap sees which map area you view, and BRouter (brouter.de) receives requests for road sections along your trip. Each can be left off. A report leaves the phone only when you send it."
      }
     },
     "es": {
      "stringUnit": {
       "state": "translated",
-      "value": "Mapas, rutas y guiado funcionan en tu teléfono. Longcut se conecta para descargar regiones, para la búsqueda en línea, fotos, opiniones e imágenes de satélite, y para los servicios que configures con una clave. Todo se puede dejar desactivado. Un informe solo sale cuando lo envías."
+      "value": "Mapas, rutas y guiado funcionan en tu teléfono. Longcut se conecta para descargar regiones, para la búsqueda en línea, fotos, opiniones e imágenes de satélite, y para los servicios que configures con una clave. Con «Mapa y rutas en línea» activado, OpenFreeMap ve qué zona del mapa miras y BRouter (brouter.de) recibe solicitudes de tramos de carretera a lo largo de tu recorrido. Todo se puede dejar desactivado. Un informe solo sale cuando lo envías."
      }
     },
     "fr": {
      "stringUnit": {
       "state": "translated",
-      "value": "Cartes, itinéraires et guidage fonctionnent sur votre téléphone. Longcut se connecte pour télécharger des régions, pour la recherche en ligne, les photos, les avis et les images satellite, et pour les services configurés avec une clé. Tout peut rester désactivé. Un signalement ne part que quand vous l’envoyez."
+      "value": "Cartes, itinéraires et guidage fonctionnent sur votre téléphone. Longcut se connecte pour télécharger des régions, pour la recherche en ligne, les photos, les avis et les images satellite, et pour les services configurés avec une clé. Si « Carte et itinéraires en ligne » est activé, OpenFreeMap voit la zone de la carte que vous regardez et BRouter (brouter.de) reçoit des demandes de tronçons de route le long de votre trajet. Tout peut rester désactivé. Un signalement ne part que quand vous l’envoyez."
      }
     },
     "it": {
      "stringUnit": {
       "state": "translated",
-      "value": "Mappe, percorsi e guida funzionano sul telefono. Longcut va online per scaricare regioni, per ricerca online, foto, recensioni e immagini satellitari, e per i servizi configurati con una chiave. Tutto si può lasciare spento. Una segnalazione parte solo quando la invii."
+      "value": "Mappe, percorsi e guida funzionano sul telefono. Longcut va online per scaricare regioni, per ricerca online, foto, recensioni e immagini satellitari, e per i servizi configurati con una chiave. Con “Mappa e percorsi online” attivo, OpenFreeMap vede quale zona della mappa guardi e BRouter (brouter.de) riceve richieste di tratti di strada lungo il tuo percorso. Tutto si può lasciare spento. Una segnalazione parte solo quando la invii."
      }
     },
     "nl": {
      "stringUnit": {
       "state": "translated",
-      "value": "Kaarten, routes en begeleiding draaien op je telefoon. Longcut gaat online om regio’s te downloaden, voor online zoeken, foto’s, beoordelingen en satellietbeelden, en voor diensten die je met een sleutel instelt. Alles kan uit blijven. Een melding gaat alleen weg als je hem verstuurt."
+      "value": "Kaarten, routes en begeleiding draaien op je telefoon. Longcut gaat online om regio’s te downloaden, voor online zoeken, foto’s, beoordelingen en satellietbeelden, en voor diensten die je met een sleutel instelt. Staat ‘Livekaart en routes’ aan, dan ziet OpenFreeMap welk deel van de kaart je bekijkt en krijgt BRouter (brouter.de) verzoeken om wegdelen langs je route. Alles kan uit blijven. Een melding gaat alleen weg als je hem verstuurt."
      }
     },
     "pl": {
      "stringUnit": {
       "state": "translated",
-      "value": "Mapy, trasy i prowadzenie działają w telefonie. Longcut łączy się z siecią, by pobierać regiony, dla wyszukiwania w sieci, zdjęć, opinii i zdjęć satelitarnych oraz dla usług ustawionych z kluczem. Wszystko można zostawić wyłączone. Zgłoszenie wychodzi tylko, gdy je wyślesz."
+      "value": "Mapy, trasy i prowadzenie działają w telefonie. Longcut łączy się z siecią, by pobierać regiony, dla wyszukiwania w sieci, zdjęć, opinii i zdjęć satelitarnych oraz dla usług ustawionych z kluczem. Po włączeniu opcji „Mapa i trasy online” OpenFreeMap widzi, jaki obszar mapy oglądasz, a BRouter (brouter.de) otrzymuje zapytania o odcinki dróg wzdłuż twojej trasy. Wszystko można zostawić wyłączone. Zgłoszenie wychodzi tylko, gdy je wyślesz."
      }
     },
     "pt": {
      "stringUnit": {
       "state": "translated",
-      "value": "Mapas, rotas e orientação funcionam no seu telemóvel. O Longcut liga-se para transferir regiões, para pesquisa online, fotos, avaliações e imagens de satélite, e para os serviços que configurar com uma chave. Tudo pode ficar desligado. Um relatório só sai quando o enviar."
+      "value": "Mapas, rotas e orientação funcionam no seu telemóvel. O Longcut liga-se para transferir regiões, para pesquisa online, fotos, avaliações e imagens de satélite, e para os serviços que configurar com uma chave. Com “Mapa e rotas online” ligado, o OpenFreeMap vê que zona do mapa consulta e o BRouter (brouter.de) recebe pedidos de troços de estrada ao longo do seu trajeto. Tudo pode ficar desligado. Um relatório só sai quando o enviar."
      }
     },
     "tr": {
      "stringUnit": {
       "state": "translated",
-      "value": "Haritalar, rotalar ve yönlendirme telefonunuzda çalışır. Longcut; bölge indirmek, çevrimiçi arama, fotoğraflar, yorumlar ve uydu görüntüleri ile anahtarla kurduğunuz hizmetler için internete çıkar. Hepsi kapalı bırakılabilir. Bildirim yalnızca siz gönderdiğinizde çıkar."
+      "value": "Haritalar, rotalar ve yönlendirme telefonunuzda çalışır. Longcut; bölge indirmek, çevrimiçi arama, fotoğraflar, yorumlar ve uydu görüntüleri ile anahtarla kurduğunuz hizmetler için internete çıkar. “Canlı harita ve rotalar” açıkken OpenFreeMap hangi harita alanına baktığınızı görür, BRouter (brouter.de) ise yolculuğunuz boyunca uzanan yol kesimleri için istek alır. Hepsi kapalı bırakılabilir. Bildirim yalnızca siz gönderdiğinizde çıkar."
      }
     }
    }
@@ -58171,61 +58171,61 @@
     "ca": {
      "stringUnit": {
       "state": "translated",
-      "value": "Per sortir des d’on ets i guiar-te. La ubicació es queda al mòbil."
+      "value": "Per sortir des d’on ets i guiar-te. La ubicació exacta es queda al mòbil. Amb “Mapa i rutes en línia” activat, OpenFreeMap veu quina zona del mapa mires i BRouter (brouter.de) rep sol·licituds de trams de carretera al llarg del teu recorregut."
      }
     },
     "de": {
      "stringUnit": {
       "state": "translated",
-      "value": "Um von dir aus zu planen und dich zu führen. Dein Standort bleibt auf dem Handy."
+      "value": "Um von dir aus zu planen und dich zu führen. Dein genauer Standort bleibt auf dem Handy. Ist „Live-Karte und Routen“ an, sieht OpenFreeMap, welchen Kartenausschnitt du ansiehst, und BRouter (brouter.de) erhält Anfragen für Straßenabschnitte entlang deiner Strecke."
      }
     },
     "en": {
      "stringUnit": {
       "state": "translated",
-      "value": "To plan from where you are and to guide you. Your location stays on your phone."
+      "value": "To plan from where you are and to guide you. Your exact location stays on your phone. With Live map and routes on, OpenFreeMap sees which map area you view, and BRouter (brouter.de) receives requests for road sections along your trip."
      }
     },
     "es": {
      "stringUnit": {
       "state": "translated",
-      "value": "Para planear desde donde estás y guiarte. Tu ubicación no sale del móvil."
+      "value": "Para planear desde donde estás y guiarte. Tu ubicación exacta no sale del móvil. Con «Mapa y rutas en línea» activado, OpenFreeMap ve qué zona del mapa miras y BRouter (brouter.de) recibe solicitudes de tramos de carretera a lo largo de tu recorrido."
      }
     },
     "fr": {
      "stringUnit": {
       "state": "translated",
-      "value": "Pour partir d’où tu es et te guider. Ta position reste sur ton téléphone."
+      "value": "Pour partir d’où tu es et te guider. Ta position exacte reste sur ton téléphone. Si « Carte et itinéraires en ligne » est activé, OpenFreeMap voit la zone de la carte que tu regardes et BRouter (brouter.de) reçoit des demandes de tronçons de route le long de ton trajet."
      }
     },
     "it": {
      "stringUnit": {
       "state": "translated",
-      "value": "Per partire da dove sei e guidarti. La posizione resta sul telefono."
+      "value": "Per partire da dove sei e guidarti. La posizione esatta resta sul telefono. Con “Mappa e percorsi online” attivo, OpenFreeMap vede quale zona della mappa guardi e BRouter (brouter.de) riceve richieste di tratti di strada lungo il tuo percorso."
      }
     },
     "nl": {
      "stringUnit": {
       "state": "translated",
-      "value": "Om te plannen vanaf waar je bent en je te leiden. Je locatie blijft op je telefoon."
+      "value": "Om te plannen vanaf waar je bent en je te leiden. Je exacte locatie blijft op je telefoon. Staat ‘Livekaart en routes’ aan, dan ziet OpenFreeMap welk deel van de kaart je bekijkt en krijgt BRouter (brouter.de) verzoeken om wegdelen langs je route."
      }
     },
     "pl": {
      "stringUnit": {
       "state": "translated",
-      "value": "By planować od miejsca, gdzie jesteś, i cię prowadzić. Lokalizacja zostaje na telefonie."
+      "value": "By planować od miejsca, gdzie jesteś, i cię prowadzić. Dokładna lokalizacja zostaje na telefonie. Po włączeniu opcji „Mapa i trasy online” OpenFreeMap widzi, jaki obszar mapy oglądasz, a BRouter (brouter.de) otrzymuje zapytania o odcinki dróg wzdłuż twojej trasy."
      }
     },
     "pt": {
      "stringUnit": {
       "state": "translated",
-      "value": "Para partir de onde estás e te guiar. A localização fica no telemóvel."
+      "value": "Para partir de onde estás e te guiar. A localização exata fica no telemóvel. Com “Mapa e rotas online” ligado, o OpenFreeMap vê que zona do mapa consultas e o BRouter (brouter.de) recebe pedidos de troços de estrada ao longo do teu trajeto."
      }
     },
     "tr": {
      "stringUnit": {
       "state": "translated",
-      "value": "Bulunduğun yerden planlamak ve yönlendirmek için. Konumun telefonda kalır."
+      "value": "Bulunduğun yerden planlamak ve yönlendirmek için. Tam konumun telefonda kalır. “Canlı harita ve rotalar” açıkken OpenFreeMap hangi harita alanına baktığını görür, BRouter (brouter.de) ise yolculuğun boyunca uzanan yol kesimleri için istek alır."
      }
     }
    }

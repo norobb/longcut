@@ -1,14 +1,14 @@
 # Longcut on the iPhone
 
-The port of the Android app in `ios/`: SwiftUI, MapLibre Native iOS 7.1.0 and the same Rust core (`ffi/`, a C ABI with JSON in and out). iOS 17 or newer. A new installation enables live maps and on-device routing outside downloaded regions. An upgrade keeps the saved online map setting.
+The port of the Android app in `ios/`: SwiftUI, MapLibre Native iOS 7.1.0 and the same Rust core (`ffi/`, a C ABI with JSON in and out). iOS 17 or newer. Live maps and on-device routing outside downloaded regions are off on a new installation. An upgrade keeps the saved online map setting.
 
 **Never run on a real iPhone.** CI has seen it in the simulator only.
 
 ## Plan without a download
 
-Tap the start field, choose an address or coordinates, then choose the destination. You can also start from your current location. The phone computes alternatives as soon as both points are set. Change either endpoint above the map to plan again. Use the map button at the bottom to download regions for offline use.
+Turn on **Live map and routes** in the welcome, in the hint on the home screen or in the settings. Tap the start field, choose an address or coordinates, then choose the destination. You can also start from your current location. The phone computes alternatives as soon as both points are set. Change either endpoint above the map to plan again. Use the map button at the bottom to download regions for offline use.
 
-In **Settings → Internet**, **Live map and routes** controls OpenFreeMap tiles and on-demand roads. **Online search** controls address lookup separately. A search that needs the web sends the query and, if available, a coarse location rounded to 0.1° to Photon. Spanish house numbers may also use CartoCiudad. Coordinate pairs can be resolved locally.
+In **Settings → Internet**, **Live map and routes** controls OpenFreeMap tiles and on-demand roads. While it is on, OpenFreeMap sees which map area you view and BRouter which road sections you load. **Online search** controls address lookup separately. A search that needs the web sends the query and, if available, a coarse location rounded to 0.1° to Photon. Spanish house numbers may also use CartoCiudad. Coordinate pairs can be resolved locally.
 
 The app tries the installed routing graphs first. Outside their coverage, it reads fixed 1/32-degree road sections directly from BRouter over HTTPS. A manual start can preload one section. The requested byte ranges can reveal the approximate trip area. The phone checks the file version and checksums, joins the sections using the shared Rust decoder in `cells/` and runs Longcut's own router. There is no routing API. Guidance and rerouting use the same local engine.
 

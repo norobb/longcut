@@ -1,6 +1,6 @@
 <resources>
     <string name="guide_turn_desc">%1$s, dans %2$s</string>
-    <string name="location_why">Pour partir de l’endroit où tu es et te guider. Ta position reste sur ton téléphone.</string>
+    <string name="location_why">Pour partir de l’endroit où tu es et te guider. Ta position exacte reste sur ton téléphone. Si « Carte et itinéraires en ligne » est activé, OpenFreeMap voit la zone de la carte que tu regardes et BRouter (brouter.de) reçoit des demandes de tronçons de route le long de ton trajet.</string>
     <string name="mic_why">Pour dire une destination ou un souhait au lieu de l’écrire.</string>
     <string name="speech_why">Pour transformer en texte ce que tu dis.</string>
     <string name="map_label">Carte</string>

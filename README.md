@@ -231,13 +231,13 @@ Is your area missing? Ask for it on the regions page of the app, or under the re
 
 1. Download the APK from [the latest release](https://github.com/norobb/longcut/releases/latest). Android 10 or newer, arm64. Each release also has a `-debug` APK: larger, slower, for hunting faults. The newest untested build of `main` is in the [`ci` prerelease](https://github.com/norobb/longcut/releases/tag/ci). All of them can replace each other, except that Android never goes back to an older version.
 2. Open it and allow your browser or file manager to install it. It does not come from the Play Store.
-3. Choose a starting point and destination on the map. You can enter both addresses without granting location permission. Download a region whenever you want offline search, maps and routing.
+3. Download a region for offline search, maps and routing, or turn on **Live map and routes** to plan without one. Then choose a starting point and destination on the map. You can enter both addresses without granting location permission.
 
-**Live planning on Android and iPhone.** New installs enable **Settings → Internet → Live map and routes**. Existing installs keep their saved choice. Online address search has a separate switch. Longcut uses installed maps first. Beyond their coverage it fetches small road sections from BRouter and computes alternatives, round trips and reroutes on the phone. Android Auto uses the same setting.
+**Live planning on Android and iPhone.** Turn on **Settings → Internet → Live map and routes**, also offered in the welcome. It is off on new installs; existing installs keep their saved choice. While it is on, OpenFreeMap sees which map area you view and BRouter gets requests for road sections along your trip. Online address search has a separate switch. Longcut uses installed maps first. Beyond their coverage it fetches small road sections from BRouter and computes alternatives, round trips and reroutes on the phone. Android Auto uses the same setting.
 
 New areas need connectivity. A manual start can preload one road section while you enter the destination. Each attempt is limited to 96 sections and 24 MB. A wider retry can find detours, but long trips may exceed these limits. Network speed, trip length and device performance affect the two-second target. On-demand routing estimates scenery from road attributes and lacks street names for spoken directions. Downloaded regions include richer data.
 
-**iPhone (alpha).** Releases from 1.2.0 on also carry an unsigned IPA for iOS 17 or newer. The ones in 1.2.0 to 1.3.0 are an early sketch; the full port is the prerelease [`ios-v1.3.0`](https://github.com/norobb/longcut/releases/tag/ios-v1.3.0). Neither has run on a real iPhone, and iOS does not take the file as it is: sign it with your own Apple ID through [SideStore](https://sidestore.io) or [AltStore](https://altstore.io) and refresh it every 7 days. What differs from Android and what is unchecked is in [docs/IOS.md](docs/IOS.md).
+**iPhone (alpha).** Releases from 1.2.0 on also carry an unsigned IPA for iOS 17 or newer. The ones in 1.2.0 to 1.3.0 are an early sketch; from 1.3.1 on it is the full port. None has run on a real iPhone, and iOS does not take the file as it is: sign it with your own Apple ID through [SideStore](https://sidestore.io) or [AltStore](https://altstore.io) and refresh it every 7 days. What differs from Android and what is unchecked is in [docs/IOS.md](docs/IOS.md).
 
 > [!TIP]
 > In a car, Android Auto only shows navigation apps that look as if they came from Google Play. Longcut can arrange that itself: Settings → Android Auto. It needs the free helper app [Shizuku](https://shizuku.rikka.app/), asks you to confirm one more installation and keeps your data. After an update, do it again if Shizuku was not running.
@@ -947,8 +947,8 @@ No account, no tracker, no server of ours. Routes are computed on the phone. The
 | Ask for a missing map, in the app or the web navigator | when you send it | [ntfy.sh](https://ntfy.sh), from where a workflow on GitHub builds the map and adds it | The town you typed, or the place rounded to 0.01° (about 1 km; app only). No name. Public there |
 | Natural voice | on request | GitHub (sherpa-onnx release) | An ordinary request |
 | Reviews on Google Maps | on tap | Google, in your browser | The place's name and address |
-| Streamed map | on for new Android and iPhone installs | [OpenFreeMap](https://openfreemap.org) | Which map tiles you look at |
-| On-demand roads outside installed regions | with the live map | [BRouter](https://brouter.de) | Byte ranges for road sections near a chosen start and along the trip. These reveal the approximate area |
+| Streamed map (Live map and routes) | off | [OpenFreeMap](https://openfreemap.org) | Which map tiles you look at |
+| On-demand roads outside installed regions (Live map and routes) | off | [BRouter](https://brouter.de) | Byte ranges for road sections near a chosen start and along the trip. These reveal the approximate area |
 | Satellite view | off | EOX, USGS, IGN (France and Spain), PDOK, GUGiK, ČÚZK, Hamburg LGV | Which map tiles you look at |
 | Traffic, accidents and closures, car only | off | Autobahn GmbH, DGT, Servei Català de Trànsit, Bison Futé, NDW, NYC Open Data, TomTom with your key | Motorway numbers or, for TomTom, the area |
 | Official list of speed cameras in Spain, once a week | off | DGT | An ordinary request; the whole list comes and stays on the phone |

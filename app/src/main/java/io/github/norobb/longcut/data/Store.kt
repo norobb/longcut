@@ -95,7 +95,6 @@ data class Settings(
     val units: Units = Units.AUTO,
     val satellite: Boolean = false,
     /** Was ab Werk an ist, schickt wenig und erst beim Benutzen; jedes lässt sich abschalten. */
-    val onlineMap: Boolean = true,
     val onlineSearch: Boolean = true,
     val onlinePlaces: Boolean = true,
     /** The line that says whole sentences need an AI key was closed. */
@@ -106,6 +105,7 @@ data class Settings(
     val ci: Boolean? = null,
     val debugApk: Boolean? = null,
     /** Alles Folgende geht ins Netz oder ist rechtlich heikel und bleibt ab Werk aus. */
+    val onlineMap: Boolean = false,
     val liveTraffic: Boolean = false,
     /** Spain's official list of cameras, once a week, besides those that come with the region. */
     val cameraList: Boolean = false,
@@ -222,7 +222,7 @@ class Store(ctx: Context, private val onPlaces: () -> Unit = {}) {
     fun addFavourites(list: List<Hit>): Int {
         val new = list.map { it.copy(id = null, distM = null, missing = null) }.distinctBy { it.at }.filter { h -> favourites.none { it.at == h.at } }
         favourites = favourites + new
-        if (new.isNotEmpty()) write(File(dir, "favourites.json"), HITS, favourites)
+        if (new.isNotEmpty()) { write(File(dir, "favourites.json"), HITS, favourites); onPlaces() }
         return new.size
     }
 

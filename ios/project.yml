@@ -87,7 +87,7 @@ targets:
         UIAppFonts: [NationalPark.ttf]
         NSSupportsLiveActivities: true
         UIBackgroundModes: [location, audio]
-        NSLocationWhenInUseUsageDescription: To plan from where you are and to guide you. Your location stays on your phone.
+        NSLocationWhenInUseUsageDescription: To plan from where you are and to guide you. Your exact location stays on your phone. With Live map and routes on, OpenFreeMap sees which map area you view, and BRouter (brouter.de) receives requests for road sections along your trip.
         NSMicrophoneUsageDescription: To say a destination or a wish instead of typing it.
         NSSpeechRecognitionUsageDescription: To turn what you say into text.
         NSLocationTemporaryUsageDescriptionDictionary:

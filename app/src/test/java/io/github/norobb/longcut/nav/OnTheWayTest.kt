@@ -48,6 +48,18 @@ class OnTheWayTest {
         val new = listOf(53.55, 10.001)
         assertEquals(listOf(a, new, b), withStop(line, listOf(a, b), new, 0.0))
         assertEquals(listOf(a, b), withStop(line, listOf(a, b), a, 0.0))
+        // Ten are the most the core takes.
+        val many = (0..9).map { listOf(53.51 + it * 0.001, 10.0) }
+        assertEquals(many.take(9) + listOf(b), withStop(line, many, b, 0.0))
+    }
+
+    @Test fun whoAsksAgainKeepsWhatWasAskedFor() {
+        val s = driving(emptyList(), 50.0).session.copy(state = NavState(m = 3_000.0))
+        val behind = listOf(53.505, 10.0)
+        val ahead = listOf(53.57, 10.0)
+        val both = Change().stop(s, ahead).way(Kind.SCENIC).stop(s, behind)
+        assertEquals(Kind.SCENIC, both.kind)
+        assertEquals(listOf(behind, ahead), both.via)
     }
 
     private fun event(id: String, kind: LiveKind, lat: Double, delay: Int? = null, closed: Boolean = false) = LiveEvent(id, kind, listOf(listOf(lat, 10.0)), delayS = delay, closed = closed, source = "t")

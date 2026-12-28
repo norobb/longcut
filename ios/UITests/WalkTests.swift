@@ -25,6 +25,10 @@ final class WalkTests: XCTestCase {
         XCTAssert(app.buttons["welcome.skip"].waitForExistence(timeout: 60))
         app.buttons["welcome.skip"].tap()
         XCTAssert(app.buttons["search.start"].waitForExistence(timeout: 15))
+        // Off on a new install: the hint on the home screen turns it on.
+        let live = app.buttons["Live map and routes"]
+        XCTAssert(live.waitForExistence(timeout: 10), "the live map is on without being asked for")
+        live.tap()
         sleep(3)
         shot(app, "live-home")
         app.buttons["search.start"].tap()
@@ -229,8 +233,8 @@ final class WalkTests: XCTestCase {
         app.buttons.matching(NSPredicate(format: "label == %@ AND identifier != 'delete.new-york'", word)).firstMatch.tap()
         XCTAssert(app.descendants(matching: .any)["installed.new-york"].waitForNonExistence(timeout: 20), "region not deleted")
         back(app)
-        // Live planning remains available after deleting the last offline map.
-        XCTAssert(app.buttons["round.menu"].waitForExistence(timeout: 20))
+        // The core has let go of it: with the live map off no round trip is offered any more.
+        XCTAssert(app.buttons["round.menu"].waitForNonExistence(timeout: 20), "the core still holds the region")
         sleep(3)
         shot(app, "\(tag)-8-deleted-large-text")
 

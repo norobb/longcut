@@ -29,6 +29,8 @@ import org.xml.sax.ext.DefaultHandler2
 data class Imported(val places: List<Hit>, val without: Int = 0)
 
 const val MAX_FILE = 20 * 1024 * 1024
+/** JSON and CSV are held in memory as a whole, many times their size. Takeout needs about 500 bytes a place. */
+private const val MAX_TREE = 5 * 1024 * 1024
 private const val MAX_PLACES = 2_000
 
 /** Null for a file that is none of these. What it is shows in its content, not in its name. */
@@ -37,18 +39,24 @@ fun parsePlaces(bytes: ByteArray): Imported? = try {
     when {
         bytes.size > 3 && bytes[0] == 'P'.code.toByte() && bytes[1] == 'K'.code.toByte() -> kmz(bytes)?.let(::parsePlaces)
         head.startsWith("<") -> xml(ByteArrayInputStream(bytes))
+        bytes.size > MAX_TREE -> null
         head.startsWith("{") -> geoJson(Json.parseToJsonElement(bytes.decodeToString().trimStart('\uFEFF')))
         ',' in head.lineSequence().first() -> csv(bytes.decodeToString().trimStart('\uFEFF'))
         else -> null
     }?.let { r -> r.copy(places = r.places.distinctBy { it.at }.take(MAX_PLACES)) }
 } catch (_: Exception) {
     null
+} catch (_: VirtualMachineError) {
+    // Too large or nested too deeply for this phone.
+    null
 }
 
 private fun kmz(bytes: ByteArray): ByteArray? = ZipInputStream(ByteArrayInputStream(bytes)).use { zip ->
-    generateSequence { zip.nextEntry }.firstOrNull { !it.isDirectory && it.name.endsWith(".kml", true) } ?: return null
-    // A tiny archive may unpack to gigabytes. `<` keeps an archive in the archive from going round in circles.
-    zip.readAtMostOrNull(MAX_FILE)?.takeIf { b -> b.any { it == '<'.code.toByte() } && b[0] != 'P'.code.toByte() }
+    // A tiny archive may unpack to gigabytes, also in the entries before the one that counts: skipping unpacks them too.
+    var left = MAX_FILE
+    while (!(zip.nextEntry ?: return null).name.endsWith(".kml", true)) left -= zip.readAtMostOrNull(left)?.size ?: return null
+    // `<` keeps an archive in the archive from going round in circles.
+    zip.readAtMostOrNull(left)?.takeIf { b -> b.any { it == '<'.code.toByte() } && b[0] != 'P'.code.toByte() }
 }
 
 private fun InputStream.readAtMostOrNull(max: Int): ByteArray? {

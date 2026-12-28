@@ -40,9 +40,15 @@ class RoadCellsTest {
     private val from = listOf(0.015, 0.0292)
     private val to = listOf(0.015, 0.0348)
 
-    @Test fun noDownloadOrLocationRequiredAndSavedOptOutSurvives() {
-        assertTrue(Settings().onlineMap)
-        assertFalse(AppJson.decodeFromString(Settings.serializer(), """{"onlineMap":false}""").onlineMap)
+    @Test fun liveMapIsOptInAndSavedChoiceSurvives() {
+        fun read(json: String) = AppJson.decodeFromString(Settings.serializer(), json)
+        assertFalse(Settings().onlineMap)
+        for (on in listOf(true, false)) {
+            assertEquals(on, read("""{"onlineMap":$on}""").onlineMap)
+            // Written even where it equals the default, so a later change of the default cannot flip it.
+            assertTrue("\"onlineMap\":$on" in AppJson.encodeToString(Settings.serializer(), Settings(onlineMap = on)))
+        }
+        assertEquals(Settings(welcomed = true, satellite = true), read("""{"welcomed":true,"satellite":true}"""))
         assertNull(notice(Access.ASK, null, emptyList(), emptySet(), live = true))
     }
 

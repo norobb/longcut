@@ -36,8 +36,7 @@ fun parseGeo(uri: String): GeoTarget? {
 
 private const val MAX_TEXT = 200
 
-private fun point(m: MatchResult): LatLon? {
-    val lat = m.groupValues[1].toDouble()
-    val lon = m.groupValues[2].toDouble()
-    return if (lat in -90.0..90.0 && lon in -180.0..180.0) listOf(lat, lon) else null
-}
+private fun point(m: MatchResult) = onEarth(m.groupValues[1].toDouble(), m.groupValues[2].toDouble())
+
+/** Null for what is no point on earth, NaN too. */
+fun onEarth(lat: Double, lon: Double): LatLon? = if (lat in -90.0..90.0 && lon in -180.0..180.0) listOf(lat, lon) else null

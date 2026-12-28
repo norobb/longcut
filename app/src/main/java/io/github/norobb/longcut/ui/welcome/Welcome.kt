@@ -106,7 +106,7 @@ data class WelcomeState(
     val hasKey: Boolean = false,
     /** Null = es gibt noch keine Region für echte Beispielwege. */
     val examples: List<Example>? = null,
-    val live: Boolean = true,
+    val live: Boolean = false,
 )
 
 class WelcomeActions(
@@ -205,6 +205,7 @@ fun WelcomeContent(s: WelcomeState, a: WelcomeActions, pairs: (@Composable () ->
                     val next = when {
                         s.step == STEPS - 1 -> R.string.welcome_done
                         s.step == 1 && s.taste.all { it == 0f } -> R.string.welcome_skip_likes
+                        s.step == 3 && !s.live && s.regions.rows.none { it.installed } -> R.string.welcome_skip_region
                         s.step == 4 && !s.hasKey -> R.string.welcome_skip_keys
                         else -> R.string.welcome_next
                     }

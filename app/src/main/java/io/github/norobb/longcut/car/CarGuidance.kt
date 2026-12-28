@@ -149,7 +149,7 @@ internal fun guideKey(ctx: CarContext, s: GuideState): Any {
     val res = ctx.resources
     return listOf(
         System.identityHashCode(s.session.route), s.rerouting, s.approaching, v?.offRoute, s.weakGps && !s.coasting, v?.step,
-        v?.let { res.distance(it.stepDistM) }, v?.let { res.distance(it.leftM) }, v?.let { (it.leftS / 60).toInt() }, s.approaching && s.toStart > 0,
+        v?.let { res.distance(it.stepDistM) }, v?.let { res.distance(it.leftM) }, v?.let { (it.leftS / 60).toInt() }, if (s.approaching) res.distance(s.toStart) else null,
     )
 }
 

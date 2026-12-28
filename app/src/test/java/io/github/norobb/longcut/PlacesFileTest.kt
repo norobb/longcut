@@ -4,6 +4,7 @@ import io.github.norobb.longcut.core.Hit
 import io.github.norobb.longcut.data.Spot
 import io.github.norobb.longcut.data.contactQuery
 import io.github.norobb.longcut.data.linkPoint
+import io.github.norobb.longcut.data.MAX_FILE
 import io.github.norobb.longcut.data.parsePlaces
 import io.github.norobb.longcut.data.placeText
 import io.github.norobb.longcut.data.placesGpx
@@ -29,6 +30,13 @@ class PlacesFileTest {
         assertEquals(Hit("Castell & more", "Dénia", "point", castle), a)
         val zip = ByteArrayOutputStream().also { o -> ZipOutputStream(o).use { it.putNextEntry(ZipEntry("images/x.png")); it.write(1); it.closeEntry(); it.putNextEntry(ZipEntry("doc.kml")); it.write(kml.encodeToByteArray()); it.closeEntry() } }
         assertEquals(a, parsePlaces(zip.toByteArray())!!.places.single())
+    }
+
+    @Test fun hugeFilesAreRefused() {
+        val zip = ByteArrayOutputStream().also { o -> ZipOutputStream(o).use { it.putNextEntry(ZipEntry("x.png")); it.write(ByteArray(MAX_FILE + 1)); it.putNextEntry(ZipEntry("doc.kml")); it.write(kml.encodeToByteArray()) } }
+        assertNull(parsePlaces(zip.toByteArray()))
+        assertNull(parsePlaces(("name,lat,lon\nA,1.5,2.5\n" + "\n".repeat(6_000_000)).encodeToByteArray()))
+        assertNull(parsePlaces(("{\"features\":" + "[".repeat(4_000_000)).encodeToByteArray()))
     }
 
     @Test fun ownExportComesBackUnchanged() {

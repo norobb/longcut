@@ -15,7 +15,7 @@
     <string name="welcome_permission_title">Longcut può venire con te?</string>
     <string name="welcome_permission_body">Puoi dire di no a entrambi e preparare comunque percorsi.</string>
     <string name="welcome_location">Posizione</string>
-    <string name="welcome_location_why">Per partire da dove sei e guidarti. La posizione resta sul telefono.</string>
+    <string name="welcome_location_why">Per partire da dove sei e guidarti. La posizione esatta resta sul telefono. Con “Mappa e percorsi online” attivo, OpenFreeMap vede quale zona della mappa guardi e BRouter (brouter.de) riceve richieste di tratti di strada lungo il tuo percorso.</string>
     <string name="welcome_location_allow">Consenti posizione</string>
     <string name="welcome_location_denied">Non consentita. Scegli tu la partenza, o consentila dopo nelle impostazioni di Android. La guida richiede la posizione precisa.</string>
     <string name="welcome_notify">Notifiche</string>

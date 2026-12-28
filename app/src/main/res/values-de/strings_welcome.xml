@@ -14,7 +14,7 @@
     <string name="welcome_permission_title">Darf Longcut mitkommen?</string>
     <string name="welcome_permission_body">Du kannst beides ablehnen und trotzdem Wege planen.</string>
     <string name="welcome_location">Standort</string>
-    <string name="welcome_location_why">Um von dir aus zu planen und dich zu führen. Dein Standort bleibt auf dem Handy.</string>
+    <string name="welcome_location_why">Um von dir aus zu planen und dich zu führen. Dein genauer Standort bleibt auf dem Handy. Ist „Live-Karte und Routen“ an, sieht OpenFreeMap, welchen Kartenausschnitt du ansiehst, und BRouter (brouter.de) erhält Anfragen für Straßenabschnitte entlang deiner Strecke.</string>
     <string name="welcome_location_allow">Standort erlauben</string>
     <string name="welcome_location_denied">Nicht erlaubt. Wähle den Start selbst oder erlaube ihn später in den Android-Einstellungen. Die Führung braucht den genauen Standort.</string>
     <string name="welcome_notify">Benachrichtigungen</string>

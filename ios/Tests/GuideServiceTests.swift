@@ -75,6 +75,20 @@ import XCTest
         XCTAssertFalse(phone.running)
     }
 
+    func testTakingAnOfferKeepsTheTurnsUntilTheNewRouteIsThere() async throws {
+        let (core, files, route) = try await setUp()
+        let guide = guide(core, files)
+        guide.start(Session(route: route, profile: .foot, started: clock.epoch))
+        go(guide, route, 0)
+        go(guide, route, 100)
+        guide.state?.offer = Offer(savedS: 300, closed: false)
+        guide.answer(true)
+        XCTAssertEqual(guide.state?.rerouting, false)
+        XCTAssertNil(guide.state?.offer)
+        await guide.service?.rerouting?.value
+        XCTAssertNotNil(guide.state?.session.done, "no new route")
+    }
+
     func testASharedRouteIsLedBackToAndNotReplaced() async throws {
         let (core, files, route) = try await setUp()
         let guide = guide(core, files)

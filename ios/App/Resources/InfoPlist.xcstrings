@@ -70,61 +70,61 @@
     "ca": {
      "stringUnit": {
       "state": "translated",
-      "value": "Per planificar des d’on ets i guiar-te. La teva ubicació es queda al telèfon."
+      "value": "Per planificar des d’on ets i guiar-te. La teva ubicació exacta es queda al telèfon. Amb “Mapa i rutes en línia” activat, OpenFreeMap veu quina zona del mapa mires i BRouter (brouter.de) rep sol·licituds de trams de carretera al llarg del teu recorregut."
      }
     },
     "de": {
      "stringUnit": {
       "state": "translated",
-      "value": "Damit die Wege dort beginnen, wo du bist, und die Führung dich findet. Dein Standort bleibt auf dem Handy."
+      "value": "Damit die Wege dort beginnen, wo du bist, und die Führung dich findet. Dein genauer Standort bleibt auf dem Handy. Ist „Live-Karte und Routen“ an, sieht OpenFreeMap, welchen Kartenausschnitt du ansiehst, und BRouter (brouter.de) erhält Anfragen für Straßenabschnitte entlang deiner Strecke."
      }
     },
     "en": {
      "stringUnit": {
       "state": "translated",
-      "value": "To plan from where you are and to guide you. Your location stays on your phone."
+      "value": "To plan from where you are and to guide you. Your exact location stays on your phone. With Live map and routes on, OpenFreeMap sees which map area you view, and BRouter (brouter.de) receives requests for road sections along your trip."
      }
     },
     "es": {
      "stringUnit": {
       "state": "translated",
-      "value": "Para planificar desde donde estás y guiarte. Tu ubicación se queda en tu teléfono."
+      "value": "Para planificar desde donde estás y guiarte. Tu ubicación exacta se queda en tu teléfono. Con «Mapa y rutas en línea» activado, OpenFreeMap ve qué zona del mapa miras y BRouter (brouter.de) recibe solicitudes de tramos de carretera a lo largo de tu recorrido."
      }
     },
     "fr": {
      "stringUnit": {
       "state": "translated",
-      "value": "Pour partir de l’endroit où tu es et te guider. Ta position reste sur ton téléphone."
+      "value": "Pour partir de l’endroit où tu es et te guider. Ta position exacte reste sur ton téléphone. Si « Carte et itinéraires en ligne » est activé, OpenFreeMap voit la zone de la carte que tu regardes et BRouter (brouter.de) reçoit des demandes de tronçons de route le long de ton trajet."
      }
     },
     "it": {
      "stringUnit": {
       "state": "translated",
-      "value": "Per partire da dove sei e guidarti. La tua posizione resta sul telefono."
+      "value": "Per partire da dove sei e guidarti. La tua posizione esatta resta sul telefono. Con “Mappa e percorsi online” attivo, OpenFreeMap vede quale zona della mappa guardi e BRouter (brouter.de) riceve richieste di tratti di strada lungo il tuo percorso."
      }
     },
     "nl": {
      "stringUnit": {
       "state": "translated",
-      "value": "Om te plannen vanaf waar je bent en je de weg te wijzen. Je locatie blijft op je telefoon."
+      "value": "Om te plannen vanaf waar je bent en je de weg te wijzen. Je exacte locatie blijft op je telefoon. Staat ‘Livekaart en routes’ aan, dan ziet OpenFreeMap welk deel van de kaart je bekijkt en krijgt BRouter (brouter.de) verzoeken om wegdelen langs je route."
      }
     },
     "pl": {
      "stringUnit": {
       "state": "translated",
-      "value": "Aby planować z miejsca, w którym jesteś, i prowadzić cię. Twoja lokalizacja zostaje w telefonie."
+      "value": "Aby planować z miejsca, w którym jesteś, i prowadzić cię. Twoja dokładna lokalizacja zostaje w telefonie. Po włączeniu opcji „Mapa i trasy online” OpenFreeMap widzi, jaki obszar mapy oglądasz, a BRouter (brouter.de) otrzymuje zapytania o odcinki dróg wzdłuż twojej trasy."
      }
     },
     "pt": {
      "stringUnit": {
       "state": "translated",
-      "value": "Para planear a partir de onde estás e guiar-te. A tua localização fica no telemóvel."
+      "value": "Para planear a partir de onde estás e guiar-te. A tua localização exata fica no telemóvel. Com “Mapa e rotas online” ligado, o OpenFreeMap vê que zona do mapa consultas e o BRouter (brouter.de) recebe pedidos de troços de estrada ao longo do teu trajeto."
      }
     },
     "tr": {
      "stringUnit": {
       "state": "translated",
-      "value": "Bulunduğun yerden plan yapmak ve sana yol göstermek için. Konumun telefonunda kalır."
+      "value": "Bulunduğun yerden plan yapmak ve sana yol göstermek için. Tam konumun telefonunda kalır. “Canlı harita ve rotalar” açıkken OpenFreeMap hangi harita alanına baktığını görür, BRouter (brouter.de) ise yolculuğun boyunca uzanan yol kesimleri için istek alır."
      }
     }
    }

@@ -68,14 +68,14 @@ suspend fun App.along(s: GuideState, cats: List<String>, limit: Int = 30): List<
 }
 
 /** From where one is to the destination by the same rules as the running guidance; [kind] null: all kinds. */
-fun App.request(s: GuideState, from: LatLon, kind: Kind?): RouteReq = RouteReq(
+fun App.request(s: GuideState, from: LatLon, kind: Kind?, via: List<LatLon> = openVias(s.session)): RouteReq = RouteReq(
     from, s.session.route.line.last(), s.session.profile, taste(s.session), System.currentTimeMillis() / 1000,
-    only = kind, heading = s.fix?.bearing, live = liveFor(s.traffic), via = openVias(s.session), avoid = store.settings().avoiding(s.session.profile),
+    only = kind, heading = s.fix?.bearing, live = liveFor(s.traffic), via = via, avoid = store.settings().avoiding(s.session.profile),
 )
 
 /** Asks the core for ways from [from]; outside the regions with road data from the network where that is allowed. */
-suspend fun App.ask(s: GuideState, from: LatLon, kind: Kind?): List<Route> =
-    core.route(request(s, from, kind), online = store.settings().onlineMap, country = s.session.to?.countryCode.orEmpty()).routes
+suspend fun App.ask(s: GuideState, from: LatLon, kind: Kind?, via: List<LatLon> = openVias(s.session)): List<Route> =
+    core.route(request(s, from, kind, via), online = store.settings().onlineMap, country = s.session.to?.countryCode.orEmpty()).routes
 
 fun App.taste(s: Session) = store.settings().let { it.copy(likes = it.likes + s.likes) }.taste
 
@@ -89,9 +89,15 @@ suspend fun App.alternatives(s: GuideState): List<Route> {
     return try { ask(s, at, null).sortedBy { it.kind } } catch (_: CoreError) { emptyList() }
 }
 
-/** [stop] among the stops still ahead, in the order the route passes them. */
+/** [stop] among the stops still ahead, in the order the route passes them. The core takes ten; the new one is always among them. */
 fun withStop(line: List<LatLon>, vias: List<LatLon>, stop: LatLon, fromM: Double): List<LatLon> =
-    (vias + listOf(stop)).distinct().sortedBy { nearest(line, it, fromM)?.m ?: 0.0 }.take(10)
+    (vias.filter { it != stop }.take(9) + listOf(stop)).sortedBy { nearest(line, it, fromM)?.m ?: 0.0 }
+
+/** What a new route shall be like beyond the running one. Whoever asks again while it is computed adds to it. */
+class Change(val kind: Kind? = null, val via: List<LatLon>? = null) {
+    fun way(kind: Kind) = Change(kind, via)
+    fun stop(s: Session, at: LatLon) = Change(kind, withStop(s.route.line, via ?: openVias(s), at, s.state?.m ?: 0.0))
+}
 
 /** What to say about a turn that is only looked at: its metres from here. Null once it lies behind. */
 fun metresTo(s: GuideState, step: Step): Double? = s.view?.let { v -> (step.m - v.state.m).takeIf { it >= 0 } }

@@ -16,6 +16,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.IBinder
 import android.os.SystemClock
+import android.widget.Toast
 import androidx.car.app.CarContext
 import androidx.car.app.notification.CarAppExtender
 import androidx.car.app.notification.CarPendingIntent
@@ -88,8 +89,8 @@ class GuideService : Service() {
     private var rerouteAfter = 0L
     private var rerouteFailures = 0
     private var shown = ""
-    /** A route is being computed, also where the display does not say so. */
-    private var replacing = false
+    /** The newest request for a route while it is computed, also where the display does not say so. Older answers are dropped. */
+    private var pending: Change? = null
 
     private var regions = emptyList<Meta>()
     /** Die Route, zu der die geladenen Blitzer gehören. */
@@ -152,7 +153,7 @@ class GuideService : Service() {
 
     private fun run() {
         job?.cancel()
-        replacing = false
+        pending = null
         job = scope.launch {
             lastFix = SystemClock.elapsedRealtime()
             nav.withLock { restart() }
@@ -269,28 +270,28 @@ class GuideService : Service() {
         val s = Guide.state.value ?: return
         val now = SystemClock.elapsedRealtime()
         if (s.view?.offRoute != true) rerouteFailures = 0
-        if (!mayReroute(s.session.route.kind, s.view?.offRoute == true, s.rerouting || replacing, now, rerouteAfter, s.session.shared)) return
+        if (!mayReroute(s.session.route.kind, s.view?.offRoute == true, pending != null, now, rerouteAfter, s.session.shared)) return
         // On a shared route but not yet recognised: walking along it does that, leading to the start would not.
         if (s.approaching && (nearest(s.session.route.line, fix.at)?.off ?: 0.0) < ON_ROUTE_M) return
         // Ohne neue Route oder wieder auf der alten: alles bleibt, die Anzeige führt zurück.
         replace(fix, back = s.session.shared) { it.view?.offRoute == true }
     }
 
-    private suspend fun fresh(s: GuideState, fix: Fix, kind: Kind = s.session.route.kind): Route? =
-        try { app.ask(s, fix.at, kind).firstOrNull() } catch (_: CoreError) { null }
+    private suspend fun fresh(s: GuideState, fix: Fix, kind: Kind = s.session.route.kind, via: List<LatLon> = openVias(s.session)): Route? =
+        try { app.ask(s, fix.at, kind, via).firstOrNull() } catch (_: CoreError) { null }
 
     /** Another way to the destination; shortens a scenic one that got far longer. */
-    private suspend fun other(s: GuideState, fix: Fix, kind: Kind, asked: Boolean): Route? {
+    private suspend fun other(s: GuideState, fix: Fix, kind: Kind, via: List<LatLon>, asked: Boolean): Route? {
         // Whoever asked for this very way or stop gets it, however long it takes: the old way still holds.
-        if (asked) return fresh(s, fix, kind)
+        if (asked) return fresh(s, fix, kind, via)
         // Both at once: if the wished kind takes too long, the direct way is there already. What comes too late is dropped,
         // since the core cannot be interrupted.
-        val direct = if (kind == Kind.DIRECT) null else scope.async { fresh(s, fix, Kind.DIRECT)?.copy(kind = kind) }
-        val wish = scope.async { fresh(s, fix, kind) }
+        val direct = if (kind == Kind.DIRECT) null else scope.async { fresh(s, fix, Kind.DIRECT, via)?.copy(kind = kind) }
+        val wish = scope.async { fresh(s, fix, kind, via) }
         val found = withTimeoutOrNull(PATIENCE_MS) { wish.await() } ?: direct?.await() ?: wish.await()
         // Wer einmal falsch abbiegt, soll nicht plötzlich doppelt so lange unterwegs sein.
         return if (found?.kind == Kind.SCENIC && tooLong(found.durS, s.view?.leftS)) {
-            fresh(s, fix, Kind.BALANCED)?.takeIf { it.durS < found.durS }?.copy(kind = Kind.SCENIC) ?: found
+            fresh(s, fix, Kind.BALANCED, via)?.takeIf { it.durS < found.durS }?.copy(kind = Kind.SCENIC) ?: found
         } else found
     }
 
@@ -316,29 +317,34 @@ class GuideService : Service() {
     }
 
     /** Rechnet vom Standort neu und tauscht die Route, wenn `still` danach noch gilt. `back` = lead back to the shared route. */
-    private fun replace(fix: Fix, back: Boolean = false, kind: Kind? = null, via: List<LatLon>? = null, still: (GuideState) -> Boolean) {
-        val old = Guide.state.value ?: return
-        val s = if (via == null) old else old.copy(session = old.session.copy(via = via))
-        // Leading back often has nothing to offer (no map): then the arrow stays instead of a "calculating" that leads nowhere.
-        Guide.state.value = old.copy(rerouting = !back, offer = null)
-        replacing = true
+    private fun replace(fix: Fix, back: Boolean = false, change: Change = Change(), still: (GuideState) -> Boolean) {
+        val s = Guide.state.value ?: return
+        // On the route the old way holds until the new one is there. Leading back often has nothing to offer (no map): then the
+        // arrow stays instead of a "calculating" that leads nowhere.
+        Guide.state.value = s.copy(rerouting = !back && s.view?.offRoute == true, offer = null)
+        pending = change
         // Kind des laufenden Jobs: stirbt mit der Führung, hält aber die Standorte nicht auf.
         scope.launch(job!!) {
-            val found = if (back) leadBack(s, fix) else other(s, fix, kind ?: s.session.route.kind, asked = s.view?.offRoute != true)?.let { it to 0.0 }
+            val found = if (back) leadBack(s, fix) else other(s, fix, change.kind ?: s.session.route.kind, change.via ?: openVias(s.session), asked = s.view?.offRoute != true)?.let { it to 0.0 }
             nav.withLock {
-                replacing = false
+                if (pending !== change) return@withLock
                 rerouteFailures = if (found == null) rerouteFailures + 1 else 0
                 rerouteAfter = SystemClock.elapsedRealtime() + rerouteWait(rerouteFailures)
                 val cur = Guide.state.value ?: return@withLock
-                if (found == null || cur.session.route !== s.session.route || !still(cur)) {
+                if (found == null || cur.session.started != s.session.started || !still(cur)) {
                     Guide.state.value = cur.copy(rerouting = false)
                     // It was kept back because a new route usually follows at once.
                     if (found == null && !back && rerouteFailures == 1 && cur.voice && cur.view?.offRoute == true) announcer.say(getString(R.string.guide_say_off), urgent = true)
+                    // Whoever asked for a way or a stop would otherwise believe it is on the route.
+                    else if (found == null && (change.kind != null || change.via != null)) {
+                        Toast.makeText(this@GuideService, R.string.err_internal, Toast.LENGTH_LONG).show()
+                        if (cur.voice && !warningsOnly) announcer.say(getString(R.string.err_internal))
+                    }
                     return@withLock
                 }
                 val (route, lead) = found
                 val walked = head(cur.session.route, cur.session.state?.m ?: 0.0)
-                val session = cur.session.copy(route = route, state = carried(cur.session.state), done = joined(cur.session.done, walked), via = via ?: openVias(cur.session), lead = lead)
+                val session = cur.session.copy(route = route, state = carried(cur.session.state), done = joined(cur.session.done, walked), via = change.via ?: openVias(cur.session), lead = lead)
                 val view = try { app.core.navStart(route, session.profile, session.state) } catch (_: CoreError) { null }
                 if (view == null) {
                     restart()
@@ -351,6 +357,8 @@ class GuideService : Service() {
                 if (cur.voice && !warningsOnly) announcer.say(getString(if (back) R.string.guide_to_shared else R.string.guide_new_route))
                 announcer.buzz(Buzz.TICK)
             }
+            // Only now: whoever asks during the swap still finds what was asked for here.
+            if (pending === change) pending = null
         }
     }
 
@@ -367,13 +375,13 @@ class GuideService : Service() {
     private fun choose(kind: Kind) {
         val s = Guide.state.value ?: return
         if (!s.session.swappable || kind == Kind.ROUND) return
-        replace(s.fix ?: return, kind = kind) { true }
+        replace(s.fix ?: return, change = (pending ?: Change()).way(kind)) { true }
     }
 
     private fun stopAt(at: LatLon) {
         val s = Guide.state.value ?: return
         if (!s.session.swappable) return
-        replace(s.fix ?: return, via = withStop(s.session.route.line, openVias(s.session), at, s.session.state?.m ?: 0.0)) { true }
+        replace(s.fix ?: return, change = (pending ?: Change()).stop(s.session, at)) { true }
     }
 
     /** Blitzer zum aktuellen Standort. Liefert die Ansage, wenn gerade eine fällig ist. */
@@ -410,7 +418,7 @@ class GuideService : Service() {
         }
         val view = s.view ?: return
         val now = SystemClock.elapsedRealtime()
-        if (s.aside || s.rerouting || now - lastTraffic < TRAFFIC_MS) return
+        if (s.aside || pending != null || now - lastTraffic < TRAFFIC_MS) return
         lastTraffic = now
         val box = boxAhead(s.session.route.line, view.state.m) ?: return
         app.motorways = roads(s.session.route, view.step)
@@ -439,7 +447,7 @@ class GuideService : Service() {
         if (!sudden && !mayOffer(saved, refusedS)) return
         nav.withLock {
             val cur = Guide.state.value ?: return
-            if (cur.session.route !== s.session.route || cur.rerouting || cur.view?.offRoute != false) return
+            if (cur.session.route !== s.session.route || pending != null || cur.view?.offRoute != false) return
             baselineS = here.delayS
             known = known + here.known
             val offer = Offer(saved, here.closed, accident = here.accidentIds.isNotEmpty() && saved < 120, route = other)

@@ -13,6 +13,8 @@ private let NEVER = -1_000_000_000
     private var lastReroute = NEVER
 
     private var regions: [Meta] = []
+    /// A route is being computed, also where the display does not say so.
+    private var replacing = false
     /// Counts the routes of this guidance: an answer for an older one is dropped.
     private var routeId = 0
     /// The route the loaded cameras belong to.
@@ -125,7 +127,7 @@ private let NEVER = -1_000_000_000
     private func reroute(_ fix: Fix) {
         guard let s = guide.state else { return }
         let now = guide.now()
-        if !mayReroute(s.session.route.kind, offRoute: s.view?.offRoute == true, running: s.rerouting, now: now, last: lastReroute,
+        if !mayReroute(s.session.route.kind, offRoute: s.view?.offRoute == true, running: replacing, now: now, last: lastReroute,
                        shared: s.session.shared) { return }
         // On a shared route but not yet recognised: walking along it does that, leading to the start would not.
         if s.approaching && (nearest(s.session.route.line, fix.at)?.off ?? 0) < ON_ROUTE_M { return }
@@ -190,9 +192,11 @@ private let NEVER = -1_000_000_000
     /// Computes anew from the position and swaps the route if `still` holds then. `back` = lead back to the shared route.
     private func replace(_ fix: Fix, back: Bool = false, _ still: @escaping (GuideState) -> Bool) {
         guard let s = guide.state else { return }
-        // Leading back often has nothing to offer (no map): then the arrow stays instead of a "calculating" that leads nowhere.
-        guide.state?.rerouting = !back
+        // On the route the old way holds until the new one is there. Leading back often has nothing to offer (no map): then the
+        // arrow stays instead of a "calculating" that leads nowhere.
+        guide.state?.rerouting = !back && s.view?.offRoute == true
         guide.state?.offer = nil
+        replacing = true
         let asked = routeId
         rerouting = Task {
             var found: (Route, Double)? = nil
@@ -201,6 +205,7 @@ private let NEVER = -1_000_000_000
             } else if let route = await other(s, fix) {
                 found = (route, 0)
             }
+            replacing = false
             // Ended meanwhile.
             if closed { return }
             guard var cur = guide.state else { return }
@@ -289,7 +294,7 @@ private let NEVER = -1_000_000_000
         }
         guard let view = s.view else { return }
         let now = guide.now()
-        if s.aside || s.rerouting || now - lastTraffic < TRAFFIC_MS { return }
+        if s.aside || replacing || now - lastTraffic < TRAFFIC_MS { return }
         lastTraffic = now
         guard let box = boxAhead(s.session.route.line, view.state.m) else { return }
         live.motorways = roads(s.session.route, view.step)
@@ -313,7 +318,7 @@ private let NEVER = -1_000_000_000
         let asked = routeId
         guard let other = await fresh(with, fix),
               let saved = gain(here, leftS: view.leftS, ahead(events, other.line, 0), otherS: other.durS) else { return }
-        guard !closed, let cur = guide.state, routeId == asked, !cur.rerouting, cur.view?.offRoute == false else { return }
+        guard !closed, let cur = guide.state, routeId == asked, !replacing, cur.view?.offRoute == false else { return }
         baselineS = here.delayS
         knownClosed.formUnion(here.closedIds)
         let offer = Offer(savedS: saved, closed: here.closed)
