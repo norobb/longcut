@@ -142,11 +142,11 @@ private func short(_ link: String) -> String? { groups(SHORT, link).map { "https
 func shortLink(_ text: String) -> String? { mapLink(text).flatMap(short) }
 
 /// How a short link is asked where it leads, so that tests can answer.
-typealias Follow = @Sendable (String) async throws -> String?
+typealias NextHop = @Sendable (String) async throws -> String?
 
 /// `text` with the short Google link in it replaced by where that leads. Asks Google, so only for a link somebody pasted.
 /// Unchanged if it leads nowhere or to no map: such an address is neither asked nor opened.
-func longLink(_ text: String, next: Follow = { try await location($0) }) async throws -> String {
+func longLink(_ text: String, next: NextHop = { try await location($0) }) async throws -> String {
     guard let link = mapLink(text), var at = short(link) else { return text }
     for _ in 0..<3 {
         guard let answer = try await next(at) else { return text }
