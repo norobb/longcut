@@ -16,7 +16,7 @@
 <p align="center">
   <a href="#install"><img src="https://img.shields.io/badge/Android-10%2B%20arm64-2C7548" alt="Android 10 and newer, arm64"></a>
   <a href="https://norobb.github.io/longcut/"><img src="https://img.shields.io/badge/router-try%20it%20in%20the%20browser-FFCB1F" alt="Try the router in the browser"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/licence-MITNC--1.0%2C%20source--available-59615B" alt="Licence MITNC-1.0, source-available"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-blue" alt="Licence: AGPL-3.0"></a>
 </p>
 
 Longcut is an Android navigation app that finds the prettiest way instead of the fastest. On foot, by bike, by e-scooter or by car. Once a region is on the phone, map, search, routing and guidance work without a connection. No account needed, no server of its own.
@@ -1060,7 +1060,7 @@ The full credit lines are in the app under sources and in each `NOTICE`. No lawy
 
 ## Licence
 
-The code is [MITNC-1.0](LICENSE): the MIT licence with a "No Claude" clause. Anyone may use, change, share and sell it, except Anthropic and those acting for it. Because it shuts someone out, it is not an open-source licence. The source is available. Data keeps its own licence, as above.
+The code is [AGPL-3.0](LICENSE). Data keeps its own licence, as above.
 
 ## Credits
 

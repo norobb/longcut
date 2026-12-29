@@ -5,7 +5,7 @@ members = ["core", "packer", "jni", "wasm", "ffi", "cells"]
 [workspace.package]
 version = "1.0.0"
 edition = "2024"
-license-file = "LICENSE"
+license = "AGPL-3.0-only"
 publish = false
 
 [workspace.dependencies]
