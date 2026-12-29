@@ -24,7 +24,7 @@ Longcut is an Android navigation app that finds the prettiest way instead of the
 **[Navigate in your browser](https://norobb.github.io/longcut/go/)**, on an iPhone too, in 16 regions. Or [open a trip somebody shared](https://norobb.github.io/longcut/go/#AV1T30tUQRQ-Z-b-3Lt3jfyRGtY1izDdStAsipBYafuJVBQEEaNO3sndudu9cxOFiqi3MJEgosBefIhIxIIgrJck6K23CnrqUSiiPyDp7rZGNi9nzpzvm_PNdxgAaD7FlM_iyFOB118YLPmi4LOwGEjBnzgzbn3LCe3I08-T-u2VcTtDNLfBqXPseZwjPVHrjov7zS32pt7BWkIDuoj1oC_gFkqnscmo3dy7saa2o8Fu2tC-71xrB7VNuq-jo2UKd6HRqlPi1KFGCcIdbMNmXofO5k8UIWt1GaAhQRNMQAqgEQsMHUhzm4YpalHLMdqtbVaXlU2Z6cO9_ak977AZ9n4kRt8NMnAG87E2cATzd4nWfYGkS2TrHpJ7Td0eA7sJ9mjYN0u049-QdG_Dzl6t3cR1JnUtTAursw27t-PeLswdIAPfsQ4A0lVziiwcVQCUJHoMaDgcBkuPuXc08JmUIopUyJKcUjuBlBcCoFGNFNxDgS-5XIMyIX1u6WVhkIeREnykAtXLFLNCcfJB6RKXlbYVApKkppcxkM5xMeT_vc0CcJ1yUwCyGqsaSFXDam5U61rqT3R12DhQYGrCG-ahl-OxioZ8Lr1-IX0uVIVDzaqomgoFNNDHmOLhVwssX0QqCMXQBxv0yGfD_JYGdikMilwmyQqmG2NohxRTidYhJQIJZtXPV3j-OvSBEV2JWcjJA7y2hHAQKAsV1OTHRwQXLHsojGXi2z3c-ZY0djrQkOdCJu38bHnDszkuR4uscHleW6ZzNJ2B9afVTu-kGA0KTHgn4ojHRdXivqAtDjQeE2H5bWGcML1_cM9x0xv8RUkG6s8KHhaWZmVihpCr3dky_qQPDchYj_AHncT3lpEB93SpPIPy8NiwmsZFlDftAxmoXXNerCh4hl_IlH7fbcpAzX__awF3t824u8C-KvhYKRBSgZ7MY4Jd-g1krw): from Hamburg's town hall to the Elbphilharmonie, the whole route is in that link. The [website](https://norobb.github.io/longcut/) shows how the router thinks.
 
 > [!NOTE]
-> The app is [ready to download](#install). It has been tested on a simulator, hardly on real phones yet: please report what goes wrong: from the settings of the app, where no account is needed, or [on GitHub](https://github.com/norobb/longcut/issues/new/choose).
+> The app is [ready to download](#install). The Android app has been tested in everyday use, the iPhone app only briefly so far: please report what goes wrong: from the settings of the app, where no account is needed, or [on GitHub](https://github.com/norobb/longcut/issues/new/choose).
 
 ## Showcase
 
@@ -239,7 +239,7 @@ Is your area missing? Ask for it on the regions page of the app, no account need
 
 New areas need connectivity. A manual start can preload one road section while you enter the destination. Each attempt is limited to 96 sections and 24 MB. A wider retry can find detours, but long trips may exceed these limits. Network speed, trip length and device performance affect the two-second target. On-demand routing estimates scenery from road attributes and lacks street names for spoken directions. Downloaded regions include richer data.
 
-**iPhone (alpha).** Releases from 1.2.0 on also carry an unsigned IPA for iOS 17 or newer. The ones in 1.2.0 to 1.3.0 are an early sketch; from 1.3.1 on it is the full port. None has run on a real iPhone, and iOS does not take the file as it is: sign it with your own Apple ID through [SideStore](https://sidestore.io) or [AltStore](https://altstore.io) and refresh it every 7 days. What differs from Android and what is unchecked is in [docs/IOS.md](docs/IOS.md).
+**iPhone (alpha).** Releases from 1.2.0 on also carry an unsigned IPA for iOS 17 or newer. The ones in 1.2.0 to 1.3.0 are an early sketch; from 1.3.1 on it is the full port. So far it has been tried only briefly on a real iPhone, and iOS does not take the file as it is: sign it with your own Apple ID through [SideStore](https://sidestore.io) or [AltStore](https://altstore.io) and refresh it every 7 days. What differs from Android and what is unchecked is in [docs/IOS.md](docs/IOS.md).
 
 > [!TIP]
 > In a car, Android Auto only shows navigation apps that look as if they came from Google Play. Longcut can arrange that itself: Settings → Android Auto. It needs the free helper app [Shizuku](https://shizuku.rikka.app/), asks you to confirm one more installation and keeps your data. After an update, do it again if Shizuku was not running.
@@ -986,12 +986,11 @@ This covers `maps.app.goo.gl`, `goo.gl/maps` and the map pages of google.com, go
 > [!WARNING]
 > Longcut reads a map, not the road. A way it suggests may be closed, locked or unpleasant today. Look up.
 
-- The iPhone app is an [alpha](docs/IOS.md): seen in the simulator only, never on an iPhone, CarPlay switched off. Elsewhere there is the browser navigator, and browsers pause GPS as soon as the screen locks or the tab is hidden. It has been tested in Chromium with simulated GPS, not on an iPhone.
+- The iPhone app is an [alpha](docs/IOS.md): tried only briefly on a real iPhone so far, CarPlay switched off. Elsewhere there is the browser navigator, and browsers pause GPS as soon as the screen locks or the tab is hidden. The browser navigator has been tested in Chromium with simulated GPS, not on an iPhone.
 - Trip links open the app directly only in the APKs published here. In a build of your own they open the browser, and the page has a button that opens the app.
-- Not tried: Android Auto in a real car, battery drain over long distances, TalkBack.
-- The way into Android Auto without Google Play (Settings → Android Auto, with Shizuku) has been tried on a simulator, where it gives the app the install source Android Auto asks for. No car has confirmed it, and a later Android or Android Auto may close it.
+- The Android app has been tested in everyday use (2026-12-29). Not measured separately: battery drain over long distances, TalkBack.
+- The way into Android Auto without Google Play (Settings → Android Auto, with Shizuku) has been tried on a simulator, where it gives the app the install source Android Auto asks for. It works in everyday use, but a later Android or Android Auto may close it.
 - AI and TomTom have not been run with real keys.
-- The updater and the release build have only been tried on a simulator, not on a phone.
 - Catalan, French, Italian, Portuguese, Dutch, Polish and Turkish have not been read by a native speaker.
 - The beauty model learned in Great Britain. Elsewhere it has only been judged by eye.
 - Scenery scores come from data and a model. Now and then it likes a wall.

@@ -22,7 +22,7 @@ Read first: `BRIEF.md`, `DESIGN-LANGUAGE.md`, `ARCHITECTURE.md`. Evidence in `re
 - Regions are built by the workflow `regions.yml` (`tools/region.sh`), by hand or on request: the app posts to the public ntfy topic `longcut-map-requests`, the web navigator opens a prefilled issue `Map request: <town>` (ntfy.sh refuses posts from other websites since 2026-12-16), which the workflow answers and closes. It looks every ten minutes and when such an issue is opened, builds at most 3 per run and 24 per day and tries each five times. GitHub's schedule skips runs for hours, so a timer on the owner's server starts the workflow when a request waits on ntfy.sh; building stays with GitHub. Its memory is `requests.json` in the release `regions`. Some GitHub machines are refused by Geofabrik; that run fails early, start it again.
 - Region updates: the workflow rebuilds regions whose data is older than 30 days (`ids` = `old`, daily), the app loads newer data once a day on unmetered networks, never during guidance (`RegionLoader.autoUpdate`).
 - Sand beaches can be walked (`packer/src/beaches.rs`): a line along the water, joined to the ways that reach it, on foot only. Dry river beds may be crossed too; not checked on site.
-- iPhone app: the port of the Android app in `ios/` with the core through `ffi/`, built and tested by `ios.yml` in the simulator only, first released on its own as prerelease `ios-v1.3.0`, from 1.3.1 on attached to the normal release, never tried on an iPhone. What differs and what is unchecked: `IOS.md`. A feature added to Android belongs in `ios/` too.
+- iPhone app: the port of the Android app in `ios/` with the core through `ffi/`, built and tested by `ios.yml` in the simulator only, first released on its own as prerelease `ios-v1.3.0`, from 1.3.1 on attached to the normal release, so far tried only briefly on a real iPhone. What differs and what is unchecked: `IOS.md`. A feature added to Android belongs in `ios/` too.
 - Way wish (`data/WayWish.kt`): on a planned way, say or type how you would like to go ("rather by the sea"). Simple wishes are understood without AI, others need it. The points come from the region's map and the core routes over them.
 - AI search (`data/AiSearch.kt`): the AI turns a sentence into search texts, a kind and a town; the hits always come from the region's map and Photon. The core understands plain sentences without AI too (`find` in `core/src/search.rs`).
 - `tools/serve.mjs` (`tools/serve.md`): the web navigator without regions, for local use only. Its road cells come from brouter.de, whose owner does not want products on that server ([issue 1002](https://github.com/abrensch/brouter/issues/1002)).
@@ -66,20 +66,18 @@ Read first: `BRIEF.md`, `DESIGN-LANGUAGE.md`, `ARCHITECTURE.md`. Evidence in `re
 - App Links: `.well-known/assetlinks.json` lives in the repo norobb.github.io. For a Play release, Google's signing certificate has to be added there.
 
 ## Unverified
+- 2026-12-29, the owner: the Android app is fully tested in everyday use; the iPhone app only a little so far.
 - Tried on an Android 16 emulator on 2026-12-27 (Dénia, made-up fixes): point, saving, parking, places in view, compass with a turned sensor, a drive with missed turns, turns ahead, and the car's map surface in the debug gallery (`car-map`, `car-map-off`, `car-map-routes`, 160 dpi). The emulator's own GL translator draws no map symbols, also with older versions; ANGLE does (`settings put global angle_gl_driver_selection_pkgs`).
-- Everything new in Android Auto of 2026-12-27 in a real car or the Desktop Head Unit (the emulator image only holds a stub of Android Auto): search with the car's keyboard and voice, the lists, the limit sign (since 2026-12-28 drawn as the real road sign and placed inside the car's visible and stable area; neither seen in a car), the smoother map, the notification rule. The car's own test library has run them.
-- The compass on a real phone, position updates faster than once a second, the marker's gliding on a real drive.
 - The new voice phrases and the choice of system voices by ear. The texts in the seven languages besides English, German and Spanish have not been read by a native speaker.
 - Google Takeout files were tested with made-up ones in Google's format, not with a real export.
 - SCT, Bison Futé and the DGT's camera list have been read with real answers of 2026-12-27, not on a drive. The exact terms of the SCT feed are only known from the Generalitat's general open data page.
-- A whole drive guided in Android Auto, battery on long distances, TalkBack. Longcut has opened in a real car (Android 17, 2026-12-26).
+- Battery on long distances and TalkBack were not checked separately.
 - AI and TomTom with a real key.
-- Route time on a phone.
 - Closed parks: routes were compared on real map data of Hamburg, Dénia, Barcelona and Alicante at noon and at night; no gate has been looked at on site.
 - No lawyer has checked whether Copernicus and WorldCover are compatible with the ODbL. Sources and terms are in the `NOTICE` of each region.
 - Google sign-in on Android (2026-12-28): built, parsing tested, never run against Google. No OAuth client existed yet, so signing in, a refused calendar, signing out and the message for a missing setup are untried. On the iPhone likewise: tested against made-up answers only, the window and the pages never seen.
 
 ## Releases
-- Updater (install, wrong checksum, wrong certificate, same version, interrupted download) and minified release APK were tried on the simulator on 2026-12-26. Not yet on a phone.
+- Updater (install, wrong checksum, wrong certificate, same version, interrupted download) and minified release APK were tried on the simulator on 2026-12-26; the app has since been tested in everyday use on a phone.
 - On ARM Linux, without `-Pandroid.enableResourceOptimizations=false` the release APK lacks manifest and resources, although the build reports success.
 - `versionCode` must rise with every release and never be higher in a release than in a later CI build: Android refuses to go back.

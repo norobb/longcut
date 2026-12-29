@@ -2,7 +2,7 @@
 
 The port of the Android app in `ios/`: SwiftUI, MapLibre Native iOS 7.1.0 and the same Rust core (`ffi/`, a C ABI with JSON in and out). iOS 17 or newer. Live maps and on-device routing outside downloaded regions are off on a new installation. An upgrade keeps the saved online map setting.
 
-**Never run on a real iPhone.** CI has seen it in the simulator only.
+**Tried only briefly on a real iPhone** (as of 2026-12-29). Most of it has run in the simulator only.
 
 ## Plan without a download
 
@@ -26,8 +26,8 @@ In the iPhone simulator with the region `web/data/new-york` and a simulated posi
 
 Logic tests (`ios/Tests`) run there too, against the real core.
 
-**Not checked anywhere:**
-- A real iPhone: GPS with the screen off, voice over music and during calls, battery, haptics, Live Activity on the lock screen, the widget on the home screen
+**Not checked yet:**
+- On a real iPhone, beyond a first short try: GPS with the screen off, voice over music and during calls, battery, haptics, Live Activity on the lock screen, the widget on the home screen
 - CarPlay (never started, needs the entitlement)
 - The natural voice on iOS (download and playback; the engine itself was run on Linux)
 - A real region download over the network, in the background
@@ -64,11 +64,11 @@ The core's quicker notice of a missed turn comes with the next build. Missing on
 On a Mac: `brew install xcodegen`, `ios/build.sh`, open `ios/Longcut.xcodeproj`.
 
 ## Installing
-The IPA is **unsigned**; iOS does not run it as it is. These limits are Apple's and were not tried with this build:
+The IPA is **unsigned**; iOS does not run it as it is. These limits are Apple's and were not all tried with this build:
 
 - **SideStore or AltStore with a free Apple ID**: they sign the IPA with your ID. The app expires after 7 days and has to be refreshed, and at most 3 such apps can be active. Keep the app extension (widget, Live Activity) when asked; without it guidance works but shows nothing on the lock screen. If the signing tool leaves out the Keychain entitlement, AI and TomTom keys cannot be saved and signing in with Google does not work.
 - **TestFlight and the App Store** need the Apple Developer Program, 99 USD a year.
 
 ## Next
-1. Install on a real iPhone and walk a route: location and voice with the screen off, over music, battery, Live Activity, natural voice.
+1. Use it longer on a real iPhone and walk a route: location and voice with the screen off, over music, battery, Live Activity, natural voice.
 2. Decide about the developer account; after that TestFlight, CarPlay and the web links.
