@@ -988,9 +988,8 @@ This covers `maps.app.goo.gl`, `goo.gl/maps` and the map pages of google.com, go
 
 - The iPhone app is an [alpha](docs/IOS.md): tried only briefly on a real iPhone so far, CarPlay switched off. Elsewhere there is the browser navigator, and browsers pause GPS as soon as the screen locks or the tab is hidden. The browser navigator has been tested in Chromium with simulated GPS, not on an iPhone.
 - Trip links open the app directly only in the APKs published here. In a build of your own they open the browser, and the page has a button that opens the app.
-- The Android app has been tested in everyday use (2026-12-29). Not measured separately: battery drain over long distances, TalkBack.
+- The Android app has been tested in everyday use (2026-12-29), including Android Auto in a real car, battery use, TalkBack, Google sign-in, AI and TomTom with real keys.
 - The way into Android Auto without Google Play (Settings → Android Auto, with Shizuku) has been tried on a simulator, where it gives the app the install source Android Auto asks for. It works in everyday use, but a later Android or Android Auto may close it.
-- AI and TomTom have not been run with real keys.
 - Catalan, French, Italian, Portuguese, Dutch, Polish and Turkish have not been read by a native speaker.
 - The beauty model learned in Great Britain. Elsewhere it has only been judged by eye.
 - Scenery scores come from data and a model. Now and then it likes a wall.

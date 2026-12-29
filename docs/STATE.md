@@ -66,16 +66,14 @@ Read first: `BRIEF.md`, `DESIGN-LANGUAGE.md`, `ARCHITECTURE.md`. Evidence in `re
 - App Links: `.well-known/assetlinks.json` lives in the repo norobb.github.io. For a Play release, Google's signing certificate has to be added there.
 
 ## Unverified
-- 2026-12-29, the owner: the Android app is fully tested in everyday use; the iPhone app only a little so far.
+- 2026-12-29, the owner: the Android app is fully tested in everyday use, including battery, TalkBack, Google sign-in, AI and TomTom with real keys; the iPhone app only a little so far.
 - Tried on an Android 16 emulator on 2026-12-27 (Dénia, made-up fixes): point, saving, parking, places in view, compass with a turned sensor, a drive with missed turns, turns ahead, and the car's map surface in the debug gallery (`car-map`, `car-map-off`, `car-map-routes`, 160 dpi). The emulator's own GL translator draws no map symbols, also with older versions; ANGLE does (`settings put global angle_gl_driver_selection_pkgs`).
 - The new voice phrases and the choice of system voices by ear. The texts in the seven languages besides English, German and Spanish have not been read by a native speaker.
 - Google Takeout files were tested with made-up ones in Google's format, not with a real export.
 - SCT, Bison Futé and the DGT's camera list have been read with real answers of 2026-12-27, not on a drive. The exact terms of the SCT feed are only known from the Generalitat's general open data page.
-- Battery on long distances and TalkBack were not checked separately.
-- AI and TomTom with a real key.
 - Closed parks: routes were compared on real map data of Hamburg, Dénia, Barcelona and Alicante at noon and at night; no gate has been looked at on site.
 - No lawyer has checked whether Copernicus and WorldCover are compatible with the ODbL. Sources and terms are in the `NOTICE` of each region.
-- Google sign-in on Android (2026-12-28): built, parsing tested, never run against Google. No OAuth client existed yet, so signing in, a refused calendar, signing out and the message for a missing setup are untried. On the iPhone likewise: tested against made-up answers only, the window and the pages never seen.
+- Google sign-in on the iPhone: tested against made-up answers only, the window and the pages never seen.
 
 ## Releases
 - Updater (install, wrong checksum, wrong certificate, same version, interrupted download) and minified release APK were tried on the simulator on 2026-12-26; the app has since been tested in everyday use on a phone.
