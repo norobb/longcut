@@ -28,6 +28,8 @@ struct Plan: Equatable {
     var skipped: [Int] = []
     /// A route received in a link, with the profile it was made for: shown as it is and never recalculated.
     var received: Profile? = nil
+    /// While roads load from the net: 0 to 1, or `RoadPlanner.computing` once they are there.
+    var progress: Double? = nil
 
     var roadCountry: String { from?.countryCode ?? to?.countryCode ?? "" }
 

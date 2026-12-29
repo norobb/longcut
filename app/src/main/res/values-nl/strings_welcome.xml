@@ -42,4 +42,15 @@
     <string name="welcome_keys_without">Kaart, zoeken, routes en begeleiding werken zonder sleutel.</string>
     <string name="welcome_keys_open">Sleutel instellen</string>
     <string name="welcome_keys_change">Je sleutels</string>
+    <string name="welcome_wish_body">Voer een bestemming in. Tik direct daaronder op deze knop en typ of zeg waar je langs wilt.</string>
+    <string name="welcome_wish_dest">Je bestemming</string>
+    <string name="welcome_wish_examples">Bijvoorbeeld:\n‘Langs de zee’\n‘Door het bos’\n‘Door de oude stad’</string>
+    <string name="welcome_more_title">Wat Longcut nog meer kan</string>
+    <string name="welcome_more_body">Je hoeft niets te onthouden. Je komt het vanzelf tegen.</string>
+    <string name="welcome_more_round">Rondje: zonder bestemming ga je 30, 60 of 90 minuten op pad en kom je terug.</string>
+    <string name="welcome_more_point">Houd de kaart ingedrukt om een punt op te slaan of te delen, erheen te gaan, de omgeving te bekijken of je parkeerplek te onthouden.</string>
+    <string name="welcome_more_places">Bewaar thuis, werk, school en eigen plekken en kies ze in het zoeken.</string>
+    <string name="welcome_more_guide">Onderweg zie je de afslagen en krijg je ze per stem of trilling. Veeg over het bord voor de volgende afslagen, een andere weg of een tussenstop.</string>
+    <string name="welcome_more_share">Stuur een route als link. Wie hem opent, wordt precies dezelfde weg geleid.</string>
+    <string name="welcome_more_avoid">Onder de routes kun je tolwegen, snelwegen, veerboten of onverharde wegen vermijden.</string>
 </resources>

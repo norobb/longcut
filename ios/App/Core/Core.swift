@@ -5,6 +5,7 @@ import LongcutCore
 struct CoreError: Error { let err: Err }
 
 struct Nothing: Codable, Sendable {}
+private struct GapReq: Encodable, Sendable { let profile: Profile; let line: [LatLon] }
 
 final class Core: Sendable {
     private let handle: Int64
@@ -28,6 +29,7 @@ final class Core: Sendable {
     func place(_ r: PlaceReq) async throws -> Place? { try await maybe("place", r) }
     func reverse(_ at: LatLon) async throws -> Hit? { try await maybe("reverse", At(at: at)) }
     func sun(_ at: LatLon, time: Int) async throws -> Sun { try await call("sun", At(at: at, time: time)) }
+    func gap(_ profile: Profile, _ line: [LatLon]) async throws -> [Int] { try await call("gap", GapReq(profile: profile, line: line)) }
 
     // Guidance is quick and stays on the caller.
     func navStart(_ route: Route, profile: Profile, state: NavState? = nil) throws -> NavView? {
@@ -40,26 +42,31 @@ final class Core: Sendable {
         zoneFor(try regions().first { $0.covers(at) }?.country ?? "", at[1], .current).offset(at: time)
     }
 
-    func route(_ request: RouteReq, online: Bool = false, country: String = "") async throws -> Routes {
+    /// `progress` is told how far the loading of roads is, 0 to 1, and `RoadPlanner.computing` while the core works on them.
+    func route(_ request: RouteReq, online: Bool = false, country: String = "",
+               progress: @escaping @Sendable (Double) -> Void = { _ in }) async throws -> Routes {
         var timed = request
         timed.tzS = try offset(request.from, request.time)
         let r = timed
         do { return try await call("route", r) }
         catch let e as CoreError where online && e.err == .outsideRegion {
-            return try await RoadPlanner.shared.plan(points: [r.from] + r.via + [r.to], profile: r.profile, country: country) {
+            return try await RoadPlanner.shared.plan(points: [r.from] + r.via + [r.to], profile: r.profile, country: country,
+                                                     progress: progress) {
                 try await $0.route(r)
             }
         }
     }
     func cameras(_ r: CameraReq) async throws -> [Camera] { try await call("cameras", r) }
-    func round(_ request: RoundReq, online: Bool = false, country: String = "") async throws -> Routes {
+    func round(_ request: RoundReq, online: Bool = false, country: String = "",
+               progress: @escaping @Sendable (Double) -> Void = { _ in }) async throws -> Routes {
         var timed = request
         timed.tzS = try offset(request.from, request.time)
         let r = timed
         do { return try await call("round", r) }
         catch let e as CoreError where online && e.err == .outsideRegion {
             let speed: Double = switch r.profile { case .foot: 0.48; case .bike, .scooter: 1.15; case .car: 2.2 }
-            return try await RoadPlanner.shared.plan(points: [r.from], profile: r.profile, country: country, radius: r.durS * speed) {
+            return try await RoadPlanner.shared.plan(points: [r.from], profile: r.profile, country: country, radius: r.durS * speed,
+                                                     progress: progress) {
                 try await $0.round(r)
             }
         }
@@ -127,10 +134,25 @@ final class Core: Sendable {
 /// even if another plan replaces it while the Rust search is running.
 actor RoadPlanner {
     static let shared = RoadPlanner()
+    /// As progress: the roads are there, the core works and cannot say how far it is.
+    static let computing = -1.0
+    /// Sections from which only the bigger roads are kept far from the stops.
+    private static let thinFrom = 1200
     let store: RoadStore
     private var previous: (Data, Core)?
+    /// The graph of the last way over land: asked again about that trip (traffic, a wish) it answers without loading anew.
+    private var kept: (trip: Trip, engine: Core)?
+    private struct Trip: Equatable {
+        let points: [LatLon]
+        let profile: Profile
+        let country: String
+    }
+    private var guiding: Task<Routes, Error>?
 
     init(store: RoadStore = RoadStore()) { self.store = store }
+
+    /// Frees that graph once nobody will ask again: it takes hundreds of megabytes.
+    func release() { kept = nil }
 
     func warm(_ at: LatLon) async {
         guard let id = try? RoadCell.containing(at) else { return }
@@ -138,33 +160,121 @@ actor RoadPlanner {
     }
 
     func plan(points: [LatLon], profile: Profile, country: String, radius: Double? = nil,
-              run: @Sendable (Core) async throws -> Routes) async throws -> Routes {
-        for wide in [false, true] {
-            try Task.checkCancellation()
-            let cells = try RoadCell.corridor(points, loopRadius: radius, wide: wide)
-            do {
-                let packet = try await store.packet(cells, profile: profile, country: country)
-                try Task.checkCancellation()
-                let engine: Core
-                if let previous, previous.0 == packet {
-                    engine = previous.1
-                } else {
-                    previous = nil
-                    engine = try Core(packet: packet)
-                    previous = (packet, engine)
+              progress: @escaping @Sendable (Double) -> Void = { _ in },
+              run: @escaping @Sendable (Core) async throws -> Routes) async throws -> Routes {
+        do {
+            if let kept, kept.trip == Trip(points: points, profile: profile, country: country) {
+                progress(Self.computing)
+                do {
+                    let answer = try await run(kept.engine)
+                    if !answer.routes.isEmpty { return answer }
+                } catch let e as CoreError where e.err == .noRoute {} // A closure on the way: load anew.
+            }
+            // Past a few hundred kilometres a straight strip runs into sea or mountains: look for the way over land first.
+            if radius != nil || zip(points, points.dropFirst()).reduce(0, { $0 + meters($1.0, $1.1) }) < 400_000 {
+                for wide in [false, true] {
+                    try Task.checkCancellation()
+                    do {
+                        let cells = try RoadCell.corridor(points, loopRadius: radius, wide: wide)
+                        // A broad strip with every small road outgrows a phone: the way over land keeps only the big ones far off.
+                        if radius == nil && cells.count > Self.thinFrom { break }
+                        let parts = try await store.sections(cells) { progress($0 * 0.95) }
+                        let packet = try RoadStore.packet(cells, parts, profile: profile, country: country)
+                        try Task.checkCancellation()
+                        progress(Self.computing)
+                        let engine: Core
+                        if let previous, previous.0 == packet {
+                            engine = previous.1
+                        } else {
+                            previous = nil
+                            engine = try Core(packet: packet)
+                            previous = (packet, engine)
+                        }
+                        try Task.checkCancellation()
+                        let answer = try await run(engine)
+                        guard !answer.routes.isEmpty else { throw CoreError(err: .noRoute) }
+                        return answer
+                    } catch let e as CoreError {
+                        // No strip will do: a coast or a range lies between. Loops stay strips.
+                        if radius == nil && (e.err == .tooFar || wide && e.err == .noRoute) { break }
+                        // A river, railway or one-way system can force a longer detour.
+                        if wide || ![Err.noRoute, .noWayStart, .noWayEnd].contains(e.err) { throw e }
+                    }
                 }
-                try Task.checkCancellation()
-                let answer = try await run(engine)
-                guard !answer.routes.isEmpty else { throw CoreError(err: .noRoute) }
+            }
+            // One at a time: each holds tens of megabytes of roads.
+            let before = guiding
+            let mine = Task {
+                _ = await before?.result
+                return try await self.guided(points: points, profile: profile, country: country, progress: progress, run: run)
+            }
+            guiding = mine
+            return try await withTaskCancellationHandler { try await mine.value } onCancel: { mine.cancel() }
+        } catch let e as CoreError {
+            throw e
+        } catch {
+            try Task.checkCancellation()
+            throw CoreError(err: .roads)
+        }
+    }
+
+    /// Along a rough way over land, see `RoadStore.guide`. Where the roads break, load more around
+    /// that place and try again.
+    private func guided(points: [LatLon], profile: Profile, country: String, progress: @Sendable (Double) -> Void,
+                        run: @Sendable (Core) async throws -> Routes) async throws -> Routes {
+        previous = nil
+        kept = nil
+        var legs = [[RoadCell]]()
+        for (a, b) in zip(points, points.dropFirst()) {
+            let i = Double(legs.count), all = Double(points.count - 1)
+            legs.append(try await store.guide(a, b) { progress(0.2 * (i + $0) / all) })
+        }
+        var wide = legs.map { [Int](repeating: 2, count: $0.count) }
+        // Around the stops, and later around each break, every way counts: a port is reached by small ones.
+        var full = try points.map { try RoadCell.containing($0) }
+        var have = [RoadCell: Data]()
+        // The best answer so far that had to leave out a stop.
+        var partial: Routes?
+        for _ in 0..<8 {
+            try Task.checkCancellation()
+            let ids = try RoadCell.around(legs, wide)
+            have = try await store.sections(ids, have: have) { progress(0.2 + 0.75 * $0) }
+            progress(Self.computing)
+            // A short way fits whole.
+            let thin = ids.count > Self.thinFrom
+            let engine = try Core(packet: try RoadStore.packet(ids, have, profile: profile, country: country) { id in
+                thin && full.allSatisfy { max(abs($0.x - id.x), abs($0.y - id.y)) > 5 }
+            })
+            try Task.checkCancellation()
+            var answer: Routes?
+            do {
+                let found = try await run(engine)
+                if !found.routes.isEmpty { answer = found }
+            } catch let e as CoreError where e.err == .noRoute {}
+            // A stop left out may lie behind a break too: load more there before giving up on it.
+            var more = false
+            if answer?.skippedVia.isEmpty != true {
+                for (i, way) in legs.enumerated() {
+                    let line = [points[i]] + way.dropFirst().dropLast().map(\.center) + [points[i + 1]]
+                    let gap = try await engine.gap(profile, line)
+                    // The line has two points even where the way has one section.
+                    let a = min(gap[0], way.count - 1), b = min(gap[1], way.count - 1)
+                    if RoadCell.widen(&wide[i], from: a, to: b) {
+                        full += [way[a], way[b]]
+                        more = true
+                    }
+                }
+            }
+            if more {
+                partial = answer ?? partial
+            } else if let answer {
+                kept = (Trip(points: points, profile: profile, country: country), engine)
                 return answer
-            } catch let e as CoreError {
-                // A river, railway or one-way system can force a longer detour.
-                if wide || ![Err.noRoute, .noWayStart, .noWayEnd].contains(e.err) { throw e }
-            } catch {
-                try Task.checkCancellation()
-                throw CoreError(err: .roads)
+            } else {
+                break
             }
         }
+        if let partial { return partial }
         throw CoreError(err: .noRoute)
     }
 }

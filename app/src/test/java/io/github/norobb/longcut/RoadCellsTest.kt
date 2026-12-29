@@ -13,6 +13,9 @@ import io.github.norobb.longcut.data.RoadCell
 import io.github.norobb.longcut.data.RoadRange
 import io.github.norobb.longcut.data.RoadReply
 import io.github.norobb.longcut.data.RoadStore
+import io.github.norobb.longcut.data.around
+import io.github.norobb.longcut.data.overland
+import io.github.norobb.longcut.data.widen
 import io.github.norobb.longcut.data.Settings
 import io.github.norobb.longcut.data.online
 import io.github.norobb.longcut.ui.home.Access
@@ -24,6 +27,7 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.nio.file.Files
 import java.util.concurrent.atomic.AtomicInteger
+import kotlin.math.abs
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -59,9 +63,39 @@ class RoadCellsTest {
         val via = listOf(0.1, 0.032)
         assertTrue(RoadCell.containing(via) in RoadCell.corridor(listOf(from, via, to)))
         assertTrue(RoadCell.corridor(listOf(from), radius = 4000.0).size > 2)
-        assertEquals(Err.TOO_FAR, assertThrows(CoreError::class.java) { RoadCell.corridor(listOf(from, listOf(45.0, 10.0))) }.err)
+        assertEquals(Err.TOO_FAR, assertThrows(CoreError::class.java) { RoadCell.corridor(listOf(from, listOf(45.0, 60.0))) }.err)
         assertThrows(CoreError::class.java) { RoadCell.corridor(listOf(listOf(Double.NaN, 0.0))) }
         assertThrows(CoreError::class.java) { RoadCell.corridor(listOf(emptyList())) }
+    }
+
+    @Test fun goesRoundTheWaterAndWidensOnlyWhereTheRoadsBreak() = runBlocking {
+        val a = listOf(0.0, 0.0)
+        val b = listOf(0.0, 2.0)
+        val sea = RoadCell.containing(listOf(0.0, 1.0))
+        // A bay across the straight line, open towards the north.
+        val way = overland(a, b) { if (it.x == sea.x && it.y <= sea.y + 20) 0 else 50_000 }
+        assertEquals(RoadCell.containing(a), way.first())
+        assertEquals(RoadCell.containing(b), way.last())
+        assertTrue(way.any { it.y > sea.y + 20 })
+        way.zipWithNext { p, q -> assertTrue(abs(p.x - q.x) <= 1 && abs(p.y - q.y) <= 1) }
+        assertEquals(Err.NO_ROUTE, assertThrows(CoreError::class.java) { runBlocking { overland(a, b) { 0 } } }.err)
+
+        // An island as goal is noticed from its side, long before the mainland is searched through.
+        val isle = RoadCell.containing(b)
+        var asked = 0
+        val none = assertThrows(CoreError::class.java) {
+            runBlocking { overland(a, b) { asked++; if (maxOf(abs(it.x - isle.x), abs(it.y - isle.y)) == 2) 0 else 50_000 } }
+        }
+        assertEquals(Err.NO_ROUTE, none.err)
+        assertTrue(asked < 20_000)
+
+        val wide = IntArray(100) { 2 }
+        assertFalse(widen(wide, 99, 0))
+        assertTrue(widen(wide, 20, 70))
+        assertEquals(listOf(2, 5, 5, 2, 5, 2), listOf(4, 5, 35, 36, 55, 86).map { wide[it] })
+        while (widen(wide, 20, 70)) Unit
+        assertEquals(11, wide[20])
+        assertTrue(around(listOf(way), listOf(IntArray(way.size) { 2 })).containsAll(way))
     }
 
     // Same pair of joined residential links as the web and iOS fixtures.
@@ -73,6 +107,8 @@ class RoadCellsTest {
             "200-4295" -> ByteBuffer.allocate(4096).apply { putInt(4112); repeat(1023) { putInt(4128) } }.array()
             "4296-4311" -> listOf(180, 63, 244, 35, 147, 6, 80, 248, 1, 96, 238, 12, 101, 190, 221, 25).map { it.toByte() }.toByteArray()
             "4312-4327" -> listOf(180, 63, 164, 98, 214, 86, 80, 248, 1, 96, 238, 12, 87, 235, 105, 43).map { it.toByte() }.toByteArray()
+            // Both sections in one request.
+            "4296-4327" -> fixture(RoadRange(key.file, 4296, 16, "v1")).data + fixture(RoadRange(key.file, 4312, 16, "v1")).data
             else -> error(key.span)
         }
         return RoadReply(data, "v1", "bytes ${key.span}/4328", 206)
@@ -83,8 +119,8 @@ class RoadCellsTest {
         val store = RoadStore { count.incrementAndGet(); fixture(it) }
         val ids = RoadCell.corridor(listOf(from, to))
         val warm = launch { store.cell(ids.first()) }
-        val packet = store.packet(ids, Profile.SCOOTER, "de")
         warm.join()
+        val packet = store.packet(ids, Profile.SCOOTER, "de")
         assertArrayEquals(packet, store.packet(ids, Profile.SCOOTER, "DE"))
         assertEquals(4, count.get())
         assertArrayEquals(byteArrayOf(0, 68, 69, 3), packet.copyOf(4))
@@ -97,6 +133,29 @@ class RoadCellsTest {
             buf.position(buf.position() + 12)
         }
         assertFalse(buf.hasRemaining())
+    }
+
+    @Test fun neighboursTravelInOneRequest() = runBlocking {
+        val spans = mutableListOf<String>()
+        val store = RoadStore { synchronized(spans) { spans += it.span }; fixture(it) }
+        val shares = mutableListOf<Float>()
+        val ids = RoadCell.corridor(listOf(from, to))
+        val packet = store.packet(ids, Profile.FOOT, "de", progress = { shares += it })
+        assertEquals(listOf("0-199", "200-4295", "4296-4327"), spans)
+        assertEquals(listOf(1f), shares)
+        // Both sections were kept under their own names.
+        assertEquals(12, store.cell(ids.last()).size)
+        assertArrayEquals(packet, store.packet(ids, Profile.FOOT, "de"))
+        assertEquals(3, spans.size)
+    }
+
+    @Test fun aRunThatFailsIsReadSectionBySection() = runBlocking {
+        var bad = true
+        val store = RoadStore { key ->
+            fixture(key).let { if (key.span == "4296-4327" && bad) { bad = false; it.copy(version = "v2") } else it }
+        }
+        val ids = RoadCell.corridor(listOf(from, to))
+        assertEquals(4 + ids.size * 24, store.packet(ids, Profile.FOOT, "de").size)
     }
 
     @Test fun rejectsBadResponsesAndRetries() {

@@ -62,7 +62,8 @@
     <string name="ai_wish_search">Zelf zoeken</string>
     <string name="ai_wish_go">Zo plannen</string>
     <string name="ai_wish_round">Rondje plannen</string>
-    <string name="way_wish_ask">Hoe wil je gaan?</string>
+    <string name="way_wish_ask">Waar wil je langs wandelen?</string>
+    <string name="way_wish_ask_ride">Waar wil je langs?</string>
     <string name="way_wish_example">Liever langs de zee</string>
     <string name="way_wish_sends">Gaat naar %1$s: je zin en, bij een weg naar een bestemming, namen en soorten plekken eraan. Geen coördinaten, maar de namen verraden ongeveer waar je bent.</string>
     <string name="way_wish_simple">Zonder AI-sleutel werken alleen simpele wensen: zee, bos, oude stad, uitzicht, rust, schaduw.</string>

@@ -61,7 +61,8 @@
     <string name="ai_wish_search">Search for it yourself</string>
     <string name="ai_wish_go">Plan this way</string>
     <string name="ai_wish_round">Plan a round trip</string>
-    <string name="way_wish_ask">How do you want to go?</string>
+    <string name="way_wish_ask">Where do you want to walk?</string>
+    <string name="way_wish_ask_ride">Which way do you want to go?</string>
     <string name="way_wish_example">Rather along the sea</string>
     <string name="way_wish_sends">Goes to %1$s: your sentence and, on a way to a destination, names and kinds of places along it. No coordinates, but the names do show roughly where you are.</string>
     <string name="way_wish_simple">Without an AI key only simple wishes work: sea, woods, old town, views, quiet, shade.</string>

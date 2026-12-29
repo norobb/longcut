@@ -499,6 +499,7 @@ final class AppModel {
         planning?.cancel()
         plan = nil
         pushShown = nil
+        Task { await RoadPlanner.shared.release() }
         // The map stays where it is; a fitted route would be fitted again as the controls change.
         camera = nil
     }
@@ -545,11 +546,24 @@ final class AppModel {
             let now = Int(Date().timeIntervalSince1970)
             let settings = store.settings
             do {
+                let (shares, feed) = AsyncStream.makeStream(of: Double.self)
+                let bar = Task {
+                    // A second attempt must not take the bar back.
+                    var top = 0.0
+                    for await share in shares {
+                        top = max(top, share)
+                        plan?.progress = share < 0 ? share : top
+                    }
+                }
+                defer { bar.cancel() }
+                let progress: @Sendable (Double) -> Void = { feed.yield($0) }
                 let answer: Routes
                 if p.roundMin != nil {
-                    answer = try await core.round(p.roundRequest(from: from, settings: settings, now: now), online: settings.onlineMap, country: p.roadCountry)
+                    answer = try await core.round(p.roundRequest(from: from, settings: settings, now: now), online: settings.onlineMap,
+                                                  country: p.roadCountry, progress: progress)
                 } else {
-                    answer = try await core.route(p.routeRequest(from: from, settings: settings, now: now), online: settings.onlineMap, country: p.roadCountry)
+                    answer = try await core.route(p.routeRequest(from: from, settings: settings, now: now), online: settings.onlineMap,
+                                                  country: p.roadCountry, progress: progress)
                 }
                 if Task.isCancelled { return }
                 if answer.routes.isEmpty {

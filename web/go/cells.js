@@ -13,7 +13,7 @@ async function fetchCell(key) {
     if (!res.ok) throw Error('unavailable');
     return new Uint8Array(await res.arrayBuffer());
   })();
-  if (cache.size >= 96) cache.delete(cache.keys().next().value);
+  if (cache.size >= 3000) cache.delete(cache.keys().next().value);
   cache.set(key, job);
   try {
     return await job;
@@ -36,13 +36,17 @@ export function corridor(p, region, wide = false) {
   const width = height * Math.cos((p.from[0] * Math.PI) / 180);
   const length = p.to ? metres(p.from, p.to) : 0;
   const radius = p.dur_s * { foot: 0.48, bike: 1.15, scooter: 1.15, car: 2.2 }[p.profile];
+  const near = Math.max(550, Math.min(1400, length * 0.19));
+  // Long trips follow roads far off the straight line: the retry widens with the length.
   const padding = p.to
-    ? Math.max(550, Math.min(1400, length * 0.19)) * (wide ? 3 : 1)
+    ? wide
+      ? Math.max(near * 3, Math.min(12000, length * 0.1))
+      : near
     : Math.min(Math.sqrt(18 * width * height), Math.max(900, radius) * (wide ? 1.5 : 1));
   const dx = end[0] - start[0],
     dy = end[1] - start[1];
   const count = Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)) * 4) || 1;
-  if (count > 480 || width < 100) throw Error('too_far');
+  if (count > 4000 || width < 100) throw Error('too_far');
   const cells = new Map();
   for (let i = 0; i <= count; i++) {
     const cx = start[0] + (dx * i) / count,
@@ -54,7 +58,7 @@ export function corridor(p, region, wide = false) {
         if (mx * mx + my * my > padding * padding) continue;
         const key = `${source(region)}/${x}/${y}`;
         cells.set(key, { x, y, key });
-        if (cells.size > 96) throw Error('too_far');
+        if (cells.size > 3000) throw Error('too_far');
       }
     }
   }
@@ -116,9 +120,10 @@ export function planner(engine, get = fetchCell) {
             const next = async () => {
               while (!stopped && at < cells.length && token === latest) {
                 const c = cells[at++];
-                c.data = await get(c.key);
+                // One retry: a long trip needs thousands of reads.
+                c.data = await get(c.key).catch(() => get(c.key));
                 total += c.data.length;
-                if (total > 24000000) throw Error('too_far');
+                if (total > 96000000) throw Error('too_far');
               }
             };
             try {

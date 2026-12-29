@@ -42,4 +42,15 @@
     <string name="welcome_keys_without">Mapa, cerca, rutes i guiatge funcionen sense clau.</string>
     <string name="welcome_keys_open">Configura una clau</string>
     <string name="welcome_keys_change">Les teves claus</string>
+    <string name="welcome_wish_body">Escriu una destinació. Just a sota, toca aquest botó i escriu o digues per on vols passar.</string>
+    <string name="welcome_wish_dest">La teva destinació</string>
+    <string name="welcome_wish_examples">Per exemple:\n«Vora el mar»\n«Pel bosc»\n«Pel nucli antic»</string>
+    <string name="welcome_more_title">Què més pot fer Longcut</string>
+    <string name="welcome_more_body">No cal que ho memoritzis. Ho trobaràs fent servir l’app.</string>
+    <string name="welcome_more_round">Ruta circular: sense destinació, surt 30, 60 o 90 minuts i torna.</string>
+    <string name="welcome_more_point">Mantén premut el mapa per desar o compartir un punt, anar-hi, veure què hi ha a prop o recordar on has aparcat.</string>
+    <string name="welcome_more_places">Desa casa, feina, escola i els teus llocs, i tria’ls a la cerca.</string>
+    <string name="welcome_more_guide">Pel camí veus els girs i els reps amb veu o vibració. Fes lliscar el cartell per veure els següents, canviar de camí o afegir una parada.</string>
+    <string name="welcome_more_share">Envia un camí com a enllaç. Qui l’obri serà guiat exactament pel mateix recorregut.</string>
+    <string name="welcome_more_avoid">Sota les rutes pots evitar peatges, autopistes, ferris o camins sense asfaltar.</string>
 </resources>

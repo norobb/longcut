@@ -3,6 +3,7 @@
 use crate::{access::Land, rd5};
 use longcut_core::format::{Ban, Edge, Graph, Hours, Node, Poi, REV, Raw, Sign};
 use std::collections::HashMap;
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 fn take<'a>(data: &mut &'a [u8], n: usize) -> Result<&'a [u8], ()> {
     let (a, b) = data.split_at_checked(n).ok_or(())?;
@@ -132,6 +133,42 @@ fn prune(raw: &mut Raw, mode: u8) {
     }
 }
 
+/// `work` for every number below `n`, in order, shared between one thread per state. A single
+/// state works here: wasm has no threads.
+fn shared<S: Send, T: Send>(n: usize, states: &mut [S], work: impl Fn(usize, &mut S) -> Result<T, ()> + Sync) -> Result<Vec<T>, ()> {
+    if let [state] = states {
+        return (0..n).map(|i| work(i, state)).collect();
+    }
+    let (next, work) = (AtomicUsize::new(0), &work);
+    let mut done = std::thread::scope(|s| {
+        let threads: Vec<_> = states
+            .iter_mut()
+            .map(|state| {
+                let next = &next;
+                s.spawn(move || {
+                    let mut done = vec![];
+                    loop {
+                        let i = next.fetch_add(1, Ordering::Relaxed);
+                        if i >= n {
+                            return done;
+                        }
+                        done.push((i, work(i, state)));
+                    }
+                })
+            })
+            .collect();
+        // A panic in one of them is an error like any other bad section.
+        threads.into_iter().try_fold(vec![], |mut all, t| {
+            all.extend(t.join().map_err(|_| ())?);
+            Ok::<_, ()>(all)
+        })
+    })?;
+    done.sort_unstable_by_key(|d| d.0);
+    done.into_iter().map(|d| d.1).collect()
+}
+
+const FAR: u32 = 1 << 31;
+
 pub fn build(mut data: &[u8]) -> Result<Graph, ()> {
     let native = read::<u8>(&mut data)? == 1;
     let country = std::str::from_utf8(take(&mut data, 2)?).map_err(|_| ())?;
@@ -142,28 +179,44 @@ pub fn build(mut data: &[u8]) -> Result<Graph, ()> {
     raw.meta.bbox = [-85., -180., 85., 180.];
     let mut local = Native::default();
     let mut world = rd5::Roads::default();
+    let mut sections = vec![];
     while !data.is_empty() {
         let x: u32 = read(&mut data)?;
         let y: u32 = read(&mut data)?;
+        // The top bit of x: a section far from both ends, see `major`.
+        let (x, far) = (x & !FAR, x & FAR != 0);
         let len: u32 = read(&mut data)?;
         let cell = take(&mut data, len as usize)?;
-        if cell.is_empty() {
-            continue;
+        if !cell.is_empty() {
+            sections.push((x, y, far, cell));
         }
-        if native {
+    }
+    // About 370 bytes an edge in all: more than this and a phone kills the app. Dénia → Hamburg has 0.9 million.
+    let full = |raw: &Raw| raw.edges.len() > 2_500_000 || raw.geom.len() > 12_000_000;
+    if native {
+        for (.., cell) in sections {
             local.cell(&mut raw, cell)?;
-        } else {
-            world.cell(
-                &mut raw,
-                cell,
-                x,
-                y,
-                Land::from_iso(country),
-                if mode == 3 { 1 } else { mode },
-            )?;
+            if full(&raw) {
+                return Err(());
+            }
         }
-        if raw.edges.len() > 900_000 || raw.geom.len() > 4_000_000 {
-            return Err(());
+    } else {
+        let land = Land::from_iso(country);
+        let turns = if mode == 3 { 1 } else { mode };
+        let threads = std::thread::available_parallelism().map_or(1, |n| n.get().min(8));
+        let mut memos: Vec<rd5::Memo> = (0..threads).map(|_| Default::default()).collect();
+        // In batches: what is decoded but not yet added takes memory too.
+        for batch in sections.chunks(32 * threads) {
+            let decode = |i: usize, memo: &mut rd5::Memo| {
+                let (x, y, far, cell) = batch[i];
+                rd5::decode(cell, x, y, land, turns, far, memo)
+            };
+            for part in shared(batch.len(), &mut memos, decode)? {
+                world.add(&mut raw, part);
+                if full(&raw) {
+                    return Err(());
+                }
+            }
         }
     }
     if native {
@@ -211,5 +264,32 @@ mod tests {
         let g = build(&packet).unwrap();
         let hours: Vec<_> = g.hours().iter().map(|h| (g.edges()[h.edge as usize].len_dm, g.string(h.spec))).collect();
         assert_eq!(hours, [(90, "08-20")]);
+    }
+
+    /// Two stretches of road with a hole between them: the gap says where on the line.
+    #[test]
+    fn a_broken_corridor_says_where() {
+        use longcut_core::{engine::Engine, format::access};
+        let mut cell = vec![];
+        // A road eastwards along the equator, one point every 0.1°, missing from 0.4° to 0.6°.
+        for i in (0u32..10).filter(|&i| !(4..6).contains(&i)) {
+            cell.push(1);
+            cell.extend(i.to_le_bytes());
+            for n in [i, i + 1] {
+                cell.extend(bytes_of(&Node { lat: 0, lon: n as i32 * 1_000_000 }));
+            }
+            let both = access::CAR | access::CAR << access::BACK;
+            cell.extend(bytes_of(&Edge { a: i, b: i + 1, len_dm: 111_000, access: both, class: 12, speed: [50; 2], ..Edge::default() }));
+            cell.extend([0; 6]);
+        }
+        let mut packet = b"\x01DE\x02".to_vec();
+        packet.extend([0; 8]);
+        packet.extend((cell.len() as u32).to_le_bytes());
+        packet.extend(&cell);
+        let engine = Engine::new(1000);
+        engine.install_graph(build(&packet).unwrap(), None);
+        let line: Vec<[f64; 2]> = (0..=10).map(|i| [0.0, i as f64 / 10.0]).collect();
+        let req = format!(r#"{{"m":"gap","p":{{"profile":"car","line":{line:?}}}}}"#);
+        assert_eq!(String::from_utf8(engine.call(req.as_bytes())).unwrap(), r#"{"ok":[4,6]}"#);
     }
 }

@@ -158,6 +158,16 @@ final class GuideLogicTests: XCTestCase {
         XCTAssertEqual(rejoin(straight, east(1900, 50), passed: 200, lead: 0), 1200, accuracy: 1)
     }
 
+    func testALongWayIsJoinedAgainFurtherOnAfterAWrongTurn() {
+        let long = [east(0, 0), east(100_000, 0)]
+        XCTAssertEqual(wayBackOn(long, east(11_000, 1000), passed: 0, vias: [])!, 21_000, accuracy: 100)
+        // A stop still ahead is not skipped.
+        XCTAssertEqual(wayBackOn(long, east(11_000, 1000), passed: 0, vias: [east(15_000, 0)])!, 15_000, accuracy: 100)
+        // Far off, or little left: plan afresh.
+        XCTAssertNil(wayBackOn(long, east(11_000, 30_000), passed: 0, vias: []))
+        XCTAssertNil(wayBackOn(long, east(70_000, 1000), passed: 60_000, vias: []))
+    }
+
     func testTheNearestPointLiesBetweenThePointsToo() {
         let near = nearest(straight, east(1000, 30))!
         XCTAssertEqual(near.m, 1000, accuracy: 1)

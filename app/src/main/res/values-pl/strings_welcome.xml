@@ -42,4 +42,15 @@
     <string name="welcome_keys_without">Mapa, wyszukiwanie, trasy i prowadzenie działają bez klucza.</string>
     <string name="welcome_keys_open">Dodaj klucz</string>
     <string name="welcome_keys_change">Twoje klucze</string>
+    <string name="welcome_wish_body">Wpisz cel. Tuż pod nim dotknij tego przycisku i napisz lub powiedz, którędy chcesz przejść.</string>
+    <string name="welcome_wish_dest">Twój cel</string>
+    <string name="welcome_wish_examples">Na przykład:\n„Wzdłuż morza”\n„Przez las”\n„Przez stare miasto”</string>
+    <string name="welcome_more_title">Co jeszcze potrafi Longcut</string>
+    <string name="welcome_more_body">Nie musisz niczego zapamiętywać. Znajdziesz to, korzystając z aplikacji.</string>
+    <string name="welcome_more_round">Pętla: bez celu wyjdź na 30, 60 lub 90 minut i wróć.</string>
+    <string name="welcome_more_point">Przytrzymaj mapę, aby zapisać lub udostępnić punkt, iść tam, zobaczyć okolicę albo zapamiętać, gdzie stoi auto.</string>
+    <string name="welcome_more_places">Zapisz dom, pracę, szkołę i własne miejsca, a potem wybieraj je w wyszukiwarce.</string>
+    <string name="welcome_more_guide">W drodze widzisz skręty i dostajesz je głosem lub wibracją. Przesuń tabliczkę, by zobaczyć kolejne, zmienić drogę lub dodać przystanek.</string>
+    <string name="welcome_more_share">Wyślij trasę jako link. Kto go otworzy, zostanie poprowadzony dokładnie tą samą drogą.</string>
+    <string name="welcome_more_avoid">Pod trasami możesz omijać drogi płatne, autostrady, promy i drogi nieutwardzone.</string>
 </resources>

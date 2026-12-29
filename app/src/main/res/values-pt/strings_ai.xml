@@ -62,7 +62,8 @@
     <string name="ai_wish_search">Procura tu</string>
     <string name="ai_wish_go">Planear assim</string>
     <string name="ai_wish_round">Planear um circuito</string>
-    <string name="way_wish_ask">Como quer ir?</string>
+    <string name="way_wish_ask">Por onde quer caminhar?</string>
+    <string name="way_wish_ask_ride">Por onde quer ir?</string>
     <string name="way_wish_example">Antes junto ao mar</string>
     <string name="way_wish_sends">Vai para %1$s: a sua frase e, num caminho até um destino, o nome e tipo de locais ao longo dele. Sem coordenadas, mas os nomes mostram mais ou menos onde está.</string>
     <string name="way_wish_simple">Sem chave de IA só funcionam desejos simples: mar, mata, centro histórico, vistas, sossego, sombra.</string>

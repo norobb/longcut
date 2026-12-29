@@ -62,7 +62,8 @@
     <string name="ai_wish_search">Kendin ara</string>
     <string name="ai_wish_go">Böyle planla</string>
     <string name="ai_wish_round">Tur planla</string>
-    <string name="way_wish_ask">Nasıl gitmek istersin?</string>
+    <string name="way_wish_ask">Nereden yürümek istersin?</string>
+    <string name="way_wish_ask_ride">Nereden gitmek istersin?</string>
     <string name="way_wish_example">Deniz kenarından olsun</string>
     <string name="way_wish_sends">%1$s hizmetine gider: cümlen ve bir hedefe giden yolda, yol boyundaki yerlerin adı ve türü. Koordinat gitmez, ama adlar nerede olduğunu aşağı yukarı belli eder.</string>
     <string name="way_wish_simple">Yapay zekâ anahtarı olmadan yalnızca basit istekler anlaşılır: deniz, orman, eski şehir, manzara, sakinlik, gölge.</string>

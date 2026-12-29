@@ -6,6 +6,8 @@ struct PlanView: View {
     @Bindable var model: AppModel
     let plan: Plan
     @State private var expanded = false
+    /// The wish field is open: the header gets more room.
+    @State private var wishing = false
     @State private var sunset: Int? = nil
     /// Local time the destination opens again, if it is surely closed on arrival.
     @State private var closed: String? = nil
@@ -70,7 +72,7 @@ struct PlanView: View {
     }
 
     private func top(_ height: CGFloat) -> some View {
-        FitScroll(most: height * 0.4) { header }
+        FitScroll(most: height * (wishing ? 0.7 : 0.4)) { header }
             .background {
                 UnevenRoundedRectangle(bottomLeadingRadius: 20, bottomTrailingRadius: 20)
                     .fill(Sign.ground.color)
@@ -206,6 +208,11 @@ struct PlanView: View {
             place("ic_place", to, text("route_dest", to), strong: true, start: false)
         }
         stops
+        if plan.to != nil || plan.roundMin != nil || !plan.via.isEmpty {
+            WayWishRow(model: model, plan: plan) { wishing = $0 }
+                .padding(.leading, 8)
+                .padding(.top, 4)
+        }
     }
 
     private func place(_ icon: String, _ name: String, _ spoken: String, strong: Bool, start: Bool) -> some View {
@@ -282,9 +289,6 @@ struct PlanView: View {
                 RouteChoice(model: model, plan: plan)
             }
             AvoidRow(avoid: model.store.settings.avoid, profile: model.profile) { model.toggleAvoid($0) }
-            if plan.to != nil || plan.roundMin != nil || !plan.via.isEmpty {
-                WayWishRow(model: model, plan: plan) { expanded = $0 }
-            }
             switch plan.status {
             case .ready:
                 if plan.roundMin != nil {
@@ -320,7 +324,12 @@ struct PlanView: View {
         let key = plan.status == .locating ? "route_locating" : plan.roundMin != nil ? "route_loading_round" : "route_loading"
         return VStack(spacing: 16) {
             Text(text(key)).park(.title3, 750).multilineTextAlignment(.center)
-            Waiting()
+            // Roads from the net take long enough to show how far it is.
+            if plan.status == .loading, let share = plan.progress {
+                Bar(progress: share < 0 ? nil : share)
+            } else {
+                Waiting()
+            }
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 20)

@@ -61,7 +61,8 @@
     <string name="ai_wish_search">Selbst danach suchen</string>
     <string name="ai_wish_go">Diesen Weg planen</string>
     <string name="ai_wish_round">Rundweg planen</string>
-    <string name="way_wish_ask">Wie willst du gehen?</string>
+    <string name="way_wish_ask">Wo möchtest du langlaufen?</string>
+    <string name="way_wish_ask_ride">Wo möchtest du langfahren?</string>
     <string name="way_wish_example">Lieber am Meer entlang</string>
     <string name="way_wish_sends">Empfänger: %1$s. Gesendet werden dein Satz und bei einem Weg zu einem Ziel Namen und Art von Orten daran. Keine Koordinaten, aber die Namen verraten ungefähr, wo du bist.</string>
     <string name="way_wish_simple">Ohne KI-Schlüssel gehen nur einfache Wünsche: Meer, Wald, Altstadt, Aussicht, Ruhe, Schatten.</string>

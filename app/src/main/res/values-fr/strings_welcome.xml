@@ -42,4 +42,15 @@
     <string name="welcome_keys_without">Carte, recherche, trajets et guidage marchent sans clé.</string>
     <string name="welcome_keys_open">Ajouter une clé</string>
     <string name="welcome_keys_change">Tes clés</string>
+    <string name="welcome_wish_body">Saisis une destination. Juste en dessous, touche ce bouton et écris ou dis par où tu veux passer.</string>
+    <string name="welcome_wish_dest">Ta destination</string>
+    <string name="welcome_wish_examples">Par exemple :\n« Le long de la mer »\n« À travers la forêt »\n« Par la vieille ville »</string>
+    <string name="welcome_more_title">Ce que Longcut sait faire d’autre</string>
+    <string name="welcome_more_body">Inutile de tout retenir. Tu le retrouveras en utilisant l’appli.</string>
+    <string name="welcome_more_round">Boucle : sans destination, pars 30, 60 ou 90 minutes et reviens.</string>
+    <string name="welcome_more_point">Appuie longuement sur la carte pour enregistrer ou partager un point, y aller, voir les environs ou retenir où tu es garé.</string>
+    <string name="welcome_more_places">Enregistre domicile, travail, école et tes propres lieux, puis choisis-les dans la recherche.</string>
+    <string name="welcome_more_guide">En route, les virages s’affichent et sont annoncés ou signalés par vibration. Fais glisser le panneau pour voir la suite, changer de chemin ou ajouter une étape.</string>
+    <string name="welcome_more_share">Envoie un trajet sous forme de lien. La personne qui l’ouvre est guidée exactement sur le même chemin.</string>
+    <string name="welcome_more_avoid">Sous les itinéraires, tu peux éviter péages, autoroutes, ferries ou chemins non revêtus.</string>
 </resources>

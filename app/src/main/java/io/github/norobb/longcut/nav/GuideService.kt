@@ -28,6 +28,7 @@ import io.github.norobb.longcut.core.Fix
 import io.github.norobb.longcut.core.NavEvent
 import io.github.norobb.longcut.core.RouteReq
 import io.github.norobb.longcut.core.ShareReq
+import io.github.norobb.longcut.ui.home.contains
 import io.github.norobb.longcut.core.Camera
 import io.github.norobb.longcut.core.CameraReq
 import io.github.norobb.longcut.core.Kind
@@ -157,6 +158,7 @@ class GuideService : Service() {
         job = scope.launch {
             lastFix = SystemClock.elapsedRealtime()
             nav.withLock { restart() }
+            app.core.release() // Planned in the car there is no closing of a plan; guidance does not need that graph.
             regions = try { app.core.regions() } catch (_: CoreError) { emptyList() }
             Guide.state.value?.session?.route?.steps?.firstOrNull()?.let { prepareTurn(0) }
             // A way that starts with pushing has no maneuver for it, so say it once when setting off.
@@ -301,9 +303,11 @@ class GuideService : Service() {
      * A shared route is never swapped for another way: the shortest way leads back to it and the rest stays as it was sent.
      * Returns the joined route and the metres of the way back. Null without a region here; the arrow still points the way.
      */
-    private suspend fun leadBack(s: GuideState, fix: Fix): Pair<Route, Double>? = try {
+    private suspend fun leadBack(
+        s: GuideState, fix: Fix,
+        from: Double = rejoin(s.session.route.line, fix.at, s.session.state?.m ?: 0.0, s.session.lead),
+    ): Pair<Route, Double>? = try {
         val session = s.session
-        val from = rejoin(session.route.line, fix.at, session.state?.m ?: 0.0, session.lead)
         // The core cuts routes for links; the same cut gives the rest with its turns and limits.
         val rest = if (from <= 0) session.route else app.core.openShare(app.core.share(ShareReq(session.route, session.profile, fromM = from))).route
         app.core.route(
@@ -318,6 +322,18 @@ class GuideService : Service() {
         null
     }
 
+    /** A wrong turn on a long way with no region here: back to it a bit further on, not the whole of it anew. */
+    private suspend fun rejoined(s: GuideState, fix: Fix, change: Change): Pair<Route, Double>? {
+        // A new wish asks for a new way.
+        if (change.kind != null || change.via != null || s.view?.offRoute != true) return null
+        val line = s.session.route.line
+        val end = line.lastOrNull() ?: return null
+        if (regions.any { it.contains(fix.at) && it.contains(end) }) return null
+        val to = wayBackOn(line, fix.at, s.session.state?.m ?: 0.0, openVias(s.session)) ?: return null
+        // No lead: a way of one's own is shared whole.
+        return leadBack(s, fix, to)?.let { it.first to 0.0 }
+    }
+
     /** Rechnet vom Standort neu und tauscht die Route, wenn `still` danach noch gilt. `back` = lead back to the shared route. */
     private fun replace(fix: Fix, back: Boolean = false, change: Change = Change(), still: (GuideState) -> Boolean) {
         val s = Guide.state.value ?: return
@@ -327,7 +343,9 @@ class GuideService : Service() {
         pending = change
         // Kind des laufenden Jobs: stirbt mit der Führung, hält aber die Standorte nicht auf.
         scope.launch(job!!) {
-            val found = if (back) leadBack(s, fix) else other(s, fix, change.kind ?: s.session.route.kind, change.via ?: openVias(s.session), asked = s.view?.offRoute != true)?.let { it to 0.0 }
+            val found = if (back) leadBack(s, fix) else rejoined(s, fix, change)
+                ?: other(s, fix, change.kind ?: s.session.route.kind, change.via ?: openVias(s.session), asked = s.view?.offRoute != true)?.let { it to 0.0 }
+            app.core.release()
             nav.withLock {
                 if (pending !== change) return@withLock
                 rerouteFailures = if (found == null) rerouteFailures + 1 else 0

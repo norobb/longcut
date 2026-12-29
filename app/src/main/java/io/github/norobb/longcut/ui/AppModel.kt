@@ -15,6 +15,7 @@ import io.github.norobb.longcut.data.postReport
 import io.github.norobb.longcut.ui.place.named
 import io.github.norobb.longcut.App
 import io.github.norobb.longcut.R
+import io.github.norobb.longcut.core.Core
 import io.github.norobb.longcut.core.CoreError
 import io.github.norobb.longcut.core.Err
 import io.github.norobb.longcut.core.Fix
@@ -55,6 +56,7 @@ import io.github.norobb.longcut.ui.place.inBox
 import io.github.norobb.longcut.ui.place.zoneAt
 import java.time.ZoneId
 import java.io.File
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.first
@@ -117,6 +119,8 @@ data class Plan(
     val skipped: List<Int> = emptyList(),
     /** A route received in a link, with the profile it was made for: shown as it is and never recalculated. */
     val received: Profile? = null,
+    /** While roads load from the net: 0 to 1, or [Core.COMPUTING] once they are there. */
+    val progress: Float? = null,
 ) {
     val route get() = routes.getOrNull(picked)
 }
@@ -425,12 +429,16 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     fun retry() { plan?.let { compute(it) } }
     fun pick(i: Int) { plan = plan?.copy(picked = i) }
     fun toggleAvoid(a: Avoid) { update { it.copy(avoid = if (a in it.avoid) it.avoid - a else it.avoid + a) }; retry() }
-    fun closePlan() { planning?.cancel(); plan = null }
+    fun closePlan() {
+        planning?.cancel()
+        plan = null
+        viewModelScope.launch { longcut.core.release() }
+    }
 
     private fun compute(p: Plan) {
         draftStart = null
         planning?.cancel()
-        plan = p.copy(status = PlanStatus.LOCATING, routes = emptyList(), picked = 0, err = null, skipped = emptyList())
+        plan = p.copy(status = PlanStatus.LOCATING, routes = emptyList(), picked = 0, err = null, skipped = emptyList(), progress = null)
         planning = viewModelScope.launch {
             try {
                 val from = p.from?.at ?: position() ?: run { plan = p.copy(status = PlanStatus.FAILED, err = null); return@launch }
@@ -438,11 +446,13 @@ class AppModel(app: Application) : AndroidViewModel(app) {
                 val now = System.currentTimeMillis() / 1000
                 val s = settings.let { it.copy(likes = it.likes + p.likes) }
                 val country = p.from?.countryCode ?: p.to?.countryCode.orEmpty()
+                val shares = MutableStateFlow<Float?>(null)
                 val ask: suspend (List<Live>) -> Routes = { live ->
-                    if (p.roundMin != null) core.round(RoundReq(from, s.profile, s.taste, now, p.roundMin * 60.0, p.seed, live, s.avoiding(s.profile)), s.onlineMap, country)
-                    else core.route(RouteReq(from, p.to?.at ?: from, s.profile, s.taste, now, p.arriveBy?.let { (it - now).toDouble().coerceAtLeast(0.0) }, via = p.via.map { it.at }, live = live, avoid = s.avoiding(s.profile)), s.onlineMap, country)
+                    if (p.roundMin != null) core.round(RoundReq(from, s.profile, s.taste, now, p.roundMin * 60.0, p.seed, live, s.avoiding(s.profile)), s.onlineMap, country) { shares.value = it }
+                    else core.route(RouteReq(from, p.to?.at ?: from, s.profile, s.taste, now, p.arriveBy?.let { (it - now).toDouble().coerceAtLeast(0.0) }, via = p.via.map { it.at }, live = live, avoid = s.avoiding(s.profile)), s.onlineMap, country) { shares.value = it }
                 }
-                val r = ask(emptyList())
+                val bar = launch { shares.collect { share -> if (share != null) plan = plan?.copy(progress = share) } }
+                val r = try { ask(emptyList()) } finally { bar.cancel() }
                 plan = if (r.routes.isEmpty()) p.copy(status = PlanStatus.FAILED, err = Err.NO_ROUTE)
                 else p.copy(status = PlanStatus.READY, routes = r.routes, picked = 0, err = null, skipped = r.skippedVia)
                 getApplication<App>().withTraffic(s.profile, r.routes) { ask(it).routes }?.let { better ->

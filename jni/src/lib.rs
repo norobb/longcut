@@ -8,7 +8,7 @@ use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex, MutexGuard};
 
 /// Bound the work for both installed and temporary graphs.
-const MAX_NODES: usize = 1_500_000;
+const MAX_NODES: usize = 8_000_000;
 
 /// Open engines by number. Java can send any number: unknown and already closed
 /// handles then hit nothing instead of foreign memory. Numbers are never handed out again.
@@ -52,7 +52,7 @@ pub extern "system" fn Java_io_github_norobb_longcut_core_Native_openCells(
     _: JClass,
     packet: JByteArray,
 ) -> jlong {
-    if !matches!(env.get_array_length(&packet), Ok(4..=24_000_000)) {
+    if !matches!(env.get_array_length(&packet), Ok(4..=96_000_000)) {
         return 0;
     }
     let Ok(bytes) = env.convert_byte_array(&packet) else {

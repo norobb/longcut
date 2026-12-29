@@ -110,8 +110,10 @@ struct WelcomePage: View {
         case 0: profileStep(art: art)
         case 1: likesStep
         case 2: PracticeStep(examples: examples)
-        case 3: regionStep
-        case 4: keyStep
+        case 3: wishStep
+        case 4: moreStep
+        case 5: regionStep
+        case 6: keyStep
         default: locationStep(art: art)
         }
     }
@@ -178,6 +180,39 @@ struct WelcomePage: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(text("welcome_taste_spoken", name, Int((weight * 100).rounded())))
+    }
+
+    /// The wish about a way, shown where it sits later: right below the destination.
+    @ViewBuilder private var wishStep: some View {
+        let ask = settings.profile == .foot ? "way_wish_ask" : "way_wish_ask_ride"
+        WelcomeHead(title: ask, words: "welcome_wish_body")
+        VStack(alignment: .leading, spacing: 12) {
+            feature("ic_place", "welcome_wish_dest")
+            feature("ic_route", ask)
+                .padding(12)
+                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Sign.post.color, lineWidth: 2))
+        }
+        .padding(16)
+        .background(Sign.sheet.color, in: RoundedRectangle(cornerRadius: 20))
+        Text(text("welcome_wish_examples")).park()
+        Text(text("way_wish_simple")).park(.subheadline).foregroundStyle(Sign.post.color)
+    }
+
+    @ViewBuilder private var moreStep: some View {
+        WelcomeHead(title: "welcome_more_title", words: "welcome_more_body")
+        feature("ic_loop", "welcome_more_round")
+        feature("ic_place", "welcome_more_point")
+        feature("ic_home", "welcome_more_places")
+        feature("ic_voice", "welcome_more_guide")
+        feature("ic_share", "welcome_more_share")
+        feature("ic_warning", "welcome_more_avoid")
+    }
+
+    private func feature(_ icon: String, _ words: String) -> some View {
+        HStack(alignment: .top, spacing: 16) {
+            Icon(icon)
+            Text(text(words)).park().frame(maxWidth: .infinity, alignment: .leading)
+        }
     }
 
     @ViewBuilder private var regionStep: some View {

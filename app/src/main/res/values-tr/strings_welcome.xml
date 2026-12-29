@@ -42,4 +42,15 @@
     <string name="welcome_keys_without">Harita, arama, rota ve yönlendirme anahtarsız çalışır.</string>
     <string name="welcome_keys_open">Anahtar ekle</string>
     <string name="welcome_keys_change">Anahtarların</string>
+    <string name="welcome_wish_body">Bir hedef gir. Hemen altındaki bu düğmeye dokun ve nereden geçmek istediğini yaz ya da söyle.</string>
+    <string name="welcome_wish_dest">Hedefin</string>
+    <string name="welcome_wish_examples">Örneğin:\n“Deniz kenarından”\n“Ormanın içinden”\n“Eski şehirden”</string>
+    <string name="welcome_more_title">Longcut başka neler yapabilir</string>
+    <string name="welcome_more_body">Hiçbirini ezberlemen gerekmez. Uygulamayı kullandıkça karşına çıkar.</string>
+    <string name="welcome_more_round">Tur: hedef girmeden 30, 60 veya 90 dakikalığına çık ve geri dön.</string>
+    <string name="welcome_more_point">Haritaya basılı tut: bir noktayı kaydet veya paylaş, oraya git, çevresine bak ya da aracını nereye bıraktığını hatırla.</string>
+    <string name="welcome_more_places">Ev, iş, okul ve kendi yerlerini kaydet, sonra aramada seç.</string>
+    <string name="welcome_more_guide">Yolda dönüşleri ekranda görür, sesle veya titreşimle alırsın. Sonrakileri görmek, başka yol seçmek veya durak eklemek için tabelayı kaydır.</string>
+    <string name="welcome_more_share">Bir yolu bağlantı olarak gönder. Açan kişi tam olarak aynı yoldan yönlendirilir.</string>
+    <string name="welcome_more_avoid">Rotaların altında ücretli yollardan, otoyollardan, feribotlardan veya toprak yollardan kaçınabilirsin.</string>
 </resources>

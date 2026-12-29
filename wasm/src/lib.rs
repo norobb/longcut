@@ -7,7 +7,7 @@ use std::{
     sync::OnceLock,
 };
 
-const MAX_NODES: usize = 1_500_000;
+const MAX_NODES: usize = 8_000_000;
 static ENGINE: OnceLock<Engine> = OnceLock::new();
 
 fn engine() -> &'static Engine {

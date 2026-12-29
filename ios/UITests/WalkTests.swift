@@ -260,6 +260,10 @@ final class WalkTests: XCTestCase {
         XCTAssert(app.buttons["pair.right"].exists)
         next.tap()  // practice
         sleep(1)
+        next.tap()  // wish
+        sleep(1)
+        next.tap()  // more
+        sleep(1)
         next.tap()  // region
         XCTAssert(app.buttons["catalog.load"].waitForExistence(timeout: 20), "no region step")
         sleep(1)

@@ -88,7 +88,7 @@ import io.github.norobb.longcut.ui.sign.Plate
 import io.github.norobb.longcut.ui.sign.SwitchRow
 import kotlin.math.roundToInt
 
-private const val STEPS = 6
+private const val STEPS = 8
 
 /** `ASK` = noch nicht gefragt. */
 enum class Grant { ASK, GRANTED, DENIED }
@@ -196,8 +196,10 @@ fun WelcomeContent(s: WelcomeState, a: WelcomeActions, pairs: (@Composable () ->
                                 0 -> ProfileStep(s, a, art = !wide)
                                 1 -> LikesStep(s, a, pairs)
                                 2 -> PracticeStep(s)
-                                3 -> RegionStep(s, a)
-                                4 -> KeyStep(s, a)
+                                3 -> WishStep(s)
+                                4 -> MoreStep()
+                                5 -> RegionStep(s, a)
+                                6 -> KeyStep(s, a)
                                 else -> PermissionStep(s, a, art = !wide)
                             }
                         }
@@ -205,8 +207,8 @@ fun WelcomeContent(s: WelcomeState, a: WelcomeActions, pairs: (@Composable () ->
                     val next = when {
                         s.step == STEPS - 1 -> R.string.welcome_done
                         s.step == 1 && s.taste.all { it == 0f } -> R.string.welcome_skip_likes
-                        s.step == 3 && !s.live && s.regions.rows.none { it.installed } -> R.string.welcome_skip_region
-                        s.step == 4 && !s.hasKey -> R.string.welcome_skip_keys
+                        s.step == 5 && !s.live && s.regions.rows.none { it.installed } -> R.string.welcome_skip_region
+                        s.step == 6 && !s.hasKey -> R.string.welcome_skip_keys
                         else -> R.string.welcome_next
                     }
                     Plate(
@@ -295,6 +297,41 @@ private fun Taste(taste: List<Float>) {
                 Box(Modifier.fillMaxWidth().height(8.dp).background(Sign.sheetHigh)) { Box(Modifier.fillMaxWidth(taste[f]).fillMaxHeight().background(Sign.blaze)) }
             }
         }
+    }
+}
+
+/** The wish about a way, shown where it sits later: right below the destination. */
+@Composable
+private fun WishStep(s: WelcomeState) {
+    val ask = if (s.profile == Profile.FOOT) R.string.way_wish_ask else R.string.way_wish_ask_ride
+    Head(ask, R.string.welcome_wish_body)
+    Column(
+        Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainer, RoundedCornerShape(20.dp)).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Feature(R.drawable.ic_place, R.string.welcome_wish_dest)
+        Box(Modifier.fillMaxWidth().border(2.dp, Sign.post, RoundedCornerShape(12.dp)).padding(12.dp)) { Feature(R.drawable.ic_route, ask) }
+    }
+    Text(stringResource(R.string.welcome_wish_examples), style = MaterialTheme.typography.bodyLarge)
+    Text(stringResource(R.string.way_wish_simple), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+}
+
+@Composable
+private fun MoreStep() {
+    Head(R.string.welcome_more_title, R.string.welcome_more_body)
+    Feature(R.drawable.ic_loop, R.string.welcome_more_round)
+    Feature(R.drawable.ic_place, R.string.welcome_more_point)
+    Feature(R.drawable.ic_home, R.string.welcome_more_places)
+    Feature(R.drawable.ic_voice, R.string.welcome_more_guide)
+    Feature(R.drawable.ic_share, R.string.welcome_more_share)
+    Feature(R.drawable.ic_warning, R.string.welcome_more_avoid)
+}
+
+@Composable
+private fun Feature(icon: Int, words: Int) {
+    Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        Icon(painterResource(icon), null, Modifier.padding(top = 2.dp), tint = MaterialTheme.colorScheme.primary)
+        Text(stringResource(words), style = MaterialTheme.typography.bodyLarge)
     }
 }
 

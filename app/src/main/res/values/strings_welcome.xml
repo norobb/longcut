@@ -42,4 +42,15 @@
     <string name="welcome_keys_without">Map, search, routes and guidance work without any key.</string>
     <string name="welcome_keys_open">Set up a key</string>
     <string name="welcome_keys_change">Your keys</string>
+    <string name="welcome_wish_body">Enter a destination. Right below it, tap this button and type or say what you want to pass on the way.</string>
+    <string name="welcome_wish_dest">Your destination</string>
+    <string name="welcome_wish_examples">For example:\n“Along the sea”\n“Through the woods”\n“Through the old town”</string>
+    <string name="welcome_more_title">What else Longcut can do</string>
+    <string name="welcome_more_body">No need to remember it all. You will find these when you use the app.</string>
+    <string name="welcome_more_round">Round trip: without a destination, head out for 30, 60 or 90 minutes and come back.</string>
+    <string name="welcome_more_point">Press and hold the map to save or share a point, go there, see what is around, or remember where you parked.</string>
+    <string name="welcome_more_places">Save home, work, school and your own places, then pick them in the search.</string>
+    <string name="welcome_more_guide">On the way you get turns on screen, by voice or vibration. Swipe the sign to see what is next, take another way or add a stop.</string>
+    <string name="welcome_more_share">Send a way as a link. Whoever opens it is guided along exactly the same route.</string>
+    <string name="welcome_more_avoid">Under the routes you can avoid toll roads, motorways, ferries or unpaved roads.</string>
 </resources>

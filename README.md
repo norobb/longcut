@@ -152,6 +152,7 @@ All numbers come from the routes the website ships ([`routes.json`](web/data/new
 | What | How |
 |---|---|
 | **Three ways** | &#9670; Scenic, &#8214; Balanced, &#124; Direct, each with its extra time. Or say when you have to be there. |
+| **Where do you want to walk?** | Right below the destination: type or say what you want to pass, "along the sea", and the way is planned again. |
 | **Why scenic** | Reasons come from the route data: water, trees, old streets, views, quiet. |
 | **Round trips** | Out and back again in 30, 60 or 90 minutes. |
 | **Time of day** | Sun position, computed offline: shade in summer, sunsets at viewpoints, lit streets at night. |
@@ -231,18 +232,84 @@ Is your area missing? Ask for it on the regions page of the app, no account need
 
 ## Install
 
-1. Download the APK from [the latest release](https://github.com/norobb/longcut/releases/latest). Android 10 or newer, arm64. Each release also has a `-debug` APK: larger, slower, for hunting faults. The newest untested build of `main` is in the [`ci` prerelease](https://github.com/norobb/longcut/releases/tag/ci). All of them can replace each other, except that Android never goes back to an older version.
-2. Open it and allow your browser or file manager to install it. It does not come from the Play Store.
-3. Download a region for offline search, maps and routing, or turn on **Live map and routes** to plan without one. Then choose a starting point and destination on the map. You can enter both addresses without granting location permission.
+### Android
 
-**Live planning on Android and iPhone.** Turn on **Settings → Internet → Live map and routes**, also offered in the welcome. It is off on new installs; existing installs keep their saved choice. While it is on, OpenFreeMap sees which map area you view and BRouter gets requests for road sections along your trip. Online address search has a separate switch. Longcut uses installed maps first. Beyond their coverage it fetches small road sections from BRouter and computes alternatives, round trips and reroutes on the phone. Android Auto uses the same setting.
+You need Android 10 or newer on an arm64 phone (nearly every phone of the last years).
 
-New areas need connectivity. A manual start can preload one road section while you enter the destination. Each attempt is limited to 96 sections and 24 MB. A wider retry can find detours, but long trips may exceed these limits. Network speed, trip length and device performance affect the two-second target. On-demand routing estimates scenery from road attributes and lacks street names for spoken directions. Downloaded regions include richer data.
+1. On your phone, open [the latest release](https://github.com/norobb/longcut/releases/latest) and tap the file named `longcut-<version>.apk`. Take the one **without** `-debug` in its name.
+2. Open the downloaded file. Android asks whether your browser or file manager may install apps, because Longcut is not in the Play Store. Allow it, go back and tap **Install**. You can switch that permission off again afterwards.
+3. Open Longcut. A short introduction shows what it can do. **Skip** leaves it at any time, and **Settings** can show it again.
 
-**iPhone (alpha).** Releases from 1.2.0 on also carry an unsigned IPA for iOS 17 or newer. The ones in 1.2.0 to 1.3.0 are an early sketch; from 1.3.1 on it is the full port. So far it has been tried only briefly on a real iPhone, and iOS does not take the file as it is: sign it with your own Apple ID through [SideStore](https://sidestore.io) or [AltStore](https://altstore.io) and refresh it every 7 days. What differs from Android and what is unchecked is in [docs/IOS.md](docs/IOS.md).
+Updates come by themselves: the app looks for a new version and installs it when you tap. The `-debug` APK is larger and slower and only for hunting faults. The newest untested build of `main` is in the [`ci` prerelease](https://github.com/norobb/longcut/releases/tag/ci). All of them can replace each other, except that Android never goes back to an older version.
+
+### iPhone (alpha)
+
+You need iOS 17 or newer. The app is not in the App Store, and iOS only runs apps that are signed, so you sign it yourself with your own free Apple ID:
+
+1. Set up [SideStore](https://sidestore.io) or [AltStore](https://altstore.io) on your iPhone, following their guide. You need a computer once for that.
+2. Download the file ending in `.ipa` from [the latest release](https://github.com/norobb/longcut/releases/latest) on the iPhone.
+3. In SideStore or AltStore, add that file and sign in with your Apple ID. If it asks about the app extension, keep it: it shows the next turn on the lock screen.
+4. Refresh the app there every 7 days, or iOS stops opening it. That is Apple's rule for free accounts.
+
+The iPhone app has only been tried briefly on a real device. Use the files from 1.3.1 on; the earlier ones are an early sketch. What differs from Android is in [docs/IOS.md](docs/IOS.md).
 
 > [!TIP]
 > In a car, Android Auto only shows navigation apps that look as if they came from Google Play. Longcut can arrange that itself: Settings → Android Auto. It needs the free helper app [Shizuku](https://shizuku.rikka.app/), asks you to confirm one more installation and keeps your data. After an update, do it again if Shizuku was not running.
+
+## First steps
+
+**1. Get a map.** Choose one of two ways:
+
+- **Download a region** (the **Regions** button). Map, search and routes then work without internet. This gives the best results.
+- **Turn on Live map and routes** (**Settings → Internet**). Nothing to download, it works anywhere, but it needs internet.
+
+**2. Choose a destination.** Search for a place or address, or press and hold the map. The start is your location, or any other place you pick.
+
+**3. Pick a way.** Up to three signs: **Scenic** (the prettiest), **Balanced** (a bit prettier, a small detour) and **Direct** (the quickest).
+
+**4. Say where you want to walk.** Right below the destination is the button **Where do you want to walk?** (on a bike, scooter or in a car: **Which way do you want to go?**). Type or say what you want to pass, for example "along the sea", "through the woods" or "through the old town", and the ways are planned again. Simple wishes like sea, woods, old town, views, quiet and shade work without anything else. Whole sentences need a key from an AI service, which you can set up in the settings.
+
+**5. Go.** Tap **Start**. Turns come on screen, by voice and by vibration.
+
+Also worth knowing:
+
+- **No destination?** **Just head out** gives you a round trip of 30, 60 or 90 minutes.
+- **Press and hold the map** to save or share a point, see what is around, or remember where you parked.
+- **Share** a way as a link. Whoever opens it is guided along exactly the same route.
+- **Avoid** toll roads, motorways, ferries or unpaved roads, below the routes.
+
+## Why Longcut asks for your location
+
+Your location is used for two things: to **plan from where you are** and to **guide you** (which turn comes next, and whether you have left the way).
+
+- Your exact position is worked out and used **on your phone**. There is no Longcut server, no account and no tracking.
+- With **Live map and routes** on, or with online search, some services learn roughly which area you are interested in. [Privacy](#privacy) lists every one of them.
+- Longcut does not follow you when you are not using it. While guiding it keeps reading your position with the screen off, and shows that with a notification (iPhone: the location indicator and Live Activity). Ending the guidance ends that.
+- **You may say no.** Then pick the start yourself on the map or in the search. Turn by turn guidance needs your precise location; "approximate" is not enough.
+
+The other questions the app may ask:
+
+| Permission | What for | Without it |
+|---|---|---|
+| Notifications (Android) | The next turn while the screen is off | You see turns only with the app open |
+| Microphone and speech | Only when you tap the microphone, to say a destination or a wish | You type instead |
+| Install apps (Android) | Only to install Longcut's own updates | You update by hand from the release page |
+
+## Planning without a download
+
+With **Live map and routes** on (off on new installs; existing installs keep their choice), Longcut plans beyond your downloaded regions: it fetches small road sections from [BRouter](https://brouter.de) and computes the routes on the phone, also round trips, rerouting and Android Auto. OpenFreeMap then sees which map area you view and BRouter which road sections you load. Online address search has its own switch. Downloaded regions always come first.
+
+**Long trips** (a car from Dénia to Hamburg) are planned too. The app reads from BRouter's file directories how much road data each square holds, finds a rough way over land, loads only a band along it and, far from your stops, only the bigger roads. Where that band breaks, it loads more around the spot and tries again. No routing service is asked. A progress bar shows how far the loading is.
+
+After a wrong turn on such a trip the app does not plan all of it again: it leads you back to the planned way about 10 km further on. More than 20 km off it, or with less than 50 km left, it plans anew.
+
+| Measured on 2026-12-29, on an ARM server with a fast line | Route | Time | Road data | Peak memory |
+|---|--:|--:|--:|--:|
+| Dénia → Hamburg, car | 2,411 km | about 20 s | about 66 MB | about 500 MB |
+| Dénia → Valencia, car or on foot | 111 / 112 km | 2–3 s | about 3–5 MB | about 180 MB |
+| Hamburg → Berlin, car | 299 km | 7 s | about 14 MB | about 500 MB |
+
+**Not measured on a phone.** On mobile data and a phone processor expect minutes for the longest trips, so use Wi-Fi; a phone with little memory may close the app or give up. A trip that needs a ferry can fail, and so can one to an island far out at sea. For routes built this way, scenery is estimated from road data and spoken directions have no street names. Downloaded regions are richer.
 
 ## How it works
 
@@ -952,7 +1019,7 @@ No account needed, no tracker, no server of ours. Signing in with Google is opti
 | Reviews on Google Maps | on tap | Google, in your browser | The place's name and address |
 | Short Google Maps link (`maps.app.goo.gl`, `goo.gl/maps`) | when you open, share or paste one | Google | The link and an ordinary request with the app's name and version. The Google page itself is not loaded. A link without a position becomes a search text and goes the way of the online search |
 | Streamed map (Live map and routes) | off | [OpenFreeMap](https://openfreemap.org) | Which map tiles you look at |
-| On-demand roads outside installed regions (Live map and routes) | off | [BRouter](https://brouter.de) | Byte ranges for road sections near a chosen start and along the trip. These reveal the approximate area |
+| On-demand roads outside installed regions (Live map and routes) | off | [BRouter](https://brouter.de) | Byte ranges for road sections near a chosen start and along the trip. These reveal the approximate area, and along a whole trip roughly where it starts, goes and ends (sections are about 3 km) |
 | Satellite view | off | EOX, USGS, IGN (France and Spain), PDOK, GUGiK, ČÚZK, Hamburg LGV | Which map tiles you look at |
 | Traffic, accidents and closures, car only | off | Autobahn GmbH, DGT, Servei Català de Trànsit, Bison Futé, NDW, NYC Open Data, TomTom with your key | Motorway numbers or, for TomTom, the area |
 | Official list of speed cameras in Spain, once a week | off | DGT | An ordinary request; the whole list comes and stays on the phone |

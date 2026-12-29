@@ -42,4 +42,15 @@
     <string name="welcome_keys_without">Mapa, pesquisa, percursos e navegação funcionam sem chave.</string>
     <string name="welcome_keys_open">Configurar chave</string>
     <string name="welcome_keys_change">As tuas chaves</string>
+    <string name="welcome_wish_body">Indique um destino. Logo abaixo, toque neste botão e escreva ou diga por onde quer passar.</string>
+    <string name="welcome_wish_dest">O seu destino</string>
+    <string name="welcome_wish_examples">Por exemplo:\n«Junto ao mar»\n«Pela floresta»\n«Pela cidade velha»</string>
+    <string name="welcome_more_title">O que mais o Longcut faz</string>
+    <string name="welcome_more_body">Não precisa de decorar. Vai encontrar tudo ao usar a app.</string>
+    <string name="welcome_more_round">Percurso circular: sem destino, saia por 30, 60 ou 90 minutos e regresse.</string>
+    <string name="welcome_more_point">Mantenha o dedo no mapa para guardar ou partilhar um ponto, ir até lá, ver o que há perto ou lembrar onde estacionou.</string>
+    <string name="welcome_more_places">Guarde casa, trabalho, escola e os seus locais, e escolha-os na pesquisa.</string>
+    <string name="welcome_more_guide">No caminho vê as viragens e recebe-as por voz ou vibração. Deslize a placa para ver as seguintes, mudar de caminho ou juntar uma paragem.</string>
+    <string name="welcome_more_share">Envie um percurso como ligação. Quem a abrir é guiado exatamente pelo mesmo caminho.</string>
+    <string name="welcome_more_avoid">Por baixo dos percursos pode evitar portagens, autoestradas, ferries ou caminhos sem pavimento.</string>
 </resources>

@@ -82,6 +82,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import io.github.norobb.longcut.data.Like
 import io.github.norobb.longcut.map.pushLines
 import io.github.norobb.longcut.R
@@ -109,6 +110,7 @@ import io.github.norobb.longcut.ui.text
 import java.util.Locale
 import io.github.norobb.longcut.ui.sign.Plate
 import io.github.norobb.longcut.ui.sign.PlainButton
+import io.github.norobb.longcut.ui.sign.Bar
 import io.github.norobb.longcut.ui.sign.Waiting
 import kotlinx.coroutines.flow.first
 
@@ -183,7 +185,7 @@ fun PlanOverlay(m: AppModel, map: MapState) {
     }
     PlanContent(plan, map, actions, profile, sunset, closed = closed?.let { closedText(it) }, pushShown = plan.route != null && m.pushShown === plan.route, likes = m.settings.likes, noMap = noMap, avoid = m.settings.avoid, favourite = favourite?.name,
         wish = if (plan.received == null && (plan.to != null || plan.roundMin != null || plan.via.isNotEmpty())) {
-            { wholeSheet -> WayWishRow(m, plan, wholeSheet) }
+            { WayWishRow(m, plan) }
         } else null)
     plan.route?.takeIf { sharing }?.let { ShareSheet(it, plan.to?.name ?: stringResource(R.string.kind_round), { sharing = false }, profile = profile) }
 }
@@ -218,8 +220,8 @@ fun PlanContent(
     /** The name the destination is saved under. */
     favourite: String? = null,
     startAvoidOpen: Boolean = false,
-    /** The row for a wish about this way; it asks for the whole sheet while its field is open. */
-    wish: (@Composable (wholeSheet: (Boolean) -> Unit) -> Unit)? = null,
+    /** The row for a wish about this way, right below the destination. */
+    wish: (@Composable () -> Unit)? = null,
 ) {
     // Part of every way asked for, so it stands above them; a received trip cannot be changed.
     val options: @Composable () -> Unit = { if (plan.received == null) AvoidRow(avoid, profile, actions.avoid, startAvoidOpen) }
@@ -239,10 +241,6 @@ fun PlanContent(
         var panelW by remember { mutableIntStateOf(0) }
         // To see the highlighted part, the sheet has to get out of the way.
         LaunchedEffect(pushShown) { if (pushShown) expanded = false }
-        val asked: @Composable () -> Unit = {
-            options()
-            wish?.invoke { expanded = it }
-        }
         // The limit itself moves, so every frame is laid out whole and the pinned button never leaves the sheet.
         val target = if (expanded) maxHeight - with(density) { headerH.toDp() } - 8.dp else maxHeight * 0.55f
         val max = animateDpAsState(target, MaterialTheme.motionScheme.defaultSpatialSpec(), label = "sheet")
@@ -282,21 +280,22 @@ fun PlanContent(
                     // Quer mit großer Schrift fräße ein fester Knopf den halben Platz: dann scrollt er mit, direkt unter Start und Ziel.
                     val pinned = density.fontScale <= 1.3f
                     Column(Modifier.weight(1f).verticalScroll(scroll)) {
-                        Header(plan, actions)
+                        Header(plan, actions, wish)
                         if (!pinned) StartButton(plan, profile, actions)
-                        Body(plan, actions, sunset, startTimeOpen, closed, pushShown, likes, noMap, favourite, asked)
+                        Body(plan, actions, sunset, startTimeOpen, closed, pushShown, likes, noMap, favourite, options)
                     }
                     if (pinned) StartButton(plan, profile, actions)
                 }
             }
         } else {
             Surface(
-                Modifier.align(Alignment.TopCenter).fillMaxWidth().onSizeChanged { headerH = it.height },
+                // Above the sheet: with the keyboard up, the wish field must stay in view.
+                Modifier.align(Alignment.TopCenter).zIndex(1f).fillMaxWidth().onSizeChanged { headerH = it.height },
                 color = MaterialTheme.colorScheme.surfaceContainer, shadowElevation = 4.dp,
                 shape = RoundedCornerShape(bottomStart = 20.dp, bottomEnd = 20.dp),
             ) {
-                Box(Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))) {
-                    Header(plan, actions)
+                Box(Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)).verticalScroll(rememberScrollState())) {
+                    Header(plan, actions, wish)
                 }
             }
             val pull = remember(trip) {
@@ -328,7 +327,7 @@ fun PlanContent(
                 ) {
                     Handle(expanded) { expanded = it }
                     Column(Modifier.weight(1f, fill = false).nestedScroll(pull).verticalScroll(scroll)) {
-                        Body(plan, actions, sunset, startTimeOpen, closed, pushShown, likes, noMap, favourite, asked)
+                        Body(plan, actions, sunset, startTimeOpen, closed, pushShown, likes, noMap, favourite, options)
                     }
                     StartButton(plan, profile, actions)
                 }
@@ -351,7 +350,7 @@ private fun Handle(expanded: Boolean, set: (Boolean) -> Unit) {
 
 /** Schließen, Start und Ziel. */
 @Composable
-private fun Header(plan: Plan, actions: PlanActions) {
+private fun Header(plan: Plan, actions: PlanActions, wish: (@Composable () -> Unit)?) {
     Row(Modifier.padding(start = 4.dp, end = 16.dp, top = 4.dp, bottom = 8.dp)) {
         IconButton(actions.close, Modifier.padding(top = 4.dp)) {
             Icon(painterResource(R.drawable.ic_close), stringResource(R.string.close))
@@ -383,6 +382,7 @@ private fun Header(plan: Plan, actions: PlanActions) {
             // Two lines at most, or large type leaves no map; each stop is also a chip in the sheet.
             if (stops.isNotEmpty()) Text(stringResource(R.string.route_stops, stops.joinToString { plan.via[it].name }), note, maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium)
             if (left.isNotEmpty()) Text(stringResource(R.string.route_skipped, left.joinToString { plan.via[it].name }), note, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
+            wish?.let { Box(Modifier.padding(start = 8.dp, top = 4.dp)) { it() } }
         }
     }
 }
@@ -450,12 +450,17 @@ private fun Loading(plan: Plan) {
         plan.roundMin != null -> R.string.route_loading_round
         else -> R.string.route_loading
     }
+    val share = plan.progress?.takeIf { plan.status == PlanStatus.LOADING }
     Column(
-        Modifier.fillMaxWidth().padding(vertical = 20.dp).semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+        Modifier.fillMaxWidth().padding(vertical = 20.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Text(stringResource(title), style = MaterialTheme.typography.titleLargeEmphasized, textAlign = TextAlign.Center)
-        Waiting()
+        Text(
+            stringResource(title), Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            style = MaterialTheme.typography.titleLargeEmphasized, textAlign = TextAlign.Center,
+        )
+        // Roads from the net take long enough to show how far it is. Not in the live region: every step would be read out.
+        if (share == null) Waiting() else Bar(progress = share.takeIf { it >= 0 })
     }
 }
 

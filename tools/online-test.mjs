@@ -30,7 +30,7 @@ const wasm = () => readFile(new URL('../web/wasm/longcut_wasm.wasm', import.meta
 test('a short trip uses a small corridor of fixed cell keys, including across zero', () => {
   const keys = corridor({ from: [51.5, -0.003], to: [51.505, 0.003] }, null).map((c) => c.key);
   assert.deepEqual(new Set(keys), new Set(['rd5/5759/4527', 'rd5/5759/4528', 'rd5/5760/4527', 'rd5/5760/4528']));
-  assert.throws(() => corridor({ from: [45, 7], to: [55, 11] }, null), /too_far/);
+  assert.throws(() => corridor({ from: [45, 7], to: [45, 60] }, null), /too_far/);
 });
 
 // Synthetic MicroCache2 with one residential way from (x, 15000) to a

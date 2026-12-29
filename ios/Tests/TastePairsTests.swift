@@ -64,9 +64,9 @@ final class TastePairsTests: XCTestCase {
 
     func testTheButtonSaysWhatIsSkipped() {
         XCTAssertEqual(welcomeNext(1, noTaste: true, noRegion: true, hasKey: false), "welcome_skip_likes")
-        XCTAssertEqual(welcomeNext(3, noTaste: false, noRegion: true, hasKey: false), "welcome_skip_region")
-        XCTAssertEqual(welcomeNext(4, noTaste: false, noRegion: false, hasKey: false), "welcome_skip_keys")
-        XCTAssertEqual(welcomeNext(4, noTaste: false, noRegion: false, hasKey: true), "welcome_next")
+        XCTAssertEqual(welcomeNext(5, noTaste: false, noRegion: true, hasKey: false), "welcome_skip_region")
+        XCTAssertEqual(welcomeNext(6, noTaste: false, noRegion: false, hasKey: false), "welcome_skip_keys")
+        XCTAssertEqual(welcomeNext(6, noTaste: false, noRegion: false, hasKey: true), "welcome_next")
         XCTAssertEqual(welcomeNext(WELCOME_STEPS - 1, noTaste: true, noRegion: true, hasKey: false), "welcome_done")
     }
 }

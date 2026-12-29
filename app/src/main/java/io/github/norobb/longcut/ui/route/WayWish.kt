@@ -42,6 +42,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import io.github.norobb.longcut.R
 import io.github.norobb.longcut.core.Hit
+import io.github.norobb.longcut.core.Profile
 import io.github.norobb.longcut.data.AiException
 import io.github.norobb.longcut.data.Like
 import io.github.norobb.longcut.data.Nearby
@@ -73,7 +74,7 @@ import kotlinx.coroutines.launch
 
 /** "How do you want to go?": a wish in words for the planned way, and what of it now counts. */
 @Composable
-fun WayWishRow(m: AppModel, plan: Plan, wholeSheet: (Boolean) -> Unit) {
+fun WayWishRow(m: AppModel, plan: Plan) {
     var open by rememberSaveable { mutableStateOf(false) }
     var words by rememberSaveable { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
@@ -83,7 +84,8 @@ fun WayWishRow(m: AppModel, plan: Plan, wholeSheet: (Boolean) -> Unit) {
     val res = LocalResources.current
     val language = LocalConfiguration.current.locales[0].language
     val account = m.ai?.takeIf { it.model.isNotBlank() }
-    fun show(on: Boolean) { open = on; wholeSheet(on) }
+    fun show(on: Boolean) { open = on }
+    val ask = if (m.settings.profile == Profile.FOOT) R.string.way_wish_ask else R.string.way_wish_ask_ride
 
     fun send() {
         if (words.isBlank() || busy) return
@@ -132,7 +134,10 @@ fun WayWishRow(m: AppModel, plan: Plan, wholeSheet: (Boolean) -> Unit) {
     }
 
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (!open) TextButton({ show(true) }) { Text(stringResource(R.string.way_wish_ask)) }
+        if (!open) PlainButton({ show(true) }, Modifier.fillMaxWidth(), filled = false) {
+            Icon(painterResource(R.drawable.ic_route), null, Modifier.size(20.dp))
+            Text(stringResource(ask))
+        }
         else {
             val focus = remember { FocusRequester() }
             LaunchedEffect(Unit) { focus.requestFocus() }
@@ -146,7 +151,7 @@ fun WayWishRow(m: AppModel, plan: Plan, wholeSheet: (Boolean) -> Unit) {
             Column(Modifier.bringIntoViewRequester(inView), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
                     words, { words = it.take(500); said = null }, Modifier.fillMaxWidth().focusRequester(focus),
-                    label = { Text(stringResource(R.string.way_wish_ask)) },
+                    label = { Text(stringResource(ask)) },
                     placeholder = { Text(stringResource(R.string.way_wish_example)) },
                     trailingIcon = speech { words = it.take(500); said = null },
                     maxLines = 3,

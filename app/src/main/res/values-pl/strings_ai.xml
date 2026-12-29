@@ -62,7 +62,8 @@
     <string name="ai_wish_search">Poszukaj samodzielnie</string>
     <string name="ai_wish_go">Zaplanuj tak</string>
     <string name="ai_wish_round">Zaplanuj pętlę</string>
-    <string name="way_wish_ask">Jak chcesz iść?</string>
+    <string name="way_wish_ask">Którędy chcesz iść?</string>
+    <string name="way_wish_ask_ride">Którędy chcesz jechać?</string>
     <string name="way_wish_example">Raczej wzdłuż morza</string>
     <string name="way_wish_sends">Do %1$s trafia twoje zdanie, a przy drodze do celu także nazwy i rodzaje miejsc wzdłuż niej. Bez współrzędnych, ale nazwy zdradzają mniej więcej, gdzie jesteś.</string>
     <string name="way_wish_simple">Bez klucza AI działają tylko proste życzenia: morze, las, starówka, widoki, spokój, cień.</string>

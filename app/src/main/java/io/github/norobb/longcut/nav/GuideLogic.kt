@@ -99,6 +99,21 @@ const val ON_ROUTE_M = 40.0
 fun rejoin(line: List<LatLon>, at: LatLon, passed: Double, lead: Double): Double =
     if (passed <= lead) lead else nearest(line, at, passed, passed + REJOIN_M)?.m ?: passed
 
+/** With this much left of a way loaded from the net, a wrong turn leads back to it: planning it anew takes long. */
+private const val LONG_M = 50_000.0
+/** How far ahead the way is joined again. */
+private const val AHEAD_M = 10_000.0
+/** Farther off than this the old way is given up. */
+private const val LOST_M = 20_000.0
+
+/** Metres along `line` to lead back to after a wrong turn on a long way, null: plan afresh. A stop ahead is not skipped. */
+fun wayBackOn(line: List<LatLon>, at: LatLon, passed: Double, vias: List<LatLon>): Double? {
+    val total = running(line).lastOrNull() ?: return null
+    val near = nearest(line, at, passed, passed + 2 * LOST_M)?.takeIf { it.off <= LOST_M } ?: return null
+    val stop = vias.firstOrNull()?.let { nearest(line, it, passed)?.m }
+    return minOf(near.m + AHEAD_M, stop ?: total).takeIf { total - passed >= LONG_M && total - it >= AHEAD_M }
+}
+
 /** The turn where the way leading there runs into the shared route. */
 private fun junction(there: List<LatLon>, rest: List<LatLon>): Turn {
     if (there.size < 2 || rest.size < 2) return Turn.STRAIGHT

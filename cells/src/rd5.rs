@@ -8,7 +8,7 @@ use crate::{
 };
 use longcut_core::{
     cost::dist,
-    format::{Ban, Edge, Node, REV, Raw, feat, flag},
+    format::{Ban, Class, Edge, Node, REV, Raw, feat, flag},
     route::deg,
 };
 use std::collections::HashMap;
@@ -24,24 +24,32 @@ impl Bits<'_> {
         self.pos += 1;
         Ok(((self.data.get(i / 8).ok_or(())? >> (i % 8)) & 1) as u32)
     }
+    /// The next bits from `pos`, at least 57 of them; past the end they read as 0.
+    fn window(&self) -> u64 {
+        let rest = self.data.get(self.pos / 8..).unwrap_or(&[]);
+        let mut word = [0; 8];
+        let n = rest.len().min(8);
+        word[..n].copy_from_slice(&rest[..n]);
+        u64::from_le_bytes(word) >> (self.pos % 8)
+    }
+    fn skip(&mut self, n: u32) -> Result<(), ()> {
+        self.pos += n as usize;
+        if self.pos > self.data.len() * 8 { Err(()) } else { Ok(()) }
+    }
     fn low(&mut self, n: u32) -> Result<u32, ()> {
         if n > 30 {
             return Err(());
         }
-        let mut v = 0;
-        for i in 0..n {
-            v |= self.bit()? << i;
-        }
+        let v = self.window() as u32 & ((1u32 << n) - 1);
+        self.skip(n)?;
         Ok(v)
     }
     fn var(&mut self) -> Result<u32, ()> {
-        let mut n = 0;
-        while self.bit()? == 0 {
-            n += 1;
-            if n > 30 {
-                return Err(());
-            }
+        let n = self.window().trailing_zeros();
+        if n > 30 {
+            return Err(());
         }
+        self.skip(n + 1)?;
         Ok((1 << n) - 1 + self.low(n)?)
     }
     fn number(&mut self, n: u32) -> Result<u32, ()> {
@@ -117,7 +125,7 @@ impl<T> Tree<T> {
     fn read(
         b: &mut Bits,
         keys: &Schema,
-        make: &impl Fn(&Tags) -> T,
+        make: &mut impl FnMut(Vec<u32>) -> T,
         depth: u8,
     ) -> Result<Self, ()> {
         if depth > 48 {
@@ -129,7 +137,7 @@ impl<T> Tree<T> {
                 Self::read(b, keys, make, depth + 1)?,
             ])));
         }
-        let mut tags = vec![];
+        let mut pairs = vec![];
         let mut idx = 0usize;
         loop {
             let delta = b.var()?;
@@ -137,18 +145,12 @@ impl<T> Tree<T> {
                 break;
             }
             idx = idx.checked_add(delta as usize).ok_or(())?;
-            let value = b.var()? as usize;
-            if let Some((k, values)) = keys.get(idx) {
-                // Values 0..6 are the seven most common. Code 7 means unknown.
-                let v = match value {
-                    0..=6 => values.get(value),
-                    7 => None,
-                    _ => values.get(value - 1),
-                };
-                tags.push(((*k).into(), (*v.unwrap_or(&"unknown")).into()));
+            let value = b.var()?;
+            if idx < keys.len() {
+                pairs.extend([idx as u32, value]);
             }
         }
-        Ok(Self::Leaf(make(&tags)))
+        Ok(Self::Leaf(make(pairs)))
     }
     fn get(&self, b: &mut Bits) -> Result<&T, ()> {
         let mut t = self;
@@ -160,6 +162,22 @@ impl<T> Tree<T> {
             _ => Err(()),
         }
     }
+}
+
+fn tags(keys: &Schema, pairs: &[u32]) -> Tags {
+    pairs
+        .chunks_exact(2)
+        .map(|pair| {
+            let (k, values) = &keys[pair[0] as usize];
+            // Values 0..6 are the seven most common. Code 7 means unknown.
+            let v = match pair[1] as usize {
+                n @ 0..=6 => values.get(n),
+                7 => None,
+                n => values.get(n - 1),
+            };
+            ((*k).into(), (*v.unwrap_or(&"unknown")).into())
+        })
+        .collect()
 }
 
 // Use measured road attributes where available. RD5 has no Longcut photo model
@@ -207,6 +225,16 @@ fn way(tags: &Tags, land: Land) -> Option<Edge> {
     Some(e)
 }
 
+fn major(class: u8, mode: u8) -> bool {
+    let c = Class::from_u8(class);
+    use Class::*;
+    match c {
+        Tertiary | Secondary | Primary | Trunk | Motorway | Ferry => true,
+        Track | Cycleway | Residential | Unclassified => mode != 2,
+        _ => false,
+    }
+}
+
 type Point = (i32, i32); // longitude, latitude in microdegrees
 fn node((lon, lat): Point) -> Node {
     Node {
@@ -221,6 +249,157 @@ fn compact(v: u32) -> i32 {
     }
     out as i32
 }
+/// What the rules made of each set of tags. Sections repeat the same few thousand, and reading
+/// them is the slowest part. Holds for one country.
+#[derive(Default)]
+pub struct Memo(HashMap<Vec<u32>, Option<Edge>>);
+
+/// One section, read on its own: sections are independent, so cores can share the work.
+pub struct Part {
+    spots: Vec<Spot>,
+    links: Vec<(Edge, Point)>,
+    geom: Vec<Node>,
+}
+/// A point of a section and what it says about its node.
+struct Spot {
+    at: Point,
+    /// A node is needed here. In a far section only where a road is kept.
+    node: bool,
+    info: (i32, u16, bool),
+    turns: Vec<(Point, Point, bool)>,
+    /// How many of the section's links start here.
+    links: u32,
+}
+
+pub fn decode(data: &[u8], x: u32, y: u32, land: Land, mode: u8, far: bool, memo: &mut Memo) -> Result<Part, ()> {
+    if x >= 360 * 32 || y >= 180 * 32 {
+        return Err(());
+    }
+    let mut b = Bits { data, pos: 0 };
+    static KEYS: std::sync::OnceLock<(Schema, Schema)> = std::sync::OnceLock::new();
+    let (ways, nodes) = KEYS.get_or_init(|| {
+        let (w, n) = include_str!("lookups.dat")
+            .split_once("---context:node")
+            .unwrap();
+        (schema(w), schema(n))
+    });
+    let edges = Tree::read(
+        &mut b,
+        ways,
+        &mut |pairs| match memo.0.get(&pairs) {
+            Some(&known) => known,
+            None => {
+                let edge = way(&tags(ways, &pairs), land);
+                // Rare combinations are endless; without a lid they take a hundred megabytes.
+                if memo.0.len() >= 20_000 {
+                    memo.0.clear();
+                }
+                memo.0.insert(pairs, edge);
+                edge
+            }
+        },
+        0,
+    )?;
+    let points = Tree::read(
+        &mut b,
+        nodes,
+        &mut |pairs| {
+            let t = tags(nodes, &pairs);
+            (access::barrier(&t), tag(&t, "highway") == Some("traffic_signals"))
+        },
+        0,
+    )?;
+    let (index, ele, dx, dy, dz) = (b.var()?, b.var()?, b.var()?, b.var()?, b.var()?);
+    let size = b.number(5)? as usize;
+    if size > 200_000 {
+        return Err(());
+    }
+    let mut ids = vec![0; size];
+    b.sorted(&mut ids, 30, 0)?;
+    let base = (x as i32 * 31250 - 180000000, y as i32 * 31250 - 90000000);
+    let coords: Vec<_> = ids
+        .iter()
+        .map(|&v| (base.0 + compact(v), base.1 + compact(v >> 1)))
+        .collect();
+    b.number(10)?; // size of the Java unpacked representation
+    let mut height = 0;
+    let mut part = Part { spots: Vec::with_capacity(size), links: vec![], geom: vec![] };
+    for (i, &p) in coords.iter().enumerate() {
+        let mut spot = Spot { at: p, node: !far, info: (0, 0, false), turns: vec![], links: 0 };
+        let mut exceptions = 0;
+        loop {
+            let feature = b.var()?;
+            if feature == 0 {
+                break;
+            }
+            let bits = b.number(5)?;
+            match feature {
+                2 => exceptions = b.low(10)?,
+                1 => {
+                    let only = b.bit()? != 0;
+                    let from = (p.0 + b.diff(10)?, p.1 + b.diff(10)?);
+                    let to = (p.0 + b.diff(10)?, p.1 + b.diff(10)?);
+                    if mode != 0 && exceptions & mode as u32 == 0 {
+                        spot.turns.push((from, to, only));
+                    }
+                    exceptions = 0;
+                }
+                _ => b.pos = b.pos.checked_add(bits as usize).ok_or(())?,
+            }
+        }
+        height += b.diff(ele)?;
+        let &(blocked, signal) = points.get(&mut b)?;
+        spot.info = (height, blocked, signal);
+        for _ in 0..b.number(1)? {
+            let offset = b.diff(index)?;
+            let (reverse, q) = if offset == 0 {
+                (b.bit()? != 0, (p.0 + b.diff(dx)?, p.1 + b.diff(dy)?))
+            } else {
+                (false, *coords.get((i as i32 + offset) as usize).ok_or(())?)
+            };
+            // Far from the ends of a long trip only the bigger roads are kept, or the phone runs out of memory.
+            let edge = edges.get(&mut b)?.filter(|e| !far || major(e.class, mode));
+            // The node here also belongs to roads stored in the adjacent cell.
+            spot.node |= edge.is_some();
+            // External reverse links reference the forward geometry in the adjacent cell.
+            if reverse {
+                continue;
+            }
+            let count = b.var()?;
+            if count > 100_000 {
+                return Err(());
+            }
+            let geom = part.geom.len();
+            let mut prev = p;
+            let mut length = 0.;
+            for left in (2..=count as i32 + 1).rev() {
+                let mid = (
+                    prev.0 + b.predicted((q.0 - prev.0) / left)?,
+                    prev.1 + b.predicted((q.1 - prev.1) / left)?,
+                );
+                b.diff(dz)?;
+                if edge.is_some() {
+                    length += dist(deg(node(prev)), deg(node(mid)));
+                    part.geom.push(node(mid));
+                }
+                prev = mid;
+            }
+            if let Some(mut e) = edge {
+                length += dist(deg(node(prev)), deg(node(q)));
+                e.len_dm = (length * 10.).round().max(1.) as u32;
+                e.geom = geom as u32;
+                part.links.push((e, q));
+                spot.links += 1;
+            }
+        }
+        part.spots.push(spot);
+    }
+    if b.pos.div_ceil(8) != data.len() {
+        return Err(());
+    }
+    Ok(part)
+}
+
 #[derive(Default)]
 pub struct Roads {
     ids: HashMap<Point, u32>,
@@ -236,127 +415,31 @@ impl Roads {
         })
     }
 
-    pub fn cell(
-        &mut self,
-        r: &mut Raw,
-        data: &[u8],
-        x: u32,
-        y: u32,
-        land: Land,
-        mode: u8,
-    ) -> Result<(), ()> {
-        if x >= 360 * 32 || y >= 180 * 32 {
-            return Err(());
-        }
-        let mut b = Bits { data, pos: 0 };
-        static KEYS: std::sync::OnceLock<(Schema, Schema)> = std::sync::OnceLock::new();
-        let (ways, nodes) = KEYS.get_or_init(|| {
-            let (w, n) = include_str!("lookups.dat")
-                .split_once("---context:node")
-                .unwrap();
-            (schema(w), schema(n))
-        });
-        let edges = Tree::read(&mut b, ways, &|t| way(t, land), 0)?;
-        let points = Tree::read(
-            &mut b,
-            nodes,
-            &|t| {
-                (
-                    access::barrier(t),
-                    tag(t, "highway") == Some("traffic_signals"),
-                )
-            },
-            0,
-        )?;
-        let (index, ele, dx, dy, dz) = (b.var()?, b.var()?, b.var()?, b.var()?, b.var()?);
-        let size = b.number(5)? as usize;
-        if size > 200_000 {
-            return Err(());
-        }
-        let mut ids = vec![0; size];
-        b.sorted(&mut ids, 30, 0)?;
-        let base = (x as i32 * 31250 - 180000000, y as i32 * 31250 - 90000000);
-        let coords: Vec<_> = ids
-            .iter()
-            .map(|&v| (base.0 + compact(v), base.1 + compact(v >> 1)))
-            .collect();
-        b.number(10)?; // size of the Java unpacked representation
-        let mut height = 0;
-        for (i, &p) in coords.iter().enumerate() {
-            let a = self.id(r, p);
-            let mut exceptions = 0;
-            loop {
-                let feature = b.var()?;
-                if feature == 0 {
-                    break;
-                }
-                let bits = b.number(5)?;
-                match feature {
-                    2 => exceptions = b.low(10)?,
-                    1 => {
-                        let only = b.bit()? != 0;
-                        let from = (p.0 + b.diff(10)?, p.1 + b.diff(10)?);
-                        let to = (p.0 + b.diff(10)?, p.1 + b.diff(10)?);
-                        if mode != 0 && exceptions & mode as u32 == 0 {
-                            self.restrictions.push((a, from, to, only));
-                        }
-                        exceptions = 0;
-                    }
-                    _ => b.pos = b.pos.checked_add(bits as usize).ok_or(())?,
-                }
+    pub fn add(&mut self, r: &mut Raw, part: Part) {
+        let base = r.geom.len() as u32;
+        r.geom.extend(part.geom);
+        let mut links = part.links.into_iter();
+        for spot in &part.spots {
+            if spot.node {
+                self.id(r, spot.at);
             }
-            height += b.diff(ele)?;
-            let &(blocked, signal) = points.get(&mut b)?;
-            self.info[a as usize] = (height, blocked, signal);
-            for _ in 0..b.number(1)? {
-                let offset = b.diff(index)?;
-                let (reverse, q) = if offset == 0 {
-                    (b.bit()? != 0, (p.0 + b.diff(dx)?, p.1 + b.diff(dy)?))
-                } else {
-                    (false, *coords.get((i as i32 + offset) as usize).ok_or(())?)
-                };
-                let edge = *edges.get(&mut b)?;
-                // External reverse links reference the forward geometry in the adjacent cell.
-                if reverse {
-                    continue;
-                }
-                let count = b.var()?;
-                if count > 100_000 {
-                    return Err(());
-                }
-                let geom = r.geom.len();
-                let mut prev = p;
-                let mut length = 0.;
-                for left in (2..=count as i32 + 1).rev() {
-                    let mid = (
-                        prev.0 + b.predicted((q.0 - prev.0) / left)?,
-                        prev.1 + b.predicted((q.1 - prev.1) / left)?,
-                    );
-                    b.diff(dz)?;
-                    if edge.is_some() {
-                        length += dist(deg(node(prev)), deg(node(mid)));
-                        r.geom.push(node(mid));
-                    }
-                    prev = mid;
-                }
-                if let Some(mut e) = edge {
-                    length += dist(deg(node(prev)), deg(node(q)));
-                    e.a = a;
-                    e.b = self.id(r, q);
-                    e.len_dm = (length * 10.).round().max(1.) as u32;
-                    e.geom = geom as u32;
-                    r.edges.push(e);
-                }
+            for (mut e, to) in links.by_ref().take(spot.links as usize) {
+                e.a = self.id(r, spot.at);
+                e.b = self.id(r, to);
+                e.geom += base;
+                r.edges.push(e);
             }
         }
-        if b.pos.div_ceil(8) != data.len() {
-            return Err(());
+        // Once all its roads are in: in a far section a later point's road may be the first to need a node.
+        for spot in part.spots {
+            let Some(&a) = self.ids.get(&spot.at) else { continue };
+            self.info[a as usize] = spot.info;
+            self.restrictions.extend(spot.turns.into_iter().map(|(from, to, only)| (a, from, to, only)));
         }
-        Ok(())
     }
 
     pub fn finish(self, r: &mut Raw) {
-        let mut turns = HashMap::<u32, Vec<(u32, u32)>>::new();
+        let mut turns = HashMap::<u32, Vec<u32>>::new();
         for &(via, _, _, _) in &self.restrictions {
             turns.entry(via).or_default();
         }
@@ -375,33 +458,38 @@ impl Roads {
                 e.flags |= flag::SIGNAL_B;
             }
             if let Some(out) = turns.get_mut(&e.a) {
-                out.push((i as u32, e.b));
+                out.push(i as u32);
             }
             if let Some(out) = turns.get_mut(&e.b) {
-                out.push((i as u32 | REV, e.a));
+                out.push(i as u32 | REV);
             }
         }
+        // RD5 names the two roads of a restriction by their next point from the junction, which is a
+        // bend as often as the next junction. Matching junctions only, an "only" rule shut every way.
+        let next = |half: u32| {
+            let (i, back) = ((half & !REV) as usize, half & REV != 0);
+            let e = &r.edges[i];
+            let end = r.edges.get(i + 1).map_or(r.geom.len(), |n| n.geom as usize);
+            let bends = &r.geom[e.geom as usize..end];
+            let bend = if back { bends.last() } else { bends.first() };
+            bend.copied().unwrap_or(r.nodes[(if back { e.a } else { e.b }) as usize])
+        };
+        let mut bans = vec![];
         for (via, from, to, only) in self.restrictions {
-            let Some(&src) = self.ids.get(&from) else {
-                continue;
-            };
-            let dst = self.ids.get(&to);
+            let (from, to) = (node(from), node(to));
             let links = &turns[&via];
-            for &(back, n) in links {
-                if n != src {
+            for &back in links {
+                if next(back) != from {
                     continue;
                 }
-                for &(next, m) in links {
-                    if (Some(&m) == dst) != only {
-                        r.bans.push(Ban {
-                            from: back ^ REV,
-                            via,
-                            to: next,
-                        });
+                for &on in links {
+                    if (next(on) == to) != only {
+                        bans.push(Ban { from: back ^ REV, via, to: on });
                     }
                 }
             }
         }
+        r.bans.extend(bans);
     }
 }
 
@@ -420,5 +508,33 @@ mod tests {
         assert_eq!(light(Some("yes")), flag::LIT | flag::LIT_KNOWN);
         assert_eq!(light(Some("no")), flag::LIT_KNOWN);
         assert_eq!((light(None), light(Some("unknown"))), (flag::LIT, flag::LIT));
+    }
+
+    /// The junction is at 0; the road to the north bends before its far end.
+    #[test]
+    fn restrictions_find_their_road_by_its_first_bend() {
+        for only in [false, true] {
+            let mut roads = Roads::default();
+            let mut r = Raw::default();
+            let [via, west, north, east] = [(0, 0), (-30, 0), (10, 30), (30, 0)].map(|p| roads.id(&mut r, p));
+            let edge = |a, b, geom| Edge { a, b, geom, ..Edge::default() };
+            r.edges = vec![edge(west, via, 0), edge(via, north, 0), edge(via, east, 1)];
+            r.geom = vec![node((0, 10))];
+            roads.restrictions.push((via, (-30, 0), (0, 10), only));
+            roads.finish(&mut r);
+            let shut: Vec<u32> = r.bans.iter().map(|b| b.to).collect();
+            // From the west: not north, or only north (which rules out turning back and going east).
+            assert_eq!(shut, if only { vec![REV, 2] } else { vec![1] }, "only={only}");
+            assert!(r.bans.iter().all(|b| b.from == 0 && b.via == via));
+        }
+    }
+
+    #[test]
+    fn bits_are_read_from_the_low_end_and_not_past_the_data() {
+        let mut b = Bits { data: &[0b1010_0100, 0xff], pos: 0 };
+        // Two zeros, a one, then two bits of the number: 3 + 0.
+        assert_eq!((b.var(), b.low(3), b.low(8)), (Ok(3), Ok(5), Ok(0xff)));
+        assert_eq!((b.pos, b.low(1)), (16, Err(())));
+        assert_eq!(Bits { data: &[0; 8], pos: 0 }.var(), Err(()));
     }
 }

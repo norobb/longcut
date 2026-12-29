@@ -58171,61 +58171,126 @@
     "ca": {
      "stringUnit": {
       "state": "translated",
-      "value": "Com vols anar?"
+      "value": "Per on vols caminar?"
      }
     },
     "de": {
      "stringUnit": {
       "state": "translated",
-      "value": "Wie willst du gehen?"
+      "value": "Wo möchtest du langlaufen?"
      }
     },
     "en": {
      "stringUnit": {
       "state": "translated",
-      "value": "How do you want to go?"
+      "value": "Where do you want to walk?"
      }
     },
     "es": {
      "stringUnit": {
       "state": "translated",
-      "value": "¿Cómo quieres ir?"
+      "value": "¿Por dónde quieres caminar?"
      }
     },
     "fr": {
      "stringUnit": {
       "state": "translated",
-      "value": "Comment voulez-vous y aller ?"
+      "value": "Par où voulez-vous marcher ?"
      }
     },
     "it": {
      "stringUnit": {
       "state": "translated",
-      "value": "Come vuoi andare?"
+      "value": "Dove vuoi passeggiare?"
      }
     },
     "nl": {
      "stringUnit": {
       "state": "translated",
-      "value": "Hoe wil je gaan?"
+      "value": "Waar wil je langs wandelen?"
      }
     },
     "pl": {
      "stringUnit": {
       "state": "translated",
-      "value": "Jak chcesz iść?"
+      "value": "Którędy chcesz iść?"
      }
     },
     "pt": {
      "stringUnit": {
       "state": "translated",
-      "value": "Como quer ir?"
+      "value": "Por onde quer caminhar?"
      }
     },
     "tr": {
      "stringUnit": {
       "state": "translated",
-      "value": "Nasıl gitmek istersin?"
+      "value": "Nereden yürümek istersin?"
+     }
+    }
+   }
+  },
+  "way_wish_ask_ride": {
+   "extractionState": "manual",
+   "localizations": {
+    "ca": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Per on vols anar?"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Wo möchtest du langfahren?"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Which way do you want to go?"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "¿Por dónde quieres ir?"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Par où voulez-vous passer ?"
+     }
+    },
+    "it": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Da dove vuoi passare?"
+     }
+    },
+    "nl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Waar wil je langs?"
+     }
+    },
+    "pl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Którędy chcesz jechać?"
+     }
+    },
+    "pt": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Por onde quer ir?"
+     }
+    },
+    "tr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Nereden gitmek istersin?"
      }
     }
    }
@@ -59461,6 +59526,526 @@
      "stringUnit": {
       "state": "translated",
       "value": "Bulunduğun yerden planlamak ve yönlendirmek için. Tam konumun telefonda kalır. “Canlı harita ve rotalar” açıkken OpenFreeMap hangi harita alanına baktığını görür, BRouter (brouter.de) ise yolculuğun boyunca uzanan yol kesimleri için istek alır."
+     }
+    }
+   }
+  },
+  "welcome_more_avoid": {
+   "extractionState": "manual",
+   "localizations": {
+    "ca": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Sota les rutes pots evitar peatges, autopistes, ferris o camins sense asfaltar."
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Unter den Routen kannst du Mautstraßen, Autobahnen, Fähren oder unbefestigte Wege meiden."
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Under the routes you can avoid toll roads, motorways, ferries or unpaved roads."
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Bajo las rutas puedes evitar peajes, autopistas, ferris o caminos sin asfaltar."
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Sous les itinéraires, tu peux éviter péages, autoroutes, ferries ou chemins non revêtus."
+     }
+    },
+    "it": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Sotto i percorsi puoi evitare pedaggi, autostrade, traghetti o strade sterrate."
+     }
+    },
+    "nl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Onder de routes kun je tolwegen, snelwegen, veerboten of onverharde wegen vermijden."
+     }
+    },
+    "pl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Pod trasami możesz omijać drogi płatne, autostrady, promy i drogi nieutwardzone."
+     }
+    },
+    "pt": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Por baixo dos percursos pode evitar portagens, autoestradas, ferries ou caminhos sem pavimento."
+     }
+    },
+    "tr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Rotaların altında ücretli yollardan, otoyollardan, feribotlardan veya toprak yollardan kaçınabilirsin."
+     }
+    }
+   }
+  },
+  "welcome_more_body": {
+   "extractionState": "manual",
+   "localizations": {
+    "ca": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "No cal que ho memoritzis. Ho trobaràs fent servir l’app."
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Du musst dir nichts merken. Beim Benutzen findest du alles wieder."
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "No need to remember it all. You will find these when you use the app."
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "No hace falta memorizarlo. Lo encontrarás al usar la app."
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Inutile de tout retenir. Tu le retrouveras en utilisant l’appli."
+     }
+    },
+    "it": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Non serve ricordare tutto. Lo troverai usando l’app."
+     }
+    },
+    "nl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Je hoeft niets te onthouden. Je komt het vanzelf tegen."
+     }
+    },
+    "pl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Nie musisz niczego zapamiętywać. Znajdziesz to, korzystając z aplikacji."
+     }
+    },
+    "pt": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Não precisa de decorar. Vai encontrar tudo ao usar a app."
+     }
+    },
+    "tr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Hiçbirini ezberlemen gerekmez. Uygulamayı kullandıkça karşına çıkar."
+     }
+    }
+   }
+  },
+  "welcome_more_guide": {
+   "extractionState": "manual",
+   "localizations": {
+    "ca": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Pel camí veus els girs i els reps amb veu o vibració. Fes lliscar el cartell per veure els següents, canviar de camí o afegir una parada."
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Unterwegs siehst du die Abbiegungen und bekommst sie per Stimme oder Vibration. Wische über das Schild: nächste Abbiegungen, anderer Weg oder Zwischenstopp."
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "On the way you get turns on screen, by voice or vibration. Swipe the sign to see what is next, take another way or add a stop."
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Por el camino verás los giros y los oirás o sentirás como vibración. Desliza el cartel para ver los siguientes, cambiar de ruta o añadir una parada."
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "En route, les virages s’affichent et sont annoncés ou signalés par vibration. Fais glisser le panneau pour voir la suite, changer de chemin ou ajouter une étape."
+     }
+    },
+    "it": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Durante il percorso vedi le svolte e le ricevi a voce o con la vibrazione. Scorri il cartello per vedere le prossime, cambiare strada o aggiungere una tappa."
+     }
+    },
+    "nl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Onderweg zie je de afslagen en krijg je ze per stem of trilling. Veeg over het bord voor de volgende afslagen, een andere weg of een tussenstop."
+     }
+    },
+    "pl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "W drodze widzisz skręty i dostajesz je głosem lub wibracją. Przesuń tabliczkę, by zobaczyć kolejne, zmienić drogę lub dodać przystanek."
+     }
+    },
+    "pt": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "No caminho vê as viragens e recebe-as por voz ou vibração. Deslize a placa para ver as seguintes, mudar de caminho ou juntar uma paragem."
+     }
+    },
+    "tr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Yolda dönüşleri ekranda görür, sesle veya titreşimle alırsın. Sonrakileri görmek, başka yol seçmek veya durak eklemek için tabelayı kaydır."
+     }
+    }
+   }
+  },
+  "welcome_more_places": {
+   "extractionState": "manual",
+   "localizations": {
+    "ca": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Desa casa, feina, escola i els teus llocs, i tria’ls a la cerca."
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Speichere Zuhause, Arbeit, Schule und eigene Orte und wähle sie in der Suche aus."
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Save home, work, school and your own places, then pick them in the search."
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Guarda casa, trabajo, colegio y tus propios lugares, y elígelos en la búsqueda."
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Enregistre domicile, travail, école et tes propres lieux, puis choisis-les dans la recherche."
+     }
+    },
+    "it": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Salva casa, lavoro, scuola e i tuoi luoghi, poi sceglili nella ricerca."
+     }
+    },
+    "nl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Bewaar thuis, werk, school en eigen plekken en kies ze in het zoeken."
+     }
+    },
+    "pl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Zapisz dom, pracę, szkołę i własne miejsca, a potem wybieraj je w wyszukiwarce."
+     }
+    },
+    "pt": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Guarde casa, trabalho, escola e os seus locais, e escolha-os na pesquisa."
+     }
+    },
+    "tr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Ev, iş, okul ve kendi yerlerini kaydet, sonra aramada seç."
+     }
+    }
+   }
+  },
+  "welcome_more_point": {
+   "extractionState": "manual",
+   "localizations": {
+    "ca": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Mantén premut el mapa per desar o compartir un punt, anar-hi, veure què hi ha a prop o recordar on has aparcat."
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Halte die Karte gedrückt: Punkt speichern oder teilen, hingehen, die Umgebung ansehen oder dein Auto merken."
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Press and hold the map to save or share a point, go there, see what is around, or remember where you parked."
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Mantén pulsado el mapa para guardar o compartir un punto, ir allí, ver qué hay cerca o recordar dónde aparcaste."
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Appuie longuement sur la carte pour enregistrer ou partager un point, y aller, voir les environs ou retenir où tu es garé."
+     }
+    },
+    "it": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Tieni premuta la mappa per salvare o condividere un punto, andarci, vedere i dintorni o ricordare dove hai parcheggiato."
+     }
+    },
+    "nl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Houd de kaart ingedrukt om een punt op te slaan of te delen, erheen te gaan, de omgeving te bekijken of je parkeerplek te onthouden."
+     }
+    },
+    "pl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Przytrzymaj mapę, aby zapisać lub udostępnić punkt, iść tam, zobaczyć okolicę albo zapamiętać, gdzie stoi auto."
+     }
+    },
+    "pt": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Mantenha o dedo no mapa para guardar ou partilhar um ponto, ir até lá, ver o que há perto ou lembrar onde estacionou."
+     }
+    },
+    "tr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Haritaya basılı tut: bir noktayı kaydet veya paylaş, oraya git, çevresine bak ya da aracını nereye bıraktığını hatırla."
+     }
+    }
+   }
+  },
+  "welcome_more_round": {
+   "extractionState": "manual",
+   "localizations": {
+    "ca": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Ruta circular: sense destinació, surt 30, 60 o 90 minuts i torna."
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Rundweg: Ohne Ziel gehst du 30, 60 oder 90 Minuten los und kommst wieder zurück."
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Round trip: without a destination, head out for 30, 60 or 90 minutes and come back."
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Ruta circular: sin destino, sal 30, 60 o 90 minutos y vuelve."
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Boucle : sans destination, pars 30, 60 ou 90 minutes et reviens."
+     }
+    },
+    "it": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Giro ad anello: senza destinazione, esci per 30, 60 o 90 minuti e torna."
+     }
+    },
+    "nl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Rondje: zonder bestemming ga je 30, 60 of 90 minuten op pad en kom je terug."
+     }
+    },
+    "pl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Pętla: bez celu wyjdź na 30, 60 lub 90 minut i wróć."
+     }
+    },
+    "pt": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Percurso circular: sem destino, saia por 30, 60 ou 90 minutos e regresse."
+     }
+    },
+    "tr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Tur: hedef girmeden 30, 60 veya 90 dakikalığına çık ve geri dön."
+     }
+    }
+   }
+  },
+  "welcome_more_share": {
+   "extractionState": "manual",
+   "localizations": {
+    "ca": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Envia un camí com a enllaç. Qui l’obri serà guiat exactament pel mateix recorregut."
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Schicke einen Weg als Link. Wer ihn öffnet, wird genau dieselbe Route geführt."
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Send a way as a link. Whoever opens it is guided along exactly the same route."
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Envía una ruta como enlace. Quien lo abra será guiado exactamente por el mismo camino."
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Envoie un trajet sous forme de lien. La personne qui l’ouvre est guidée exactement sur le même chemin."
+     }
+    },
+    "it": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Invia un percorso come link. Chi lo apre viene guidato esattamente sulla stessa strada."
+     }
+    },
+    "nl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Stuur een route als link. Wie hem opent, wordt precies dezelfde weg geleid."
+     }
+    },
+    "pl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Wyślij trasę jako link. Kto go otworzy, zostanie poprowadzony dokładnie tą samą drogą."
+     }
+    },
+    "pt": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Envie um percurso como ligação. Quem a abrir é guiado exatamente pelo mesmo caminho."
+     }
+    },
+    "tr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Bir yolu bağlantı olarak gönder. Açan kişi tam olarak aynı yoldan yönlendirilir."
+     }
+    }
+   }
+  },
+  "welcome_more_title": {
+   "extractionState": "manual",
+   "localizations": {
+    "ca": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Què més pot fer Longcut"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Was Longcut noch kann"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "What else Longcut can do"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Qué más puede hacer Longcut"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Ce que Longcut sait faire d’autre"
+     }
+    },
+    "it": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Cos’altro sa fare Longcut"
+     }
+    },
+    "nl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Wat Longcut nog meer kan"
+     }
+    },
+    "pl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Co jeszcze potrafi Longcut"
+     }
+    },
+    "pt": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "O que mais o Longcut faz"
+     }
+    },
+    "tr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Longcut başka neler yapabilir"
      }
     }
    }
@@ -61346,6 +61931,201 @@
      "stringUnit": {
       "state": "translated",
       "value": "Rotaların artık şuna yöneliyor"
+     }
+    }
+   }
+  },
+  "welcome_wish_body": {
+   "extractionState": "manual",
+   "localizations": {
+    "ca": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Escriu una destinació. Just a sota, toca aquest botó i escriu o digues per on vols passar."
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Gib ein Ziel ein. Direkt darunter tippst du auf diesen Knopf und schreibst oder sagst, woran du unterwegs vorbeikommen willst."
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Enter a destination. Right below it, tap this button and type or say what you want to pass on the way."
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Escribe un destino. Justo debajo, toca este botón y escribe o di por dónde quieres pasar."
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Saisis une destination. Juste en dessous, touche ce bouton et écris ou dis par où tu veux passer."
+     }
+    },
+    "it": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Inserisci una destinazione. Subito sotto, tocca questo pulsante e scrivi o di’ da dove vuoi passare."
+     }
+    },
+    "nl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Voer een bestemming in. Tik direct daaronder op deze knop en typ of zeg waar je langs wilt."
+     }
+    },
+    "pl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Wpisz cel. Tuż pod nim dotknij tego przycisku i napisz lub powiedz, którędy chcesz przejść."
+     }
+    },
+    "pt": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Indique um destino. Logo abaixo, toque neste botão e escreva ou diga por onde quer passar."
+     }
+    },
+    "tr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Bir hedef gir. Hemen altındaki bu düğmeye dokun ve nereden geçmek istediğini yaz ya da söyle."
+     }
+    }
+   }
+  },
+  "welcome_wish_dest": {
+   "extractionState": "manual",
+   "localizations": {
+    "ca": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "La teva destinació"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Dein Ziel"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Your destination"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Tu destino"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Ta destination"
+     }
+    },
+    "it": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "La tua destinazione"
+     }
+    },
+    "nl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Je bestemming"
+     }
+    },
+    "pl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Twój cel"
+     }
+    },
+    "pt": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "O seu destino"
+     }
+    },
+    "tr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Hedefin"
+     }
+    }
+   }
+  },
+  "welcome_wish_examples": {
+   "extractionState": "manual",
+   "localizations": {
+    "ca": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Per exemple:\n«Vora el mar»\n«Pel bosc»\n«Pel nucli antic»"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Zum Beispiel:\n„Am Meer entlang“\n„Durch den Wald“\n„Durch die Altstadt“"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "For example:\n“Along the sea”\n“Through the woods”\n“Through the old town”"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Por ejemplo:\n«Junto al mar»\n«Por el bosque»\n«Por el casco antiguo»"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Par exemple :\n« Le long de la mer »\n« À travers la forêt »\n« Par la vieille ville »"
+     }
+    },
+    "it": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Per esempio:\n«Lungo il mare»\n«Attraverso il bosco»\n«Per il centro storico»"
+     }
+    },
+    "nl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Bijvoorbeeld:\n‘Langs de zee’\n‘Door het bos’\n‘Door de oude stad’"
+     }
+    },
+    "pl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Na przykład:\n„Wzdłuż morza”\n„Przez las”\n„Przez stare miasto”"
+     }
+    },
+    "pt": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Por exemplo:\n«Junto ao mar»\n«Pela floresta»\n«Pela cidade velha»"
+     }
+    },
+    "tr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Örneğin:\n“Deniz kenarından”\n“Ormanın içinden”\n“Eski şehirden”"
      }
     }
    }

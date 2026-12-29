@@ -2,9 +2,13 @@ package io.github.norobb.longcut.core
 
 import io.github.norobb.longcut.data.RoadCell
 import io.github.norobb.longcut.data.RoadStore
+import io.github.norobb.longcut.data.around
+import io.github.norobb.longcut.data.widen
+import io.github.norobb.longcut.map.meters
 import io.github.norobb.longcut.ui.place.offsetAt
 import io.github.norobb.longcut.ui.place.zoneAt
 import java.io.File
+import kotlin.math.abs
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -15,6 +19,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.nullable
+import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -49,19 +54,26 @@ class Core(root: File) {
     suspend fun navFix(fix: Fix) = call("nav_fix", enc(Fix.serializer(), fix), NavView.serializer())
     suspend fun navStop() { call("nav_stop", NONE, JsonElement.serializer().nullable) }
 
-    suspend fun route(r: RouteReq, online: Boolean = false, country: String = "") =
-        plan("route", enc(RouteReq.serializer(), r.copy(tzS = regions().zoneAt(r.from).offsetAt(r.time))), online, listOf(r.from) + r.via + listOf(r.to), r.profile, country)
+    /** [progress] is told how far the loading of roads is, 0 to 1, and [COMPUTING] while the core works on them. */
+    suspend fun route(r: RouteReq, online: Boolean = false, country: String = "", progress: (Float) -> Unit = {}) =
+        plan("route", enc(RouteReq.serializer(), r.copy(tzS = regions().zoneAt(r.from).offsetAt(r.time))), online, listOf(r.from) + r.via + listOf(r.to), r.profile, country, progress = progress)
     /** Kennt die Bibliothek das noch nicht, ist es ein [CoreError]. */
     suspend fun cameras(r: CameraReq) = call("cameras", enc(CameraReq.serializer(), r), ListSerializer(Camera.serializer()))
-    suspend fun round(r: RoundReq, online: Boolean = false, country: String = ""): Routes {
+    suspend fun round(r: RoundReq, online: Boolean = false, country: String = "", progress: (Float) -> Unit = {}): Routes {
         val speed = when (r.profile) { Profile.FOOT -> 0.48; Profile.BIKE, Profile.SCOOTER -> 1.15; Profile.CAR -> 2.2 }
-        return plan("round", enc(RoundReq.serializer(), r.copy(tzS = regions().zoneAt(r.from).offsetAt(r.time))), online, listOf(r.from), r.profile, country, r.durS * speed)
+        return plan("round", enc(RoundReq.serializer(), r.copy(tzS = regions().zoneAt(r.from).offsetAt(r.time))), online, listOf(r.from), r.profile, country, r.durS * speed, progress)
     }
 
     private val roads = RoadStore()
     private val lock = Mutex()
+    private val guiding = Mutex()
     private var previous: ByteArray? = null
     private var transient = 0L
+    /** The trip whose way over land [transient] holds: asked again (traffic, a wish) it answers without loading anew. */
+    private var guidedFor: Triple<List<LatLon>, Profile, String>? = null
+
+    /** Frees the graph of a long way once nobody will ask about it again: it takes hundreds of megabytes. */
+    suspend fun release() = lock.withLock { if (guidedFor != null) drop() }
 
     suspend fun warm(at: LatLon) {
         try {
@@ -75,6 +87,7 @@ class Core(root: File) {
 
     private suspend fun plan(
         method: String, params: JsonElement, online: Boolean, points: List<LatLon>, profile: Profile, country: String, radius: Double? = null,
+        progress: (Float) -> Unit = {},
     ): Routes = withContext(Dispatchers.Default) {
         try {
             return@withContext call(method, params, Routes.serializer())
@@ -82,36 +95,148 @@ class Core(root: File) {
             if (!online || e.err != Err.OUTSIDE_REGION) throw e
         }
         val req = request(method, params)
-        for (wide in listOf(false, true)) {
-            currentCoroutineContext().ensureActive()
-            val ids = RoadCell.corridor(points, radius, wide)
-            try {
-                val packet = roads.packet(ids, profile, country)
-                // Never swap the graph under another caller. Navigation keeps its own installed engine.
-                val bytes = lock.withLock {
-                    currentCoroutineContext().ensureActive()
-                    if (!packet.contentEquals(previous)) {
-                        if (transient != 0L) Native.close(transient)
-                        previous = null
-                        transient = Native.openCells(packet)
-                        if (transient == 0L) throw CoreError(Err.ROADS)
-                        previous = packet
-                    }
-                    currentCoroutineContext().ensureActive()
-                    Native.call(transient, req) ?: throw CoreError(Err.INTERNAL)
-                }
-                val result = decode(bytes, Routes.serializer())
-                if (result.routes.isEmpty()) throw CoreError(Err.NO_ROUTE)
-                return@withContext result
-            } catch (e: CoreError) {
-                if (wide || e.err !in listOf(Err.NO_ROUTE, Err.NO_WAY_START, Err.NO_WAY_END)) throw e
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Exception) {
-                throw CoreError(Err.ROADS)
-            }
+        // A second attempt must not take the bar back.
+        var top = 0f
+        val report = { share: Float ->
+            if (share >= 0) top = maxOf(top, share)
+            progress(if (share < 0) COMPUTING else top)
         }
-        throw CoreError(Err.NO_ROUTE)
+        try {
+            lock.withLock {
+                if (guidedFor == Triple(points, profile, country)) {
+                    report(COMPUTING)
+                    try {
+                        return@withContext routes(transient, req)
+                    } catch (e: CoreError) {
+                        if (e.err != Err.NO_ROUTE) throw e // A closure on the way: load anew, wider where needed.
+                    }
+                }
+            }
+            // Past a few hundred kilometres a straight strip runs into sea or mountains: look for the way over land first.
+            if (radius != null || points.zipWithNext(::meters).sum() < GUIDED_FROM_M) {
+                for (wide in listOf(false, true)) {
+                    currentCoroutineContext().ensureActive()
+                    try {
+                        val ids = RoadCell.corridor(points, radius, wide)
+                        // A broad strip with every small road outgrows a phone: the way over land keeps only the big ones far off.
+                        if (radius == null && ids.size > THIN_FROM) break
+                        val packet = roads.packet(ids, profile, country, progress = { report(it * 0.95f) })
+                        report(COMPUTING)
+                        // Never swap the graph under another caller. Navigation keeps its own installed engine.
+                        return@withContext lock.withLock {
+                            currentCoroutineContext().ensureActive()
+                            if (!packet.contentEquals(previous)) {
+                                drop()
+                                transient = open(packet)
+                                previous = packet
+                            }
+                            currentCoroutineContext().ensureActive()
+                            routes(transient, req)
+                        }
+                    } catch (e: CoreError) {
+                        // No strip will do: a coast or a range lies between. Loops stay strips.
+                        if (radius == null && (e.err == Err.TOO_FAR || wide && e.err == Err.NO_ROUTE)) break
+                        if (wide || e.err !in listOf(Err.NO_ROUTE, Err.NO_WAY_START, Err.NO_WAY_END)) throw e
+                    }
+                }
+            }
+            guided(points, profile, country, req, report)
+        } catch (e: CoreError) {
+            throw e
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            throw CoreError(Err.ROADS)
+        } catch (_: OutOfMemoryError) {
+            previous = null
+            throw CoreError(Err.TOO_FAR)
+        }
+    }
+
+    private fun drop() {
+        if (transient != 0L) Native.close(transient)
+        transient = 0L
+        previous = null
+        guidedFor = null
+    }
+
+    private fun open(packet: ByteArray) = Native.openCells(packet).also { if (it == 0L) throw CoreError(Err.ROADS) }
+
+    private fun routes(handle: Long, req: ByteArray): Routes {
+        val result = decode(Native.call(handle, req) ?: throw CoreError(Err.INTERNAL), Routes.serializer())
+        if (result.routes.isEmpty()) throw CoreError(Err.NO_ROUTE)
+        return result
+    }
+
+    /**
+     * Along a rough way over land, see [RoadStore.guide]. Where the roads break, load more around that
+     * place and try again. One at a time: each holds tens of megabytes of roads.
+     */
+    private suspend fun guided(
+        points: List<LatLon>, profile: Profile, country: String, req: ByteArray, report: (Float) -> Unit,
+    ): Routes = guiding.withLock guide@{
+        lock.withLock { drop() }
+        val legs = points.zipWithNext().mapIndexed { i, (a, b) -> roads.guide(a, b) { report(0.2f * (i + it) / (points.size - 1)) } }
+        val wide = legs.map { way -> IntArray(way.size) { 2 } }
+        // Around the stops, and later around each break, every way counts: a port is reached by small ones.
+        val full = points.mapTo(mutableListOf()) { RoadCell.containing(it) }
+        val have = HashMap<RoadCell, ByteArray>()
+        // The best answer so far that had to leave out a stop.
+        var partial: Routes? = null
+        repeat(8) {
+            currentCoroutineContext().ensureActive()
+            val ids = around(legs, wide)
+            // A short way fits whole.
+            val thin = ids.size > THIN_FROM
+            val packet = roads.packet(ids, profile, country, have, { report(0.2f + 0.75f * it) }) { id ->
+                thin && full.none { maxOf(abs(it.x - id.x), abs(it.y - id.y)) <= 5 }
+            }
+            report(COMPUTING)
+            val found = lock.withLock {
+                currentCoroutineContext().ensureActive()
+                val handle = open(packet)
+                try {
+                    val answer = try {
+                        routes(handle, req)
+                    } catch (e: CoreError) {
+                        if (e.err != Err.NO_ROUTE) throw e
+                        null
+                    }
+                    // A stop left out may lie behind a break too: load more there before giving up on it.
+                    var more = false
+                    if (answer == null || answer.skippedVia.isNotEmpty()) legs.forEachIndexed { i, way ->
+                        val line = listOf(points[i]) + way.drop(1).dropLast(1).map { it.center } + listOf(points[i + 1])
+                        val gap = request("gap", buildJsonObject {
+                            put("profile", enc(Profile.serializer(), profile))
+                            put("line", enc(ListSerializer(ListSerializer(Double.serializer())), line))
+                        })
+                        val (from, to) = decode(Native.call(handle, gap) ?: throw CoreError(Err.INTERNAL), ListSerializer(Int.serializer()))
+                        // The line has two points even where the way has one section.
+                        val (a, b) = minOf(from, way.lastIndex) to minOf(to, way.lastIndex)
+                        if (widen(wide[i], a, b)) {
+                            full += listOf(way[a], way[b])
+                            more = true
+                        }
+                    }
+                    when {
+                        more -> {
+                            partial = answer ?: partial
+                            null
+                        }
+                        answer != null -> answer.also {
+                            drop()
+                            transient = handle
+                            guidedFor = Triple(points, profile, country)
+                        }
+                        else -> partial ?: throw CoreError(Err.NO_ROUTE)
+                    }
+                } finally {
+                    if (transient != handle) Native.close(handle)
+                }
+            }
+            if (found != null) return@guide found
+        }
+        partial ?: throw CoreError(Err.NO_ROUTE)
     }
 
     /** The code for a link. */
@@ -125,6 +250,14 @@ class Core(root: File) {
     }
 
     companion object {
+        /** As progress: the roads are there, the core works and cannot say how far it is. */
+        const val COMPUTING = -1f
+
+        /** Straight-line metres from which a trip is planned over land right away. */
+        private const val GUIDED_FROM_M = 400_000.0
+        /** Sections from which only the bigger roads are kept far from the stops. */
+        private const val THIN_FROM = 1200
+
         private fun request(method: String, p: JsonElement) = buildJsonObject { put("m", method); put("p", p) }.toString().encodeToByteArray()
         private val NONE = JsonObject(emptyMap())
         private fun place(at: LatLon) = buildJsonObject { put("at", enc(ListSerializer(kotlinx.serialization.serializer<Double>()), at)) }

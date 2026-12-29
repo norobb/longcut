@@ -75,6 +75,22 @@ private func junction(_ there: [LatLon], _ rest: [LatLon]) -> Turn {
     }
 }
 
+/// With this much left of a way loaded from the net, a wrong turn leads back to it: planning it anew takes long.
+private let LONG_M = 50_000.0
+/// How far ahead the way is joined again.
+private let AHEAD_M = 10_000.0
+/// Farther off than this the old way is given up.
+private let LOST_M = 20_000.0
+
+/// Metres along `line` to lead back to after a wrong turn on a long way, nil: plan afresh. A stop ahead is not skipped.
+func wayBackOn(_ line: [LatLon], _ at: LatLon, passed: Double, vias: [LatLon]) -> Double? {
+    guard let total = running(line).last,
+          let near = nearest(line, at, from: passed, to: passed + 2 * LOST_M), near.off <= LOST_M else { return nil }
+    let stop = vias.first.flatMap { nearest(line, $0, from: passed)?.m }
+    let to = min(near.m + AHEAD_M, stop ?? total)
+    return total - passed >= LONG_M && total - to >= AHEAD_M ? to : nil
+}
+
 /// Steps this close to the start of the rest belong to the junction.
 private let JUNCTION_M = 5.0
 

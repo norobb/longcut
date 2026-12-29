@@ -62,7 +62,8 @@
     <string name="ai_wish_search">Cerca’l tu</string>
     <string name="ai_wish_go">Planifica així</string>
     <string name="ai_wish_round">Planifica un circuit</string>
-    <string name="way_wish_ask">Com vols anar?</string>
+    <string name="way_wish_ask">Per on vols caminar?</string>
+    <string name="way_wish_ask_ride">Per on vols anar?</string>
     <string name="way_wish_example">Millor vora el mar</string>
     <string name="way_wish_sends">S\'envia a %1$s: la teva frase i, en un camí cap a una destinació, el nom i tipus de llocs del recorregut. Sense coordenades, però els noms mostren més o menys on ets.</string>
     <string name="way_wish_simple">Sense clau d\'IA només funcionen desitjos senzills: mar, bosc, nucli antic, vistes, calma, ombra.</string>

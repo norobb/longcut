@@ -32,10 +32,13 @@ private actor RoadFixture {
             data = Data([180, 63, 244, 35, 147, 6, 80, 248, 1, 96, 238, 12, 101, 190, 221, 25])
         case "4312-4327":
             data = Data([180, 63, 164, 98, 214, 86, 80, 248, 1, 96, 238, 12, 87, 235, 105, 43])
+        case "4296-4327": // both records in one request
+            data = Data([180, 63, 244, 35, 147, 6, 80, 248, 1, 96, 238, 12, 101, 190, 221, 25,
+                         180, 63, 164, 98, 214, 86, 80, 248, 1, 96, 238, 12, 87, 235, 105, 43])
         default: throw HttpError()
         }
         XCTAssertEqual(data.count, size)
-        if size == 16 {
+        if size <= 32 {
             XCTAssertEqual(headers["If-Match"], "v1")
             defer { fault = nil }
             switch fault {
@@ -60,9 +63,32 @@ final class RoadCellsTests: XCTestCase {
         let via = [0.1, 0.032]
         XCTAssertTrue(try RoadCell.corridor([from, via, to]).contains(RoadCell.containing(via)))
         XCTAssertGreaterThan(try RoadCell.corridor([from], loopRadius: 4000).count, 2)
-        XCTAssertThrowsError(try RoadCell.corridor([from, [45, 10]]))
+        XCTAssertThrowsError(try RoadCell.corridor([from, [45, 60]]))
         XCTAssertThrowsError(try RoadCell.corridor([[.nan, 0], to]))
         XCTAssertThrowsError(try RoadCell.corridor([[]]))
+    }
+
+    func testGoesRoundTheWaterAndWidensOnlyWhereTheRoadsBreak() async throws {
+        let a = [0.0, 0.0], b = [0.0, 2.0]
+        let sea = try RoadCell.containing([0, 1])
+        // A bay across the straight line, open towards the north.
+        let way = try await RoadCell.overland(a, b) { $0.x == sea.x && $0.y <= sea.y + 20 ? 0 : 50_000 }
+        XCTAssertEqual(way.first, try RoadCell.containing(a))
+        XCTAssertEqual(way.last, try RoadCell.containing(b))
+        XCTAssertTrue(way.contains { $0.y > sea.y + 20 })
+        XCTAssertTrue(zip(way, way.dropFirst()).allSatisfy { abs($0.x - $1.x) <= 1 && abs($0.y - $1.y) <= 1 })
+        do {
+            _ = try await RoadCell.overland(a, b) { _ in 0 }
+            XCTFail("Crossed water")
+        } catch let e as CoreError { XCTAssertEqual(e.err, .noRoute) }
+
+        var wide = [Int](repeating: 2, count: 100)
+        XCTAssertFalse(RoadCell.widen(&wide, from: 99, to: 0))
+        XCTAssertTrue(RoadCell.widen(&wide, from: 20, to: 70))
+        XCTAssertEqual([4, 5, 35, 36, 55, 86].map { wide[$0] }, [2, 5, 5, 2, 5, 2])
+        while RoadCell.widen(&wide, from: 20, to: 70) {}
+        XCTAssertEqual(wide[20], 11)
+        XCTAssertTrue(Set(try RoadCell.around([way], [[Int](repeating: 2, count: way.count)])).isSuperset(of: way))
     }
 
     func testJoinRouteAndReuseWithoutARegion() async throws {
@@ -77,7 +103,28 @@ final class RoadCellsTests: XCTestCase {
             XCTAssertEqual(try XCTUnwrap(answer.routes.first).lenM, 623, accuracy: 10)
         }
         let count = await fixture.requests
-        XCTAssertEqual(count, 4, "one shared header, one shared index and two records")
+        XCTAssertEqual(count, 3, "one shared header, one shared index and both records at once")
+    }
+
+    func testNeighboursTravelInOneRequest() async throws {
+        let fixture = RoadFixture()
+        let store = RoadStore { try await fixture.read($0, $1, $2) }
+        let ids = try RoadCell.corridor([from, to])
+        let parts = try await store.sections(ids)
+        XCTAssertEqual(ids.map { parts[$0]?.count }, ids.map { _ in 12 })
+        // Both were kept under their own names.
+        let last = try await store.cell(ids[ids.count - 1])
+        XCTAssertEqual(last, parts[ids[ids.count - 1]])
+        let count = await fixture.requests
+        XCTAssertEqual(count, 3)
+    }
+
+    func testARunThatFailsIsReadSectionBySection() async throws {
+        let fixture = RoadFixture(.changed)
+        let store = RoadStore { try await fixture.read($0, $1, $2) }
+        let ids = try RoadCell.corridor([from, to])
+        let parts = try await store.sections(ids)
+        XCTAssertEqual(ids.map { parts[$0]?.count }, ids.map { _ in 12 })
     }
 
     func testRejectsUnusableResponsesAndCanRetry() async throws {

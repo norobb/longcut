@@ -42,4 +42,15 @@
     <string name="welcome_keys_without">El mapa, la búsqueda, las rutas y la guía funcionan sin ninguna clave.</string>
     <string name="welcome_keys_open">Configurar una clave</string>
     <string name="welcome_keys_change">Tus claves</string>
+    <string name="welcome_wish_body">Escribe un destino. Justo debajo, toca este botón y escribe o di por dónde quieres pasar.</string>
+    <string name="welcome_wish_dest">Tu destino</string>
+    <string name="welcome_wish_examples">Por ejemplo:\n«Junto al mar»\n«Por el bosque»\n«Por el casco antiguo»</string>
+    <string name="welcome_more_title">Qué más puede hacer Longcut</string>
+    <string name="welcome_more_body">No hace falta memorizarlo. Lo encontrarás al usar la app.</string>
+    <string name="welcome_more_round">Ruta circular: sin destino, sal 30, 60 o 90 minutos y vuelve.</string>
+    <string name="welcome_more_point">Mantén pulsado el mapa para guardar o compartir un punto, ir allí, ver qué hay cerca o recordar dónde aparcaste.</string>
+    <string name="welcome_more_places">Guarda casa, trabajo, colegio y tus propios lugares, y elígelos en la búsqueda.</string>
+    <string name="welcome_more_guide">Por el camino verás los giros y los oirás o sentirás como vibración. Desliza el cartel para ver los siguientes, cambiar de ruta o añadir una parada.</string>
+    <string name="welcome_more_share">Envía una ruta como enlace. Quien lo abra será guiado exactamente por el mismo camino.</string>
+    <string name="welcome_more_avoid">Bajo las rutas puedes evitar peajes, autopistas, ferris o caminos sin asfaltar.</string>
 </resources>

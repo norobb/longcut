@@ -157,6 +157,16 @@ class GuideLogicTest {
         assertEquals(1200.0, rejoin(straight, east(1900.0, 50.0), 200.0, 0.0), 1.0)
     }
 
+    @Test fun aLongWayIsJoinedAgainFurtherOnAfterAWrongTurn() {
+        val long = listOf(east(0.0, 0.0), east(100_000.0, 0.0))
+        assertEquals(21_000.0, wayBackOn(long, east(11_000.0, 1000.0), 0.0, emptyList())!!, 100.0)
+        // A stop still ahead is not skipped.
+        assertEquals(15_000.0, wayBackOn(long, east(11_000.0, 1000.0), 0.0, listOf(east(15_000.0, 0.0)))!!, 100.0)
+        // Far off, or little left: plan afresh.
+        assertNull(wayBackOn(long, east(11_000.0, 30_000.0), 0.0, emptyList()))
+        assertNull(wayBackOn(long, east(70_000.0, 1000.0), 60_000.0, emptyList()))
+    }
+
     @Test fun theNearestPointLiesBetweenThePointsToo() {
         val near = nearest(straight, east(1000.0, 30.0))!!
         assertEquals(1000.0, near.m, 1.0)

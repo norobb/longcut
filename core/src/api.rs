@@ -328,6 +328,14 @@ pub struct Hit {
     pub partial: bool,
 }
 
+/// Points of a rough way from start to destination, in order.
+#[derive(Serialize, Deserialize, Clone, Debug, Default)]
+#[serde(default)]
+pub struct GapReq {
+    pub profile: Profile,
+    pub line: Vec<LatLon>,
+}
+
 // ---- Places ----
 
 #[derive(Serialize, Deserialize, Clone, Debug, Default)]

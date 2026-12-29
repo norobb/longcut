@@ -1,6 +1,6 @@
 //! One entry point for everything: `call("{"m":…,"p":…}")`. Holds the loaded regions and the running guidance.
 
-use crate::api::{CameraReq, Err, Hit, LatLon, NavState, Place, PlaceReq, PlacesReq, Profile, RoundReq, Route, RouteReq, Routes, SearchReq};
+use crate::api::{CameraReq, Err, GapReq, Hit, LatLon, NavState, Place, PlaceReq, PlacesReq, Profile, RoundReq, Route, RouteReq, Routes, SearchReq};
 use crate::format::Graph;
 use crate::nav::Nav;
 use crate::route::Region;
@@ -157,6 +157,11 @@ impl Engine {
                 r.via.iter().try_for_each(|&p| valid(p))?;
                 r.tz_s.map_or(Ok(()), |tz| clock(Some(r.time), tz))?;
                 self.timed(|x| x.route(&r))
+            }
+            "gap" => {
+                let r: GapReq = arg(c.p)?;
+                r.line.iter().try_for_each(|&p| valid(p))?;
+                ok(self.all().first().ok_or(Err::OutsideRegion)?.region.gap(&r)?)
             }
             "round" => {
                 let r: RoundReq = arg(c.p)?;

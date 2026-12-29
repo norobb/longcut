@@ -42,4 +42,15 @@
     <string name="welcome_keys_without">Mappa, ricerca, percorsi e guida funzionano senza chiave.</string>
     <string name="welcome_keys_open">Aggiungi una chiave</string>
     <string name="welcome_keys_change">Le tue chiavi</string>
+    <string name="welcome_wish_body">Inserisci una destinazione. Subito sotto, tocca questo pulsante e scrivi o di’ da dove vuoi passare.</string>
+    <string name="welcome_wish_dest">La tua destinazione</string>
+    <string name="welcome_wish_examples">Per esempio:\n«Lungo il mare»\n«Attraverso il bosco»\n«Per il centro storico»</string>
+    <string name="welcome_more_title">Cos’altro sa fare Longcut</string>
+    <string name="welcome_more_body">Non serve ricordare tutto. Lo troverai usando l’app.</string>
+    <string name="welcome_more_round">Giro ad anello: senza destinazione, esci per 30, 60 o 90 minuti e torna.</string>
+    <string name="welcome_more_point">Tieni premuta la mappa per salvare o condividere un punto, andarci, vedere i dintorni o ricordare dove hai parcheggiato.</string>
+    <string name="welcome_more_places">Salva casa, lavoro, scuola e i tuoi luoghi, poi sceglili nella ricerca.</string>
+    <string name="welcome_more_guide">Durante il percorso vedi le svolte e le ricevi a voce o con la vibrazione. Scorri il cartello per vedere le prossime, cambiare strada o aggiungere una tappa.</string>
+    <string name="welcome_more_share">Invia un percorso come link. Chi lo apre viene guidato esattamente sulla stessa strada.</string>
+    <string name="welcome_more_avoid">Sotto i percorsi puoi evitare pedaggi, autostrade, traghetti o strade sterrate.</string>
 </resources>

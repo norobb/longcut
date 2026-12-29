@@ -1,6 +1,6 @@
 //! From two points to finished routes: snap, build the subgraph, solve.
 
-use crate::api::{Camera, CameraKind, CameraReq, Err, Kind, LatLon, Live, Profile, RoundReq, Route, RouteReq, Routes, Warn};
+use crate::api::{Camera, CameraKind, CameraReq, Err, GapReq, Kind, LatLon, Live, Profile, RoundReq, Route, RouteReq, Routes, Taste, Warn};
 use crate::cost::{Ctx, bearing, dist};
 use crate::describe;
 use crate::format::{Class, Edge, Graph, Hours, Node, REV, access, camera};
@@ -901,6 +901,33 @@ impl Region {
         let direct = l.sub.path(&t, l.e, false).ok_or(Err::NoRoute)?;
         let base = l.sub.sum(&direct, |a| a.t as f64);
         Ok(Leg { l, direct, base, shut })
+    }
+
+    /// Where a graph cut to a corridor along `r.line` breaks: the last point of the line that a way
+    /// from its start comes near, and the first from which one comes near its end.
+    pub fn gap(&self, r: &GapReq) -> Result<[usize; 2], Err> {
+        let [first, .., last] = r.line[..] else { return Err(Err::BadRequest) };
+        let ctx = Ctx::new(r.profile, Taste::default(), 0, first);
+        let from = self.snap(first, &ctx, 1500.0, None).ok_or(Err::NoWayStart)?;
+        let to = self.snap(last, &ctx, 1500.0, None).ok_or(Err::NoWayEnd)?;
+        let q = self.query(&ctx, &[from.edge, to.edge], &[]);
+        // Squares of 1/32°, two of them around a point count as near.
+        let square = |p: LatLon| (((p[0] + 90.0) * 32.0) as i32, ((p[1] + 180.0) * 32.0) as i32);
+        let near = |seeds: Vec<(u32, f32)>, back| {
+            let d = self.reach(&q, &seeds, back, |_, _| true).ok_or(Err::TooFar)?;
+            let seen: HashSet<(i32, i32)> = (0..d.len())
+                .filter(|&s| d[s].is_finite())
+                .map(|s| square(deg(self.g.nodes()[self.node(&q, s as u32) as usize])))
+                .collect();
+            Ok(r.line.iter().map(|&p| {
+                let (y, x) = square(p);
+                (-2..=2).any(|i| (-2..=2).any(|j| seen.contains(&(y + i, x + j))))
+            }).collect::<Vec<bool>>())
+        };
+        let ahead = near(self.starts(&q, from).iter().map(|s| (s.0, s.1)).collect(), false)?;
+        let behind = near(self.goals(&q, to).iter().map(|g| (g.state, g.rest)).collect(), true)?;
+        let end = r.line.len() - 1;
+        Ok([ahead.iter().rposition(|&b| b).unwrap_or(0), behind.iter().position(|&b| b).unwrap_or(end)])
     }
 
     pub fn route(&self, r: &RouteReq) -> Result<Routes, Err> {

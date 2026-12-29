@@ -5,7 +5,7 @@ import SwiftUI
 struct WayWishRow: View {
     let model: AppModel
     let plan: Plan
-    let wholeSheet: (Bool) -> Void
+    let opened: (Bool) -> Void
     @State private var open = false
     @State private var words = ""
     @State private var busy = false
@@ -13,10 +13,15 @@ struct WayWishRow: View {
     @State private var job: Task<Void, Never>? = nil
     @FocusState private var typing: Bool
 
+    private var ask: String { model.profile == .foot ? "way_wish_ask" : "way_wish_ask_ride" }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             if open { field } else {
-                PlainButton(action: { show(true) }) { Text(text("way_wish_ask")) }
+                PlainButton(action: { show(true) }) {
+                    Icon("ic_route", 20)
+                    Text(text(ask)).frame(maxWidth: .infinity, alignment: .leading)
+                }
                     .accessibilityIdentifier("wish")
             }
             wished
@@ -25,7 +30,7 @@ struct WayWishRow: View {
 
     private func show(_ on: Bool) {
         open = on
-        wholeSheet(on)
+        opened(on)
     }
 
     private var blank: Bool { words.trimmingCharacters(in: .whitespaces).isEmpty }
@@ -49,7 +54,7 @@ struct WayWishRow: View {
 
     private var field: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(text("way_wish_ask")).park(.headline, 700)
+            Text(text(ask)).park(.headline, 700)
             HStack(spacing: 4) {
                 TextField(text("way_wish_example"), text: $words)
                     .park()
@@ -59,7 +64,7 @@ struct WayWishRow: View {
                     .padding(.horizontal, 14)
                     .frame(minHeight: 56)
                     .background(Sign.sheet.color, in: RoundedRectangle(cornerRadius: 12))
-                    .accessibilityLabel(text("way_wish_ask"))
+                    .accessibilityLabel(text(ask))
                     .onChange(of: words) {
                         if words.count > 500 { words = String(words.prefix(500)) }
                         said = nil

@@ -168,9 +168,9 @@ private let NEVER = -1_000_000_000
 
     /// A shared route is never swapped for another way: the shortest way leads back to it and the rest stays as it was sent.
     /// Returns the joined route and the metres of the way back. nil without a region here; the arrow still points the way.
-    private func leadBack(_ s: GuideState, _ fix: Fix) async -> (Route, Double)? {
+    private func leadBack(_ s: GuideState, _ fix: Fix, from: Double? = nil) async -> (Route, Double)? {
         let session = s.session
-        let from = rejoin(session.route.line, fix.at, passed: session.state?.m ?? 0, lead: session.lead)
+        let from = from ?? rejoin(session.route.line, fix.at, passed: session.state?.m ?? 0, lead: session.lead)
         do {
             // The core cuts routes for links; the same cut gives the rest with its turns and limits.
             var rest = session.route
@@ -190,6 +190,17 @@ private let NEVER = -1_000_000_000
         }
     }
 
+    /// A wrong turn on a long way with no region here: back to it a bit further on, not the whole of it anew.
+    private func rejoined(_ s: GuideState, _ fix: Fix) async -> (Route, Double)? {
+        let line = s.session.route.line
+        guard s.view?.offRoute == true, let end = line.last,
+              !regions.contains(where: { $0.covers(fix.at) && $0.covers(end) }),
+              let to = wayBackOn(line, fix.at, passed: s.session.state?.m ?? 0, vias: openVias(s.session))
+        else { return nil }
+        // No lead: a way of one's own is shared whole.
+        return await leadBack(s, fix, from: to).map { ($0.0, 0) }
+    }
+
     /// Computes anew from the position and swaps the route if `still` holds then. `back` = lead back to the shared route.
     private func replace(_ fix: Fix, back: Bool = false, _ still: @escaping (GuideState) -> Bool) {
         guard let s = guide.state else { return }
@@ -203,9 +214,12 @@ private let NEVER = -1_000_000_000
             var found: (Route, Double)? = nil
             if back {
                 found = await leadBack(s, fix)
+            } else if let near = await rejoined(s, fix) {
+                found = near
             } else if let route = await other(s, fix) {
                 found = (route, 0)
             }
+            await RoadPlanner.shared.release()
             replacing = false
             // Ended meanwhile.
             if closed { return }

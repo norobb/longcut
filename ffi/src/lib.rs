@@ -6,7 +6,7 @@ use std::ffi::{CStr, CString, c_char};
 use std::sync::{Arc, Mutex, MutexGuard};
 
 /// More nodes the phone cannot manage in reasonable time.
-const MAX_NODES: usize = 1_500_000;
+const MAX_NODES: usize = 8_000_000;
 
 /// Open engines by number, so that a stale handle hits nothing instead of freed memory.
 static OPEN: Mutex<(i64, BTreeMap<i64, Arc<Engine>>)> = Mutex::new((0, BTreeMap::new()));
@@ -46,7 +46,7 @@ fn register(engine: Engine) -> i64 {
 /// `ptr` points to `len` readable bytes for the duration of this call.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn longcut_open_cells(ptr: *const u8, len: usize) -> i64 {
-    if ptr.is_null() || !(4..=24_000_000).contains(&len) {
+    if ptr.is_null() || !(4..=96_000_000).contains(&len) {
         return 0;
     }
     let bytes = unsafe { std::slice::from_raw_parts(ptr, len) };
