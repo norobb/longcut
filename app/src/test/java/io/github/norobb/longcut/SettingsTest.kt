@@ -46,6 +46,6 @@ class SettingsTest {
 
     /** Die App liefert eine Kopie der Lizenz mit; sie darf nicht veralten. */
     @Test fun bundledLicenseMatchesRepository() {
-        assertEquals(File("../LICENSE").readText(), File("src/main/assets/licenses/MITNC-1.0.txt").readText())
+        assertEquals(File("../LICENSE").readText(), File("src/main/assets/licenses/AGPL-3.0.txt").readText())
     }
 }

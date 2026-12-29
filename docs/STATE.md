@@ -5,7 +5,7 @@ Read first: `BRIEF.md`, `DESIGN-LANGUAGE.md`, `ARCHITECTURE.md`. Evidence in `re
 ## Decided
 - Name **Longcut**, package `io.github.norobb.longcut`. No server, no trackers, no account needed; a Google account is optional.
 - Modes: on foot, ordinary bicycle, e-scooter, car. The “car mode” is read as car navigation.
-- A single public repo, `norobb/longcut`: source code, website (`web/`, on GitHub Pages via `.github/workflows/pages.yml`), README and the regions as release `regions`. Source-available under MITNC-1.0.
+- A single public repo, `norobb/longcut`: source code, website (`web/`, on GitHub Pages via `.github/workflows/pages.yml`), README and the regions as release `regions`. AGPL-3.0 since 2026-12-29.
 - 16 regions in the web navigator and the app, more in the app on request, format v2 (`GRAPH_FORMAT`), catalogue v1. Boundaries in `packer/regions.json`; rebuild the packer after a change.
 - Languages: en (default), de, es, ca, fr, it, pt, nl, pl, tr. No native speaker has read the last seven.
 - AI services only with your own key: OpenRouter first, then Gemini. TomTom key for traffic outside the open sources.

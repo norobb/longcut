@@ -45,7 +45,7 @@ enum class License(val title: String, val asset: String) {
     BSD_MAPLIBRE("BSD 2-Clause, MapLibre", "licenses/BSD-2-MapLibre.txt"),
     MIT_BROUTER("MIT License, BRouter", "licenses/BRouter-MIT.txt"),
     MIT_FST("MIT License, fst", "licenses/MIT-fst.txt"),
-    MITNC("MITNC-1.0", "licenses/MITNC-1.0.txt"),
+    AGPL("AGPL-3.0", "licenses/AGPL-3.0.txt"),
     OPENRAIL("BigScience Open RAIL-M License", "licenses/OpenRAIL-M-Supertonic.txt"),
     MIT_SUPERTONIC("MIT License, Supertonic", "licenses/MIT-Supertonic.txt"),
     MIT_ONNX("MIT License, ONNX Runtime", "licenses/MIT-onnxruntime.txt"),
@@ -145,7 +145,7 @@ private val groups: List<Pair<Int, List<Source>>> = listOf(
         Source("sherpa-onnx", R.string.sources_sherpa, "k2-fsa, Apache 2.0", "https://github.com/k2-fsa/sherpa-onnx", License.APACHE),
         Source("ONNX Runtime", R.string.sources_onnx, "Copyright (c) Microsoft Corporation, MIT", "https://github.com/microsoft/onnxruntime", License.MIT_ONNX),
     ),
-    R.string.sources_own to listOf(Source("Longcut", R.string.sources_longcut, "Copyright (c) 2026 norobb, MITNC-1.0", license = License.MITNC)),
+    R.string.sources_own to listOf(Source("Longcut", R.string.sources_longcut, "Copyright (c) 2026 norobb, AGPL-3.0", license = License.AGPL)),
 )
 
 @Composable

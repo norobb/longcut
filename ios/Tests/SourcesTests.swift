@@ -19,7 +19,7 @@ final class SourcesTests: XCTestCase {
 
     /// The app ships a copy of the licence; it must not go stale.
     func testBundledLicenseMatchesRepository() throws {
-        XCTAssertEqual(try repoFile("app/src/main/assets/licenses/MITNC-1.0.txt"), try repoFile("LICENSE"))
+        XCTAssertEqual(try repoFile("app/src/main/assets/licenses/AGPL-3.0.txt"), try repoFile("LICENSE"))
     }
 
     func testNamesAreUniqueAndEveryTextExists() {

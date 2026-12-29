@@ -3,7 +3,7 @@ import Foundation
 
 /// A licence text in the app bundle.
 enum License: CaseIterable {
-    case odbl, ccBy, dlDe, oflPark, oflNoto, apache, bsdMapLibre, mitFst, mitnc, openRail, mitSupertonic, mitOnnx, brouter
+    case odbl, ccBy, dlDe, oflPark, oflNoto, apache, bsdMapLibre, mitFst, agpl, openRail, mitSupertonic, mitOnnx, brouter
 
     var title: String {
         switch self {
@@ -15,7 +15,7 @@ enum License: CaseIterable {
         case .apache: "Apache License 2.0"
         case .bsdMapLibre: "BSD 2-Clause, MapLibre"
         case .mitFst: "MIT License, fst"
-        case .mitnc: "MITNC-1.0"
+        case .agpl: "AGPL-3.0"
         case .openRail: "BigScience Open RAIL-M License"
         case .mitSupertonic: "MIT License, Supertonic"
         case .brouter: "MIT License, BRouter"
@@ -34,7 +34,7 @@ enum License: CaseIterable {
         case .apache: "licenses/Apache-2.0.txt"
         case .bsdMapLibre: "licenses/BSD-2-MapLibre.txt"
         case .mitFst: "licenses/MIT-fst.txt"
-        case .mitnc: "licenses/MITNC-1.0.txt"
+        case .agpl: "licenses/AGPL-3.0.txt"
         case .openRail: "licenses/OpenRAIL-M-Supertonic.txt"
         case .mitSupertonic: "licenses/MIT-Supertonic.txt"
         case .brouter: "licenses/BRouter-MIT.txt"
@@ -141,7 +141,7 @@ let SOURCE_GROUPS: [(title: String, sources: [AboutSource])] = [
         AboutSource(name: "ONNX Runtime", what: "sources_onnx", credit: "Copyright (c) Microsoft Corporation, MIT",
                url: "https://github.com/microsoft/onnxruntime", license: .mitOnnx),
     ]),
-    ("sources_own", [AboutSource(name: "Longcut", what: "sources_longcut", credit: "Copyright (c) 2026 norobb, MITNC-1.0", license: .mitnc)]),
+    ("sources_own", [AboutSource(name: "Longcut", what: "sources_longcut", credit: "Copyright (c) 2026 norobb, AGPL-3.0", license: .agpl)]),
 ]
 
 /// The fixed line breaks of the licence files would break in the middle of a sentence on a phone.

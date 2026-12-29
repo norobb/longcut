@@ -52,7 +52,7 @@ targets:
         buildPhase: resources
       - path: ../app/src/main/assets/licenses/MIT-fst.txt
         buildPhase: resources
-      - path: ../app/src/main/assets/licenses/MITNC-1.0.txt
+      - path: ../app/src/main/assets/licenses/AGPL-3.0.txt
         buildPhase: resources
       - path: ../app/src/main/assets/licenses/Supertonic-NOTICE.txt
         buildPhase: resources

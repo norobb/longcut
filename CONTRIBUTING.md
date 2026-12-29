@@ -19,4 +19,4 @@ node --test tools/*-test.mjs
 No private addresses, names, e-mail addresses, keys or tokens in code, docs, tests or screenshots. Test points are public places.
 
 ## Licence
-The code is [MITNC-1.0](LICENSE); contributions are accepted under it. Data keeps its own licence.
+The code is [AGPL-3.0](LICENSE); contributions are accepted under it. Data keeps its own licence.

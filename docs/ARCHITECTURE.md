@@ -7,7 +7,7 @@
 | Method | Minimise displeasure `Σ t·(1−scenicness+λ)` subject to `Σ t ≤ Budget`; Lagrange, then exact label search | Provably optimal on small graphs, on large ones the remaining gap is reported |
 | Map | MapLibre Native (OpenGL), Protomaps extract and Mapterhorn relief as PMTiles | Ready to cut, offline, free licence; `research/map.md` |
 | Interface | JSON in, JSON out (`core/src/api.rs`) | One contract for JNI and WASM |
-| Data | Code MITNC-1.0; region packages ODbL 1.0 with `NOTICE` | Share-alike of the OSM data |
+| Data | Code AGPL-3.0; region packages ODbL 1.0 with `NOTICE` | Share-alike of the OSM data |
 
 ## Folders
 - `core/` format, cost, search, guidance, description. No network or Android dependency.
