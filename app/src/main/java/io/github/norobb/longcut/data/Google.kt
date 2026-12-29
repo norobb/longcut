@@ -42,7 +42,7 @@ data class GoogleAccount(val name: String = "", val email: String, val picture: 
 /** An event of the own calendar that has an address. [start] in Unix milliseconds. */
 data class CalendarEvent(val title: String, val place: String, val start: Long, val allDay: Boolean) {
     /** Only the place, never the title. Calendars write an address in one line, contacts in several. */
-    val query get() = contactQuery(place.replace(HOUSE, " $1").replace(", ", "\n"))
+    val query get() = contactQuery(addressLines(place))
 }
 
 private const val CALENDAR = "https://www.googleapis.com/auth/calendar.events.owned.readonly"
@@ -50,6 +50,9 @@ private const val FRESH_MS = 5 * 60_000L
 
 /** "Carrer Major, 12, 03700 Dénia": the number belongs to the street. */
 private val HOUSE = Regex(""",\s+(\d{1,4}\s?[a-z]?|s/n)(?=,|$)""", RegexOption.IGNORE_CASE)
+
+/** An address of one line as [contactQuery] reads it. */
+internal fun addressLines(address: String) = address.replace(HOUSE, " $1").replace(", ", "\n")
 
 /** Links, also without a scheme ("meet.jit.si/room", but not "Av.Diagonal/Balmes"), and what calendars write for a video call. */
 private val ONLINE = Regex("""://|\bwww\.|\w\.(?-i:[a-z]{2,})/\S|\b(?:zoom\.us|meet\.google\.com|teams\.(?:microsoft|live)\.com|webex\.com|microsoft teams|google meet)\b""", RegexOption.IGNORE_CASE)

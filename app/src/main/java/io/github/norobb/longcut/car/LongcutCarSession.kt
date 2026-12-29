@@ -122,16 +122,18 @@ class LongcutCarSession(
         store.park(Parked(at.at, System.currentTimeMillis()))
     }
 
-    /** Trennen: Die Führung läuft auf dem Handy weiter, nur das Auto wird losgelassen. */
+    /** Trennen: Die Führung läuft auf dem Handy weiter, nur das Auto wird losgelassen. Near the destination one has arrived. */
     override fun onDestroy(owner: LifecycleOwner) {
         val surface = map ?: return
         map = null
         surface.close()
         carPreview.value = emptyList()
         carPlaces.value = emptyList()
+        // The arrival saves the spot itself, with the name of the destination; for that the car still counts as connected.
+        val arrived = Guide.carGone(carContext)
         Seen.connected = false
         Seen.car = false
-        parkHere()
+        if (!arrived) parkHere()
         carHere = null
         // A test drive ends with the car; a real one goes on.
         if (Guide.simulating) {

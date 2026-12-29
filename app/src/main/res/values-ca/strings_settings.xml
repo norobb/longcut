@@ -31,11 +31,11 @@
     <string name="settings_regions_none">Encara cap</string>
     <string name="settings_language">Idioma de l’app</string>
     <string name="settings_privacy">Privadesa</string>
-    <string name="settings_privacy_text">Mapes, rutes i guiatge funcionen al teu telèfon. Longcut es connecta per baixar regions, per a la cerca en línia, fotos, opinions, imatges de satèl·lit i actualitzacions, i per als serveis que configuris amb una clau. Amb “Mapa i rutes en línia” activat, OpenFreeMap veu quina zona del mapa mires i BRouter (brouter.de) rep sol·licituds de trams de carretera al llarg del teu recorregut. Iniciar la sessió amb Google és opcional: llavors Longcut demana a Google el teu nom, l’adreça electrònica, la foto i els pròxims esdeveniments del teu propi calendari. Els esdeveniments no es desen. Tot es pot deixar desactivat. Un informe només surt quan l’envies.</string>
+    <string name="settings_privacy_text">Mapes, rutes i guiatge funcionen al teu telèfon. Longcut es connecta per baixar regions, per a la cerca en línia, fotos, opinions, imatges de satèl·lit i actualitzacions, i per als serveis que configuris amb una clau. Amb “Mapa i rutes en línia” activat, OpenFreeMap veu quina zona del mapa mires i BRouter (brouter.de) rep sol·licituds de trams de carretera al llarg del teu recorregut. Iniciar la sessió amb Google és opcional: llavors Longcut demana a Google el teu nom, l’adreça electrònica, la foto i els pròxims esdeveniments del teu propi calendari. Els esdeveniments no es desen. Tot es pot deixar desactivat. Si obres, comparteixes o enganxes un enllaç curt de Google Maps, Longcut pregunta a Google on porta. Un informe només surt quan l’envies.</string>
     <string name="settings_about">Quant a</string>
     <string name="settings_sources">Fonts i llicències</string>
     <string name="settings_version">Versió</string>
-    <string name="settings_privacy_text_play">Mapes, rutes i guiatge funcionen al teu telèfon. Longcut es connecta per baixar regions, per a la cerca en línia, fotos, opinions i imatges de satèl·lit, i per als serveis que configuris amb una clau. Amb “Mapa i rutes en línia” activat, OpenFreeMap veu quina zona del mapa mires i BRouter (brouter.de) rep sol·licituds de trams de carretera al llarg del teu recorregut. Iniciar la sessió amb Google és opcional: llavors Longcut demana a Google el teu nom, l’adreça electrònica, la foto i els pròxims esdeveniments del teu propi calendari. Els esdeveniments no es desen. Tot es pot deixar desactivat. Un informe només surt quan l’envies.</string>
+    <string name="settings_privacy_text_play">Mapes, rutes i guiatge funcionen al teu telèfon. Longcut es connecta per baixar regions, per a la cerca en línia, fotos, opinions i imatges de satèl·lit, i per als serveis que configuris amb una clau. Amb “Mapa i rutes en línia” activat, OpenFreeMap veu quina zona del mapa mires i BRouter (brouter.de) rep sol·licituds de trams de carretera al llarg del teu recorregut. Iniciar la sessió amb Google és opcional: llavors Longcut demana a Google el teu nom, l’adreça electrònica, la foto i els pròxims esdeveniments del teu propi calendari. Els esdeveniments no es desen. Tot es pot deixar desactivat. Si obres, comparteixes o enganxes un enllaç curt de Google Maps, Longcut pregunta a Google on porta. Un informe només surt quan l’envies.</string>
     <string name="car_on">El cotxe mostra Longcut</string>
     <string name="car_off">El cotxe encara no mostra Longcut</string>
     <string name="car_on_long">El teu cotxe pot mostrar Longcut.</string>
@@ -51,4 +51,9 @@
     <string name="car_guiding">Primer acaba el guiatge.</string>
     <string name="car_failed">No ha funcionat. Torna-ho a provar.</string>
     <string name="car_note">El cotxe només mostra apps que semblen venir de la Play Store. Una actualització ho conserva si Shizuku està en marxa; si no, torna-ho a fer després.</string>
+    <string name="links_title">Obrir enllaços de Google Maps</string>
+    <string name="links_on">S’obren a Longcut</string>
+    <string name="links_off">Encara no s’obren a Longcut</string>
+    <string name="links_how">1. A Google Maps, desactiva “Obre els enllaços admesos” o tria-hi “Al navegador”.\n2. A Longcut, toca “Afegeix un enllaç” i marca’ls tots.\n\nEls enllaços ja no s’obriran a Google Maps. Algunes aplicacions obren Google Maps directament o mostren els enllaços al seu propi navegador: en aquest cas, comparteix l’enllaç amb Longcut o enganxa’l a la cerca.</string>
+    <string name="links_browser">Obre al navegador</string>
 </resources>

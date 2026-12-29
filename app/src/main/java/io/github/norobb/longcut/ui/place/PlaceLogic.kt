@@ -3,10 +3,12 @@ package io.github.norobb.longcut.ui.place
 import io.github.norobb.longcut.core.Core
 import io.github.norobb.longcut.core.CoreError
 import io.github.norobb.longcut.core.LatLon
+import io.github.norobb.longcut.core.Meta
 import io.github.norobb.longcut.core.Open
 import io.github.norobb.longcut.core.Place
 import io.github.norobb.longcut.core.PlaceReq
 import io.github.norobb.longcut.core.PlacesReq
+import io.github.norobb.longcut.ui.home.contains
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -26,6 +28,9 @@ fun zoneFor(country: String, lon: Double, device: ZoneId): ZoneId = when (countr
     "US" -> ZoneId.of(if (lon < -100) "America/Los_Angeles" else "America/New_York")
     else -> device
 }
+
+/** Time zone at a point; without a region there, that of the device. */
+fun List<Meta>.zoneAt(at: LatLon): ZoneId = zoneFor(firstOrNull { it.contains(at) }?.country.orEmpty(), at[1], ZoneId.systemDefault())
 
 fun ZoneId.offsetAt(unix: Long): Int = rules.getOffset(java.time.Instant.ofEpochSecond(unix)).totalSeconds
 

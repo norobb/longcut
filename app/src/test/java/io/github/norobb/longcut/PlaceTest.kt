@@ -1,10 +1,12 @@
 package io.github.norobb.longcut
 
+import io.github.norobb.longcut.core.Meta
 import io.github.norobb.longcut.core.Open
 import io.github.norobb.longcut.core.Place
 import io.github.norobb.longcut.ui.place.dialable
 import io.github.norobb.longcut.ui.place.openable
 import io.github.norobb.longcut.ui.place.week
+import io.github.norobb.longcut.ui.place.zoneAt
 import io.github.norobb.longcut.ui.place.zoneFor
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -59,6 +61,9 @@ class PlaceTest {
         assertEquals("America/New_York", zoneFor("US", -74.0, utc).id)
         assertEquals("America/Los_Angeles", zoneFor("US", -122.4, utc).id)
         assertEquals(utc, zoneFor("JP", 139.7, utc))
+        val regions = listOf(Meta("denia", "Dénia", "ES", listOf(38.5, -0.3, 39.02, 0.26)), Meta("lisbon", "Lisboa", "PT", listOf(38.6, -9.4, 38.9, -9.0)))
+        assertEquals("Europe/Lisbon", regions.zoneAt(listOf(38.7, -9.1)).id)
+        assertEquals(ZoneId.systemDefault(), regions.zoneAt(listOf(0.0, 0.0)))
     }
 
     @Test fun onlyNumbersAndWebAddressesLeaveTheApp() {

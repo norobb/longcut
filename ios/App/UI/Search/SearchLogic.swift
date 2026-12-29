@@ -16,7 +16,7 @@ struct Web: Equatable {
     var failed = false
 }
 
-/// How the hits are arranged: `top` is the very address the own map lacks, found online; `rest` is the web's other hits.
+/// How the hits are arranged: `top` is the very address or town the own map lacks, found online; `rest` is the web's other hits.
 struct Ordered: Equatable {
     var top: [OnlineHit]
     var local: [Hit]
@@ -41,21 +41,40 @@ func order(_ q: String, _ local: [Hit], _ web: Web?) -> Ordered {
     // While the web is still being asked for a number, the neighbours would pass for the answer.
     if web?.busy == true && local.first?.missing != nil { return Ordered(top: [], local: [], rest: []) }
     let found = web?.hits ?? []
-    let top = exactOnline(q, local.first, found)
-    // With hits from the web the own ones fit badly: only the first, else the web would lie far below.
-    return Ordered(top: top, local: found.isEmpty ? local : Array(local.prefix(3)), rest: found.filter { !top.contains($0) })
+    // "Strand" means the beaches around, though a town far away is called so too.
+    let town = ofOneKind(local) ? nil : found.first(where: \.town)
+    let top = exactOnline(q, local.first, found) + [town].compactMap { $0 }
+    // Where the own hits fit badly, only the first, else the web would lie far below.
+    return Ordered(top: top, local: found.isEmpty || !needsOnline(q, local) ? local : Array(local.prefix(3)), rest: found.filter { !top.contains($0) })
+}
+
+/// The same in one list, with the web's source: for the car, which shows only a few rows.
+func ranked(_ q: String, _ local: [Hit], _ web: Web?) -> [(Hit, Source?)] {
+    let shown = order(q, local, web)
+    let top: [(Hit, Source?)] = shown.top.map { ($0.hit, $0.source) }
+    let own: [(Hit, Source?)] = shown.local.map { ($0, nil) }
+    let rest: [(Hit, Source?)] = shown.rest.map { ($0.hit, $0.source) }
+    return top + (webFirst(q, local) ? rest + own : own + rest)
 }
 
 /// What enter opens. The very address first; a hit that only matches part of the words is never opened blindly.
 func enterTarget(_ q: String, _ local: [Hit], _ remote: [OnlineHit]) -> Hit? {
-    if let exact = exactOnline(q, local.first, remote).first { return exact.hit }
-    if local.first?.kind == "coordinate" { return local.first }
+    let first = local.first
+    if let exact = exactOnline(q, first, remote).first { return exact.hit }
+    if first?.kind == "coordinate" { return first }
+    if !needsOnline(q, local) { return ofOneKind(local) ? first : remote.first(where: \.town)?.hit ?? first }
+    let fits = remote.filter { !$0.elsewhere && covers(q, $0.hit) }.map(\.hit)
     if let number = houseNumber(q), !remote.isEmpty {
-        // Leave ambiguous suggestions visible instead of starting at an unrelated house.
-        return remote.first { $0.hit.kind == "address" && houseNumber($0.hit.name) == number && covers(q, $0.hit) }?.hit
+        // The own map has the very street: the same number in another town is not meant.
+        if let first, first.missing != nil, !first.partial { return nil }
+        // Not every number is one of a house: "Terminal 2".
+        return fits.first { $0.kind == "address" && houseNumber($0.name) == number }
+            ?? fits.first { $0.kind != "address" && houseNumber($0.name)?.number == number.number }
     }
-    if local.first?.partial == true { return remote.first { covers(q, $0.hit) }?.hit }
-    return remote.first?.hit ?? local.first
+    if let hit = fits.first { return hit }
+    if vague(q), let hit = remote.first?.hit { return hit }
+    guard let first, remote.isEmpty, !first.partial, first.missing == nil, !webFirst(q, local) else { return nil }
+    return first
 }
 
 /// The answer from the web; without a connection an empty one with `failed`.
@@ -86,6 +105,16 @@ func contactQuery(_ address: String) -> String {
     // What begins with the postcode is the town: it stays, however much stands before it.
     let count = code > 2 && lines[code].range(of: "^" + POSTCODE, options: .regularExpression) != nil ? code : 2
     return ([lines[0]] + town.prefix(count)).joined(separator: ", ")
+}
+
+/// A link's "name, address" without the name: with it, a search service that lacks the place does not find the street either.
+/// Nil if there is no such name. shortcut: a name behind the street or with a digit in it stays, change when that turns up often.
+func addressOnly(_ text: String) -> String? {
+    let parts = addressLines(text).components(separatedBy: "\n")
+    guard var from = parts.firstIndex(where: { $0.contains(where: \.isNumber) }) else { return nil }
+    // A street without a number still stands before the postcode.
+    if from > 1, parts[from].range(of: "^" + POSTCODE, options: .regularExpression) != nil { from -= 1 }
+    return from < 1 ? nil : contactQuery(parts[from...].joined(separator: "\n"))
 }
 
 extension Spot {

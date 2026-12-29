@@ -50,7 +50,7 @@
     <string name="voice_auto">System voice: chosen automatically</string>
     <string name="voice_nth">System voice %1$d of %2$d</string>
     <string name="voice_next_hint">Tap for the next voice, then listen to it.</string>
-    <string name="shared_unknown">This text does not say where the place is. Short Google links do not either: share the full link or the coordinates.</string>
+    <string name="shared_unknown">This does not say where the place is. Share the place itself or its coordinates.</string>
     <string name="shared_here">Show on the map</string>
     <string name="widget_places_name">Where to?</string>
     <string name="widget_places_description">Your likeliest destinations, one tap each.</string>

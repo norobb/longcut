@@ -2,6 +2,8 @@ package io.github.norobb.longcut.data
 
 import io.github.norobb.longcut.core.Hit
 import io.github.norobb.longcut.core.LatLon
+import io.github.norobb.longcut.geo.GeoTarget
+import io.github.norobb.longcut.geo.parseGeo
 import java.io.ByteArrayInputStream
 import java.io.InputStream
 import java.net.URLDecoder
@@ -186,23 +188,106 @@ private fun csv(text: String): Imported? {
 }
 
 private const val NUM = """(-?\d{1,3}\.\d+)"""
-/** In the order of how exactly they name the place: its own pin, a query, the middle of the view. */
-private val LINKS = listOf(Regex("""!3d$NUM!4d$NUM"""), Regex("""[?&/](?:q|query|ll|destination|daddr|search)[=/](?:loc:)?$NUM,\+?\s?$NUM"""), Regex("""/@$NUM,$NUM"""))
+/** In the order of how exactly they name the place: its own pin, a query, the middle of the view unless the link searches for something in it. */
+private val LINKS = listOf(Regex("""!3d$NUM!4d$NUM"""), Regex("""[?&/](?:q|query|ll|destination|daddr|search|viewpoint)[=/](?:loc:)?$NUM,\+?\s?$NUM"""), Regex("""(?:/@|^(?!.*[?&]q(?:uery)?=).*[?&]center=)$NUM,$NUM"""))
 
-/** The point a map link names itself. Short links (maps.app.goo.gl) hold none, and following them would tell Google. */
+private val STOP = Regex("""$NUM,\s*$NUM""")
+/** A stop of a way, longitude first. */
+private val PIN = Regex("""!1d$NUM!2d$NUM""")
+
+private fun decoded(s: String) = runCatching { URLDecoder.decode(s, "UTF-8") }.getOrNull()
+
+/** The stops a link to a way names, as they stand there. */
+private fun stops(link: String) = link.substringAfter("/maps/dir/", "").substringBefore('?').split('/')
+    .takeWhile { s -> listOf("@", "am=", "data=").none(s::startsWith) }.filter { it.isNotEmpty() }
+
+/** The point a map link names itself. Short links (maps.app.goo.gl) hold none: [longLink] asks where they lead. */
 fun linkPoint(link: String): LatLon? {
-    val s = runCatching { URLDecoder.decode(link, "UTF-8") }.getOrDefault(link)
-    return LINKS.firstNotNullOfOrNull { r -> r.find(s)?.let { at(it.groupValues[1].toDoubleOrNull(), it.groupValues[2].toDoubleOrNull()) } }
+    val s = decoded(link) ?: link
+    val way = stops(link)
+    way.lastOrNull()?.let(::decoded)?.let(STOP::matchEntire)?.let { return at(it.groupValues[1].toDoubleOrNull(), it.groupValues[2].toDoubleOrNull()) }
+    // Only with one pair per stop is the last pair the destination: a way may have further points, and stops without a pair.
+    if (way.isNotEmpty()) PIN.findAll(s).toList().takeIf { it.size == way.size }?.last()?.let { return at(it.groupValues[2].toDoubleOrNull(), it.groupValues[1].toDoubleOrNull()) }
+    // The view of a search or of a way shows where one looked, not the place.
+    val named = if ("/maps/search/" in s || "/maps/dir/" in s) LINKS.dropLast(1) else LINKS
+    return named.firstNotNullOfOrNull { r -> r.find(s)?.let { at(it.groupValues[1].toDoubleOrNull(), it.groupValues[2].toDoubleOrNull()) } }
 }
 
 private val URL = Regex("""https?://\S+""")
 
+fun hasLink(text: String) = URL.containsMatchIn(text)
+
+/** What closes a bracket or a sentence behind a link is not part of it. */
+private fun links(text: String) = URL.findAll(text).map { it.value.trimEnd(')', ']', '>', '.', ',', ';') }
+
+private const val TLD = """(?:com|cat|(?:com?\.)?[a-z]{2})"""
+private val MAPS = Regex("""^https?://(?:(?:www\.)?google\.$TLD/maps|maps\.google\.$TLD|maps\.app\.goo\.gl|goo\.gl/maps|maps\.apple(?:\.com)?)(?=[/?]|$)""", RegexOption.IGNORE_CASE)
+/** The only two addresses that are ever asked. */
+private val SHORT = Regex("""^https?://((?:maps\.app\.goo\.gl|goo\.gl/maps)/[A-Za-z0-9_-]+)""", RegexOption.IGNORE_CASE)
+/** Google's pages that only stand in front of another one. The bounds keep a made-up text from stopping the app. */
+private val WRAPPED = Regex("""https?://(?:consent\.google\.$TLD/[^\s?]{0,200}|(?:www\.)?google\.$TLD/url)\?(?:\S{0,2000}?&)?(?:continue|q|url)=([^&#\s]+)\S*""", RegexOption.IGNORE_CASE)
+
+private fun unwrapped(text: String) = WRAPPED.replace(text) { decoded(it.groupValues[1]) ?: it.value }
+
+/** The first link to Google or Apple Maps in a text. */
+fun mapLink(text: String): String? = links(unwrapped(text)).firstOrNull(MAPS::containsMatchIn)
+
+/** The short Google link in a text, without what Google hung on to it about how it was shared. */
+fun shortLink(text: String): String? = mapLink(text)?.let(SHORT::find)?.let { "https://" + it.groupValues[1] }
+
+/**
+ * [text] with the short Google link in it replaced by where that leads. Asks Google, so only for a link somebody opened, shared
+ * or pasted. Unchanged if it leads nowhere or to no map: such an address is neither asked nor opened. Blocking.
+ */
+fun longLink(text: String, next: (String) -> String? = ::location): String {
+    var at = shortLink(text) ?: return text
+    repeat(3) {
+        val to = next(at)?.let(::unwrapped)?.takeIf(MAPS::containsMatchIn) ?: return text
+        at = SHORT.find(to)?.let { "https://" + it.groupValues[1] } ?: return unwrapped(text).replaceFirst(mapLink(text)!!, to)
+    }
+    return text
+}
+
 /** What another app shared as text: a place with the name in front of its link. Null if the text does not say where. */
 fun sharedPlace(text: String): Hit? {
-    val link = URL.find(text)?.value ?: return null
+    val said = unwrapped(text)
+    val link = mapLink(said) ?: links(said).firstOrNull() ?: return null
     val where = linkPoint(link) ?: return null
-    val named = Regex("""/place/([^/@]+)""").find(link)?.groupValues?.get(1)?.let { runCatching { URLDecoder.decode(it, "UTF-8") }.getOrNull() }
-    return place(text.substringBefore(link).trim().lines().firstOrNull()?.ifBlank { null } ?: named, null, where)
+    val named = (Regex("""/place/([^/@]+)""").find(link)?.groupValues?.get(1) ?: stops(link).lastOrNull())?.let(::decoded)?.takeUnless(STOP::matches)
+    return place(said.substringBefore(link).trim().lines().firstOrNull()?.ifBlank { null } ?: named, null, where)
+}
+
+private val LINK_TEXT = Regex("""[?&](?:q|query|destination|daddr)=(?!place_id:)([^&#]+)|/maps/(?:place|search)/([^/@?#]+)""")
+
+/** What a link of Google or Apple Maps without a point searches for. */
+private fun linkText(link: String): String? {
+    val text = stops(link).lastOrNull() ?: LINK_TEXT.find(link)?.groupValues?.drop(1)?.firstOrNull { it.isNotEmpty() } ?: return null
+    return decoded(text)
+}
+
+/**
+ * Where a pasted or shared text leads: the point of its map or `geo:` link, else what to search for. A short link says nothing
+ * itself, but map apps put name and address in front of it. Null without a link, or if it names nothing. What stands in front
+ * of any other link is no place but somebody's message, and must not go to a search service.
+ */
+fun mapTarget(text: String): GeoTarget? {
+    parseGeo(text.trim())?.let { return it }
+    sharedPlace(text)?.let { return GeoTarget(it.at, it.name) }
+    val link = mapLink(text) ?: return null
+    val said = unwrapped(text).substringBefore(link).lines().map { it.trim().trimEnd(',') }.filter { it.isNotEmpty() }.joinToString(", ")
+    return clean(linkText(link)?.ifBlank { null } ?: said, 200).ifEmpty { null }?.let { GeoTarget(text = it) }
+}
+
+/**
+ * A link's "name, address" without the name: with it, a search service that lacks the place does not find the street either.
+ * Null if there is no such name. shortcut: a name behind the street or with a digit in it stays, change when that turns up often.
+ */
+fun addressOnly(text: String): String? {
+    val parts = addressLines(text).lines()
+    val number = parts.indexOfFirst { it.any(Char::isDigit) }
+    // A street without a number still stands before the postcode.
+    val from = if (number > 1 && POSTCODE.matchesAt(parts[number], 0)) number - 1 else number
+    return if (from < 1) null else contactQuery(parts.drop(from).joinToString("\n"))
 }
 
 private fun xmlText(s: String) = s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;")

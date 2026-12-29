@@ -404,3 +404,21 @@ impl Roads {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn light_is_only_known_from_a_readable_tag() {
+        let light = |lit: Option<&str>| {
+            let mut tags = vec![("highway", "residential"), ("estimated_town_class", "3")];
+            tags.extend(lit.map(|v| ("lit", v)));
+            let tags = tags.into_iter().map(|(k, v)| (k.into(), v.into())).collect();
+            way(&tags, Land::De).unwrap().flags & (flag::LIT | flag::LIT_KNOWN)
+        };
+        assert_eq!(light(Some("yes")), flag::LIT | flag::LIT_KNOWN);
+        assert_eq!(light(Some("no")), flag::LIT_KNOWN);
+        assert_eq!((light(None), light(Some("unknown"))), (flag::LIT, flag::LIT));
+    }
+}

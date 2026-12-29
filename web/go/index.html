@@ -69,12 +69,14 @@
         </div>
         <details id="missing">
           <summary data-de="Deine Gegend fehlt?">Is your area missing?</summary>
-          <form id="ask">
-            <p class="quiet" id="ask-why" data-de="Die Anfrage geht an ntfy.sh und ist dort öffentlich: nur der Ort, kein Name.">The request goes to ntfy.sh and is public there: only the town, no name.</p>
+          <form id="ask" action="https://github.com/norobb/longcut/issues/new" target="_blank" rel="noopener">
+            <input type="hidden" name="template" value="map.md">
+            <input type="hidden" name="title" id="ask-title">
+            <p class="quiet" id="ask-why" data-de="Öffnet eine fertig ausgefüllte Anfrage auf GitHub, die du dort abschickst. Dafür brauchst du ein GitHub-Konto. Die Anfrage ist öffentlich: Alle sehen den Ort und deinen Kontonamen. In der App geht es ohne Konto.">This opens a filled-in request on GitHub, which you send there. You need a GitHub account. The request is public: everyone sees the town and your account name. The app can ask without an account.</p>
             <label for="ask-town" data-de="Ort, Land">Town, country</label>
             <div class="row">
-              <input type="text" id="ask-town" autocomplete="off" maxlength="80" enterkeyhint="send" aria-describedby="ask-why">
-              <button type="submit" class="btn" id="ask-send" data-de="Karte anfragen">Ask for a map</button>
+              <input type="text" id="ask-town" autocomplete="off" maxlength="80" enterkeyhint="go" aria-describedby="ask-why">
+              <button type="submit" class="btn" id="ask-send" data-de="Auf GitHub anfragen">Ask on GitHub</button>
             </div>
           </form>
           <p id="ask-state" role="status"></p>

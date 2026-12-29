@@ -32,7 +32,7 @@
     <string name="search_missing">%1$s non è in questa mappa</string>
     <string name="settings_internet">Internet</string>
     <string name="settings_online">Ricerca online</string>
-    <string name="settings_online_hint">Se le tue mappe non trovano nulla, il testo digitato e la zona approssimativa (circa 10 km) vanno a Photon, in Spagna anche a CartoCiudad. Con la ricerca con l’IA ci vanno anche i testi che l’IA ricava dal tuo.</string>
+    <string name="settings_online_hint">Il testo digitato può andare a Photon con la zona approssimativa (circa 10 km): se le tue mappe non trovano nulla, e altrimenti per cercare una località con quel nome. In Spagna gli indirizzi vanno anche a CartoCiudad. Con la ricerca con l’IA ci vanno anche i testi che l’IA ricava dal tuo.</string>
     <string name="settings_places">Foto e recensioni</string>
     <string name="settings_places_hint">Aprendo un luogo, la sua posizione va a Wikimedia Commons e Mangrove.</string>
     <string name="place_outside">Fuori dalle regioni scaricate.</string>

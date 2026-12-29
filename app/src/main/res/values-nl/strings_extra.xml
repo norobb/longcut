@@ -32,7 +32,7 @@
     <string name="search_missing">%1$s staat niet in deze kaart</string>
     <string name="settings_internet">Internet</string>
     <string name="settings_online">Online zoeken</string>
-    <string name="settings_online_hint">Als je kaarten niets passends hebben, gaan je zoektekst en de globale omgeving (ongeveer 10 km) naar Photon, in Spanje ook naar CartoCiudad. Bij zoeken met AI gaan ook de zoekteksten die de AI ervan maakt daarheen.</string>
+    <string name="settings_online_hint">Je zoektekst kan met de globale omgeving (ongeveer 10 km) naar Photon gaan: als je kaarten niets passends hebben, en anders om naar een plaats met die naam te zoeken. In Spanje gaan adressen ook naar CartoCiudad. Bij zoeken met AI gaan ook de zoekteksten die de AI ervan maakt daarheen.</string>
     <string name="settings_places">Foto\'s en beoordelingen</string>
     <string name="settings_places_hint">Als je een plek opent, gaat de positie ervan naar Wikimedia Commons en Mangrove.</string>
     <string name="place_outside">Buiten je gedownloade regio\'s.</string>

@@ -321,6 +321,45 @@ fn scenic_goes_to_the_sea() {
     assert!(out[0].dur_s > direct.dur_s && out[0].beauty > direct.beauty + 20.0);
 }
 
+/// A kilometre at night in pieces of 100 m, each with its flags: what is said about light, and how sure it is.
+#[test]
+fn light_without_a_tag_is_an_estimate() {
+    const YES: u32 = flag::LIT | flag::LIT_KNOWN;
+    const NO: u32 = flag::LIT_KNOWN;
+    let says = |flags: &[(usize, u32)], profile| {
+        let mut r = Raw { meta: Meta { id: "test".into(), bbox: [53.5, 9.9, 53.7, 10.1], ..Meta::default() }, ..Raw::default() };
+        r.nodes = (0..=10).map(|i| deg_node(at(i as f64 * 100.0, 0.0))).collect();
+        for (a, flags) in flags.iter().flat_map(|&(n, f)| std::iter::repeat_n(f, n)).enumerate() {
+            let a = a as u32;
+            r.edges.push(Edge { a, b: a + 1, len_dm: 1000, class: Class::Residential as u8, access: ALL | ALL << access::BACK, speed: [30; 2], flags, ..Edge::default() });
+        }
+        r.link();
+        let req = RouteReq { from: at(0.0, 0.0), to: at(1000.0, 0.0), profile, time: 1_782_000_000, only: Some(Kind::Direct), ..RouteReq::default() };
+        let x = Region::new(Graph::from_raw(&r), 10_000).route(&req).unwrap().routes.remove(0);
+        let lit = x.why.iter().find(|w| w.k.starts_with("lit")).map(|w| (w.k.clone(), (w.m / 100.0).round() as u32));
+        (lit, x.warn.into_iter().find(|w| matches!(w, Warn::Dark | Warn::DarkEstimated)))
+    };
+    let lit = |m| Some(("lit".to_string(), m));
+    let guess = |m| Some(("lit_estimated".to_string(), m));
+    for (flags, want) in [
+        (vec![(10, YES)], (lit(10), None)),
+        (vec![(10, NO)], (None, Some(Warn::Dark))),
+        (vec![(5, YES), (5, NO)], (lit(5), Some(Warn::Dark))),
+        (vec![(10, flag::LIT)], (guess(10), None)),
+        (vec![(10, 0)], (None, Some(Warn::DarkEstimated))),
+        (vec![(5, flag::LIT), (5, NO)], (guess(5), Some(Warn::Dark))),
+        (vec![(5, YES), (5, 0)], (lit(5), Some(Warn::DarkEstimated))),
+        // A tenth guessed does not carry the statement; two hundred metres tagged as dark do.
+        (vec![(9, YES), (1, flag::LIT)], (lit(10), None)),
+        (vec![(8, YES), (2, flag::LIT)], (guess(10), None)),
+        (vec![(2, NO), (8, 0)], (None, Some(Warn::Dark))),
+        (vec![(1, NO), (9, 0)], (None, Some(Warn::DarkEstimated))),
+    ] {
+        assert_eq!(says(&flags, Profile::Foot), want, "{flags:?}");
+        assert_eq!(says(&flags, Profile::Car), (None, None), "{flags:?}");
+    }
+}
+
 /// Nodes in meters (x to the east, y to the north) and ways between them: (a, b, forth, back, flags).
 fn town(nodes: &[(f64, f64)], ways: &[(u32, u32, u16, u16, u32)]) -> Region {
     let mut r = Raw { meta: Meta { id: "test".into(), bbox: [53.5, 9.9, 53.7, 10.1], ..Meta::default() }, ..Raw::default() };
@@ -455,6 +494,59 @@ fn round_trip_over_vias_in_order() {
     assert!(first(north) < first(east));
     assert!(dist(x.line[0], *x.line.last().unwrap()) < 1.0);
     assert_eq!(x.steps.iter().filter(|s| matches!(s.turn, Turn::Depart | Turn::Arrive)).count(), 2);
+}
+
+/// Four arms, driven into from the south: right, straight on and left, also with a side street just before the ring.
+#[test]
+fn a_roundabout_knows_its_exit_and_the_way_around() {
+    let ring = (0..8).map(|i| f64::to_radians(i as f64 * 45.0)).map(|a| (12.0 * a.sin(), -12.0 * a.cos()));
+    for side in [None, Some(5.0), Some(15.0), Some(40.0)] {
+        // 0..8 ring from the south counterclockwise, 8..12 ends of the arms, 12 and 13 the side street.
+        let before = -12.0 - side.unwrap_or(60.0);
+        let nodes: Vec<_> = ring.clone().chain([(0.0, -212.0), (212.0, 0.0), (0.0, 212.0), (-212.0, 0.0), (0.0, before), (100.0, before)]).collect();
+        let mut ways: Vec<_> = (0..8).map(|i| (i, (i + 1) % 8, ALL, 0, flag::ROUNDABOUT)).collect();
+        ways.extend([(8, 12, ALL, ALL, 0), (12, 0, ALL, ALL, 0), (2, 9, ALL, ALL, 0), (4, 10, ALL, ALL, 0), (6, 11, ALL, ALL, 0)]);
+        ways.extend(side.map(|_| (12, 13, ALL, ALL, 0)));
+        let r = town(&nodes, &ways);
+        for (exit, to, angle) in [(1, at(200.0, 0.0), 90), (2, at(0.0, 200.0), 180), (3, at(-200.0, 0.0), 270)] {
+            let (x, _) = direct(&r, Profile::Car, at(0.0, -200.0), to, &[]).unwrap();
+            assert_eq!(turns(&x), [Turn::Depart, Turn::Roundabout, Turn::Arrive], "{side:?} {exit}");
+            let s = &x.steps[1];
+            assert_eq!((s.exit, s.angle), (exit, angle), "{side:?}");
+            // An eighth of the octagon is 9.18 m.
+            assert!((s.ring_m - 18.37 * f32::from(exit)).abs() < 0.5, "{side:?} {exit}: {} m", s.ring_m);
+        }
+    }
+}
+
+/// A turn right before or behind the ring, or a second ring, does not bend the way around it.
+#[test]
+fn a_roundabout_ignores_what_is_close_by() {
+    let ring = |y: f64| (0..8).map(|i| f64::to_radians(i as f64 * 45.0)).map(move |a| (12.0 * a.sin(), y - 12.0 * a.cos()));
+    let circle = |from: u32| (0..8).map(move |i| (from + i, from + (i + 1) % 8, ALL, 0, flag::ROUNDABOUT));
+    let rings = |x: &Route| x.steps.iter().filter(|s| s.turn == Turn::Roundabout).map(|s| (s.exit, s.angle)).collect::<Vec<_>>();
+    for gap in [5.0, 10.0] {
+        // The ring with four arms; the side street joins the one in the south, `gap` before the ring.
+        let nodes: Vec<_> = ring(0.0).chain([(0.0, -212.0), (212.0, 0.0), (0.0, 212.0), (-212.0, 0.0), (0.0, -12.0 - gap), (200.0, -12.0 - gap), (-200.0, -12.0 - gap)]).collect();
+        let mut ways: Vec<_> = circle(0).collect();
+        ways.extend([(8, 12, ALL, ALL, 0), (12, 0, ALL, ALL, 0), (2, 9, ALL, ALL, 0), (4, 10, ALL, ALL, 0), (6, 11, ALL, ALL, 0), (12, 13, ALL, ALL, 0), (12, 14, ALL, ALL, 0)]);
+        let r = town(&nodes, &ways);
+        for side in [-190.0, 190.0] {
+            let street = at(side, -12.0 - gap);
+            for (exit, to, angle) in [(1, at(200.0, 0.0), 90), (2, at(0.0, 200.0), 180), (3, at(-200.0, 0.0), 270)] {
+                let (x, _) = direct(&r, Profile::Car, street, to, &[]).unwrap();
+                assert_eq!(rings(&x), [(exit, angle)], "from {side}, {gap} m before");
+            }
+            // The other way round: out of the ring to the south and at once into the side street.
+            let (x, _) = direct(&r, Profile::Car, at(0.0, 200.0), street, &[]).unwrap();
+            assert_eq!(rings(&x), [(2, 180)], "to {side}, {gap} m behind");
+        }
+    }
+    // Two rings, 6 m apart: straight through both.
+    let nodes: Vec<_> = ring(0.0).chain(ring(30.0)).chain([(0.0, -212.0), (0.0, 242.0)]).collect();
+    let ways: Vec<_> = circle(0).chain(circle(8)).chain([(16, 0, ALL, ALL, 0), (4, 8, ALL, ALL, 0), (12, 17, ALL, ALL, 0)]).collect();
+    let (x, _) = direct(&town(&nodes, &ways), Profile::Car, at(0.0, -200.0), at(0.0, 230.0), &[]).unwrap();
+    assert_eq!(rings(&x).iter().map(|s| s.1).collect::<Vec<_>>(), [180, 180]);
 }
 
 /// Too far away, on an island or in a trap: skipped and reported.

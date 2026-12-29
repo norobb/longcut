@@ -8,6 +8,7 @@ export const texts = {
       sea: (d) => `${d} by the sea`, promenade: (d) => `${d} of promenade`, water: (d) => `${d} by water`,
       forest: (d) => `${d} under trees`, green: (d) => `${d} through green`, historic: (d) => `${d} of old streets`,
       view: (d) => `${d} with a view`, quiet: (d) => `${d} away from traffic`, shade: (d) => `${d} in shade`, lit: (d) => `${d} lit`,
+      lit_estimated: (d) => `${d} lit (estimated)`,
     },
     trip: (a, b, time, len) => `${a} to ${b}: ${time}, ${len}.`,
     shortest: 'The shortest way there.',
@@ -15,8 +16,10 @@ export const texts = {
     noLonger: 'No longer than direct.',
     warn: {
       danger: 'Part of it runs along a road without a pavement or bike lane.', dark: 'Parts are unlit at night.',
+      dark_estimated: 'Parts are unlit at night (estimated).',
       stairs: 'There are stairs.', push: 'You will push for a bit.', ferry: 'Includes a ferry.',
       mountain: 'Includes a mountain path.', far_snap: 'One end is more than 50 m from the nearest way.', late: 'Too far to arrive in time.',
+      closed: 'Leads through a park or gate that is closed by then, according to OpenStreetMap.',
     },
     turn: {
       left: 'Turn left', right: 'Turn right', slight_left: 'Keep left', slight_right: 'Keep right',
@@ -61,6 +64,7 @@ export const texts = {
       sea: (d) => `${d} am Meer`, promenade: (d) => `${d} Promenade`, water: (d) => `${d} am Wasser`,
       forest: (d) => `${d} unter Bäumen`, green: (d) => `${d} durchs Grüne`, historic: (d) => `${d} alte Gassen`,
       view: (d) => `${d} mit Aussicht`, quiet: (d) => `${d} abseits vom Verkehr`, shade: (d) => `${d} im Schatten`, lit: (d) => `${d} beleuchtet`,
+      lit_estimated: (d) => `${d} beleuchtet (geschätzt)`,
     },
     trip: (a, b, time, len) => `${a} nach ${b}: ${time}, ${len}.`,
     shortest: 'Der kürzeste Weg dorthin.',
@@ -68,8 +72,10 @@ export const texts = {
     noLonger: 'Nicht länger als direkt.',
     warn: {
       danger: 'Ein Stück führt an einer Straße ohne Geh- oder Radweg entlang.', dark: 'Teile sind nachts unbeleuchtet.',
+      dark_estimated: 'Teile sind nachts unbeleuchtet (geschätzt).',
       stairs: 'Mit Treppen.', push: 'Ein Stück wird geschoben.', ferry: 'Mit Fähre.',
       mountain: 'Mit Bergweg.', far_snap: 'Ein Ende liegt mehr als 50 m vom nächsten Weg.', late: 'Zu weit, um rechtzeitig da zu sein.',
+      closed: 'Führt durch einen Park oder ein Tor, das dann laut OpenStreetMap geschlossen ist.',
     },
     turn: {
       left: 'Links abbiegen', right: 'Rechts abbiegen', slight_left: 'Links halten', slight_right: 'Rechts halten',

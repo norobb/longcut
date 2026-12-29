@@ -37,6 +37,7 @@
     <string name="walk_why_quiet">Sakin, az trafik</string>
     <string name="walk_why_shade">Gölgede</string>
     <string name="walk_why_lit">Aydınlatılmış yollar</string>
+    <string name="walk_why_lit_estimated">Aydınlatılmış yollar (tahmini)</string>
     <string name="walk_delete">Gezintiyi sil</string>
     <string name="walk_delete_title">Bu gezinti silinsin mi?</string>
     <string name="walk_delete_text">Bu telefondan kalıcı olarak silinir. Longcut’ın yanıtından öğrendiği kalır.</string>

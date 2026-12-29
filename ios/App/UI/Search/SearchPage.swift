@@ -43,6 +43,8 @@ struct SearchPage: View {
     @State private var query = ""
     /// An address from the calendar stays on the device: neither the web nor the AI gets to see it unasked.
     @State private var quiet: String? = nil
+    /// A link's name and address, and the address alone, should both together find nothing.
+    @State private var instead: (text: String, address: String)? = nil
     @State private var found: Found? = nil
     @State private var web: Web? = nil
     @State private var lookup: (q: String, task: Task<Web, Never>)?
@@ -63,7 +65,7 @@ struct SearchPage: View {
     private var noRegion: Bool { model.metas.isEmpty }
     private var origin: LatLon? { start ? model.location.at : model.searchOrigin }
     private var secret: Bool { quiet == query }
-    private var online: Bool { model.store.settings.onlineSearch && !secret }
+    private var online: Bool { model.store.settings.onlineSearch && !secret && !hasLink(query) }
     private var spots: [Spot: Hit] { model.store.spots.mapValues { $0.named() } }
     private var names: [Spot: String] {
         var all: [Spot: String] = [:]
@@ -190,6 +192,17 @@ struct SearchPage: View {
 
     private func isGeo(_ q: String) -> Bool { parseGeo(q.trimmingCharacters(in: .whitespacesAndNewlines)) != nil }
 
+    /// The point of a pasted link; empty for a link without one, nil for a text to search for.
+    private func linked(_ q: String) -> [Hit]? {
+        if let target = mapTarget(q), let at = target.at { return [Hit(name: target.text ?? text("map_point"), kind: "coordinate", at: at)] }
+        return hasLink(q) ? [] : nil
+    }
+
+    private func search(_ q: String) async -> Found {
+        if let hits = linked(q) { return Found(q: q, hits: hits) }
+        return await model.search(q, near: origin)
+    }
+
     /// Submitting the field shares any suggestion request already in flight.
     private func suggestions(_ q: String, _ hits: [Hit]) async -> Web {
         if let lookup, lookup.q == q { return await lookup.task.value }
@@ -209,24 +222,54 @@ struct SearchPage: View {
         // A pasted trip link is never sent to a search service: it holds the whole route.
         let link = linkCode(key.q)
         if let link, !link.isEmpty { model.openLink(link) }
-        if blank || link != nil || isGeo(key.q) {
+        if blank || link != nil {
             found = nil
             done = key
             return
         }
+        // Where a short Google link leads only Google knows. Without a connection the words before it have to do.
+        if !secret && shortLink(key.q) != nil {
+            try? await Task.sleep(for: .milliseconds(300))
+            if Task.isCancelled { return }
+            let long = try? await longLink(key.q)
+            if Task.isCancelled { return }
+            if let long, long != key.q {
+                query = long
+                return
+            }
+            if long == nil && mapTarget(key.q) == nil {
+                found = Found(q: key.q, hits: [])
+                web = Web(q: key.q, failed: true)
+                done = key
+                return
+            }
+        }
+        // A map link without a point: search for what it names.
+        if let target = mapTarget(key.q), target.at == nil, let named = target.text {
+            if secret { quiet = named } else { instead = addressOnly(named).map { (text: named, address: $0) } }
+            query = named
+            return
+        }
         try? await Task.sleep(for: .milliseconds(150))
         if Task.isCancelled { return }
-        let local = await model.search(key.q, near: origin)
+        let local = await search(key.q)
         if Task.isCancelled { return }
         found = local
-        if key.online && key.q.trimmingCharacters(in: .whitespaces).count >= 3 && needsOnline(key.q, local.hits) {
-            web = Web(q: key.q, busy: true)
+        var answered: Web? = nil
+        if key.online && wantsOnline(key.q, local.hits) {
+            // Asked only for a town of that name, the web has nothing one should wait for.
+            if needsOnline(key.q, local.hits) { web = Web(q: key.q, busy: true) }
             // Only once the typing rests does the text go online.
             try? await Task.sleep(for: .milliseconds(180))
             if Task.isCancelled { return }
             let answer = await suggestions(key.q, local.hits)
             if Task.isCancelled { return }
             web = answer
+            answered = answer
+        }
+        if let instead, instead.text == key.q, needsOnline(key.q, local.hits), answered?.failed != true, answered?.hits.isEmpty != false {
+            query = instead.address
+            return
         }
         done = key
     }
@@ -237,7 +280,7 @@ struct SearchPage: View {
             model.follow(q)
             return
         }
-        if blank || linkCode(q) != nil || isGeo(q) { return }
+        if blank || linkCode(q) != nil { return }
         entering?.cancel()
         entering = Task {
             if setting == nil {
@@ -245,22 +288,33 @@ struct SearchPage: View {
                 if let f = matchFavourites(q, model.store.favourites).first { return favourite(f) }
             }
             // A sentence is never opened blindly: the AI reads it and the list shows what there is.
-            if model.modelAccount != nil && !secret && isSentence(q) {
+            if model.modelAccount != nil && typed && isSentence(q) {
                 typing = false
                 return askAi(again: true)
             }
             var local = found
             if local?.q != q {
-                local = await model.search(q, near: origin)
+                local = await search(q)
                 if Task.isCancelled { return }
                 found = local
             }
             let hits = local?.hits ?? []
             // If the own map lacks something, enter leads to the hit from the web.
             var remote: [OnlineHit] = []
-            if online && needsOnline(q, hits) {
+            if online && wantsOnline(q, hits) {
                 if let web, web.q == q, !web.busy, !web.failed {
                     remote = web.hits
+                } else if !needsOnline(q, hits) {
+                    // The own maps have an answer: a slow web must not hold it back.
+                    Task {
+                        let answer = await suggestions(q, hits)
+                        if query == q { web = answer }
+                    }
+                    for _ in 0..<20 where web?.q != q {
+                        try? await Task.sleep(for: .milliseconds(100))
+                        if Task.isCancelled { return }
+                    }
+                    if let web, web.q == q { remote = web.hits }
                 } else {
                     let answer = await suggestions(q, hits)
                     if Task.isCancelled { return }
@@ -322,7 +376,7 @@ struct SearchPage: View {
             keyHint
             if setting == nil { spotRows(matchSpots(query, names), matchFavourites(query, model.store.favourites)) }
             results
-            if secret, model.store.settings.onlineSearch, let found, found.q == query, needsOnline(query, found.hits) {
+            if secret, model.store.settings.onlineSearch, !hasLink(query), let found, found.q == query, needsOnline(query, found.hits) {
                 message("contact_not_here", "contact_ask_web") { quiet = nil }
             }
         }
@@ -365,7 +419,7 @@ struct SearchPage: View {
 
     private var asked: String { query.trimmingCharacters(in: .whitespacesAndNewlines) }
     /// Links, positions and an address from the calendar are never sent to a service.
-    private var typed: Bool { linkCode(asked) == nil && !isGeo(asked) && !secret }
+    private var typed: Bool { linkCode(asked) == nil && !isGeo(asked) && !hasLink(asked) && !secret }
 
     /// Offered from two words on, asked by itself for a sentence once typing rests.
     private func askByItself() async {
@@ -453,7 +507,7 @@ struct SearchPage: View {
         let first = found.hits.first
         let w: Web? = web?.q == query ? web : nil
         let shown = order(query, found.hits, w)
-        let partial = first?.partial == true && !shown.local.isEmpty
+        let partial = webFirst(query, found.hits) && !shown.local.isEmpty
         if w?.busy == true && first?.missing != nil { asking }
         hitRows(shown.top.map(\.hit)) { "\(text("search_online")) · \(shown.top[$0].source.title)" }
         if let missing = first?.missing, shown.top.isEmpty, w?.busy != true, let first {
@@ -474,7 +528,11 @@ struct SearchPage: View {
             fromWeb(w, first, shown)
         }
         if found.hits.isEmpty && found.q == query && w?.failed != true && (w == nil || w?.busy == false && w?.hits.isEmpty == true) {
-            if noRegion && !model.store.settings.onlineSearch {
+            if let link = mapLink(query) {
+                message("shared_unknown", "links_browser") { if let url = URL(string: link) { openURL(url) } }
+            } else if hasLink(query) {
+                message("shared_unknown")
+            } else if noRegion && !model.store.settings.onlineSearch {
                 message("search_no_region", "search_load_region") { model.open(.regions) }
             } else {
                 message("search_none")

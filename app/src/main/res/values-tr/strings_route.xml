@@ -38,6 +38,7 @@
     <string name="route_why_quiet">%1$s trafikten uzak</string>
     <string name="route_why_shade">%1$s gölgede</string>
     <string name="route_why_lit">%1$s gece aydınlık</string>
+    <string name="route_why_lit_estimated">%1$s gece aydınlık (tahmini)</string>
     <string name="route_course">Yol boyunca manzara</string>
     <string name="route_plain">sıradan</string>
     <string name="route_nice">hoş</string>
@@ -51,12 +52,14 @@
     <string name="route_climb">%1$s yokuş yukarı, %2$s yokuş aşağı</string>
     <string name="route_warn_danger">Bazı kısımlar tehlikeli yolların yanından geçiyor.</string>
     <string name="route_warn_dark">Bazı kısımlar aydınlatmasız ve hava kararacak.</string>
+    <string name="route_warn_dark_estimated">Bazı kısımlar aydınlatmasız (tahmini) ve hava kararacak.</string>
     <string name="route_warn_stairs">Merdiven var.</string>
     <string name="route_warn_push">Her yerde sürmek serbest değil: bazı yerlerde itmen gerekir.</string>
     <string name="route_warn_ferry">Feribot var.</string>
     <string name="route_warn_mountain">Dağ patikaları var.</string>
     <string name="route_warn_far_snap">Başlangıç ya da hedef en yakın yoldan epey uzakta.</string>
     <string name="route_warn_late">Vaktinde varamayacaksın.</string>
+    <string name="route_warn_closed">OpenStreetMap’e göre o saatte kapalı olan bir park veya kapıdan geçiyor.</string>
     <string name="route_duration">Süre</string>
     <string name="route_minutes_option">%1$d dk</string>
     <string name="route_suggestion">Öneri %1$d / %2$d</string>

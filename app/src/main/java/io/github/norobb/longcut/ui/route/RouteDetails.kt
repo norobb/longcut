@@ -204,7 +204,7 @@ private fun ArriveBy(by: Long?, set: (Long?) -> Unit, startOpen: Boolean) {
 @Composable
 internal fun Warnings(warn: List<Warn>, pushM: Double = 0.0, pushShown: Boolean = false, showPush: (() -> Unit)? = null) {
     if (warn.isEmpty()) return
-    val severe = warn.any { it == Warn.DANGER || it == Warn.DARK || it == Warn.LATE || it == Warn.MOUNTAIN }
+    val severe = warn.any { it == Warn.DANGER || it == Warn.DARK || it == Warn.DARK_ESTIMATED || it == Warn.LATE || it == Warn.MOUNTAIN || it == Warn.CLOSED }
     Column(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         warn.forEach {
             val tap = showPush?.takeIf { _ -> it == Warn.PUSH }
@@ -227,7 +227,8 @@ val Route.pushM get() = segs.filter { it.push }.sumOf { it.lenM }
 private val Warn.text get() = when (this) {
     Warn.DANGER -> R.string.route_warn_danger; Warn.DARK -> R.string.route_warn_dark; Warn.STAIRS -> R.string.route_warn_stairs
     Warn.PUSH -> R.string.route_warn_push; Warn.FERRY -> R.string.route_warn_ferry; Warn.MOUNTAIN -> R.string.route_warn_mountain
-    Warn.FAR_SNAP -> R.string.route_warn_far_snap; Warn.LATE -> R.string.route_warn_late
+    Warn.FAR_SNAP -> R.string.route_warn_far_snap; Warn.LATE -> R.string.route_warn_late; Warn.CLOSED -> R.string.route_warn_closed
+    Warn.DARK_ESTIMATED -> R.string.route_warn_dark_estimated
 }
 
 private fun whyText(k: String): Pair<Int, Int>? = when (k) {
@@ -241,6 +242,7 @@ private fun whyText(k: String): Pair<Int, Int>? = when (k) {
     "quiet" -> R.string.route_why_quiet to R.drawable.ic_quiet
     "shade" -> R.string.route_why_shade to R.drawable.ic_shade
     "lit" -> R.string.route_why_lit to R.drawable.ic_lit
+    "lit_estimated" -> R.string.route_why_lit_estimated to R.drawable.ic_lit
     else -> null
 }
 

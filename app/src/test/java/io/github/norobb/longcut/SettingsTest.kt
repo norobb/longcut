@@ -41,6 +41,7 @@ class SettingsTest {
         assertEquals(Avoid.entries, s.avoiding(Profile.CAR))
         val req = RouteReq(listOf(0.0, 0.0), listOf(0.0, 0.0), Profile.CAR, emptyList(), 0, avoid = s.avoiding(Profile.CAR))
         assertTrue(AppJson.encodeToString(RouteReq.serializer(), req).contains(""""avoid":["toll","motorway","ferry","unpaved"]"""))
+        assertTrue(AppJson.encodeToString(RouteReq.serializer(), req.copy(tzS = 3600)).contains(""""tz_s":3600"""))
     }
 
     /** Die App liefert eine Kopie der Lizenz mit; sie darf nicht veralten. */

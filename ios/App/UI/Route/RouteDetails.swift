@@ -161,7 +161,7 @@ struct Warnings: View {
     let pushShown: Bool
     let showPush: () -> Void
 
-    private var severe: Bool { route.warn.contains { $0 == .danger || $0 == .dark || $0 == .late || $0 == .mountain } }
+    private var severe: Bool { route.warn.contains { $0 == .danger || $0 == .dark || $0 == .darkEstimated || $0 == .late || $0 == .mountain || $0 == .closed } }
 
     var body: some View {
         if !route.warn.isEmpty {
@@ -212,7 +212,7 @@ private func whyIcon(_ k: String) -> String? {
     case "view": "ic_view"
     case "quiet": "ic_quiet"
     case "shade": "ic_shade"
-    case "lit": "ic_lit"
+    case "lit", "lit_estimated": "ic_lit"
     default: nil
     }
 }

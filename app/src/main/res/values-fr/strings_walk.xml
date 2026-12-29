@@ -37,6 +37,7 @@
     <string name="walk_why_quiet">Calme, peu de trafic</string>
     <string name="walk_why_shade">À l’ombre</string>
     <string name="walk_why_lit">Chemins éclairés</string>
+    <string name="walk_why_lit_estimated">Chemins éclairés (estimation)</string>
     <string name="walk_delete">Supprimer la balade</string>
     <string name="walk_delete_title">Supprimer cette balade ?</string>
     <string name="walk_delete_text">Elle sera retirée de ce téléphone pour de bon. Ce que Longcut a appris de ta réponse reste.</string>

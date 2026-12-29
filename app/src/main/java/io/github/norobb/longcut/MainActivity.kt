@@ -21,7 +21,8 @@ import io.github.norobb.longcut.data.Appearance
 import io.github.norobb.longcut.data.linkCode
 import io.github.norobb.longcut.geo.onEarth
 import io.github.norobb.longcut.geo.parseGeo
-import io.github.norobb.longcut.data.sharedPlace
+import io.github.norobb.longcut.data.mapLink
+import io.github.norobb.longcut.data.mapTarget
 import io.github.norobb.longcut.nav.Guide
 import io.github.norobb.longcut.widget.ACTION_GO
 import io.github.norobb.longcut.widget.EXTRA_AT
@@ -104,13 +105,8 @@ class MainActivity : ComponentActivity() {
                 home()
                 model.roundTrip(min)
             }
-            // A place shared by another map app. Only what the text says itself counts; nothing is asked on the network.
-            Intent.ACTION_SEND -> {
-                val text = intent.getStringExtra(Intent.EXTRA_TEXT) ?: return
-                val place = sharedPlace(text) ?: text.trim().takeIf { it.startsWith("geo:") }?.let(::parseGeo)?.let { t -> t.at?.let { Hit(t.text ?: getString(R.string.map_point), kind = "point", at = it) } }
-                home()
-                if (place != null) model.showPoint(place) else Toast.makeText(this, R.string.shared_unknown, Toast.LENGTH_LONG).show()
-            }
+            // A place shared by another map app. The text may be styled.
+            Intent.ACTION_SEND -> openText((intent.getCharSequenceExtra(Intent.EXTRA_TEXT) ?: return).toString())
             ACTION_GO -> {
                 val at = intent.getDoubleArrayExtra(EXTRA_AT)?.takeIf { it.size == 2 }?.let { onEarth(it[0], it[1]) } ?: return
                 home()
@@ -118,6 +114,7 @@ class MainActivity : ComponentActivity() {
             }
             Intent.ACTION_VIEW, CarContext.ACTION_NAVIGATE, "android.intent.action.NAVIGATE" -> {
                 intent.dataString?.let(::linkCode)?.let { home(); model.openLink(it); return }
+                intent.dataString?.takeIf { mapLink(it) != null }?.let { return openText(it) }
                 val target = intent.dataString?.let(::parseGeo) ?: return
                 val at = target.at
                 home()
@@ -127,6 +124,19 @@ class MainActivity : ComponentActivity() {
                     else -> model.goTo(Hit(target.text, kind = "point", at = at))
                 }
             }
+        }
+    }
+
+    /** A text or link that is to lead to a place: at once if it names the point itself, any other map link through the search page. */
+    private fun openText(text: String) {
+        val target = mapTarget(text)
+        val at = target?.at
+        home()
+        when {
+            at != null -> model.showPoint(Hit(target.text ?: getString(R.string.map_point), kind = "point", at = at))
+            // The search page asks where a short link leads, and says so if a link leads nowhere.
+            target != null || mapLink(text) != null -> { model.searchText = text; model.open(Page.Search()) }
+            else -> Toast.makeText(this, R.string.shared_unknown, Toast.LENGTH_LONG).show()
         }
     }
 

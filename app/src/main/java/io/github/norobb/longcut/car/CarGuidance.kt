@@ -64,19 +64,24 @@ internal fun maneuver(ctx: CarContext, step: RouteStep): Maneuver {
         Turn.RIGHT -> Maneuver.TYPE_TURN_NORMAL_RIGHT
         Turn.SHARP_RIGHT -> Maneuver.TYPE_TURN_SHARP_RIGHT
         Turn.U_TURN -> Maneuver.TYPE_U_TURN_LEFT
-        // Rechtsverkehr. Die Art mit Ausfahrt verlangt eine Nummer.
-        Turn.ROUNDABOUT -> if (step.exit > 0) Maneuver.TYPE_ROUNDABOUT_ENTER_AND_EXIT_CCW else Maneuver.TYPE_ROUNDABOUT_ENTER_CCW
+        // Rechtsverkehr. Die Art mit Ausfahrt verlangt eine Nummer. Without the angle some clusters draw "straight on".
+        Turn.ROUNDABOUT -> when {
+            step.exit <= 0 -> Maneuver.TYPE_ROUNDABOUT_ENTER_CCW
+            step.angle in 1..360 -> Maneuver.TYPE_ROUNDABOUT_ENTER_AND_EXIT_CCW_WITH_ANGLE
+            else -> Maneuver.TYPE_ROUNDABOUT_ENTER_AND_EXIT_CCW
+        }
         Turn.FERRY -> Maneuver.TYPE_FERRY_BOAT
         Turn.ARRIVE -> Maneuver.TYPE_DESTINATION
         Turn.STRAIGHT, Turn.RIDE, Turn.PUSH, Turn.STEPS_UP, Turn.STEPS_DOWN -> Maneuver.TYPE_STRAIGHT
     }
     val b = Maneuver.Builder(type).setIcon(CarIcon.Builder(IconCompat.createWithResource(ctx, step.turn.icon)).build())
-    if (type == Maneuver.TYPE_ROUNDABOUT_ENTER_AND_EXIT_CCW) b.setRoundaboutExitNumber(step.exit)
+    if (step.turn == Turn.ROUNDABOUT && step.exit > 0) b.setRoundaboutExitNumber(step.exit)
+    if (type == Maneuver.TYPE_ROUNDABOUT_ENTER_AND_EXIT_CCW_WITH_ANGLE) b.setRoundaboutExitAngle(step.angle)
     return b.build()
 }
 
 private fun carStep(ctx: CarContext, step: RouteStep) =
-    Step.Builder(ctx.resources.instruction(step)).setManeuver(maneuver(ctx, step)).build()
+    Step.Builder(ctx.resources.instruction(step)).setManeuver(maneuver(ctx, step)).apply { if (step.name.isNotBlank()) setRoad(step.name) }.build()
 
 /** Null, solange es noch keinen Standort gibt. */
 internal fun trip(ctx: CarContext, s: GuideState): Trip? {

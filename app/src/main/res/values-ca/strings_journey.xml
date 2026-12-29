@@ -50,7 +50,7 @@
     <string name="voice_auto">Veu del sistema: automàtica</string>
     <string name="voice_nth">Veu del sistema %1$d de %2$d</string>
     <string name="voice_next_hint">Toca per a la veu següent i escolta-la.</string>
-    <string name="shared_unknown">Aquest text no diu on és el lloc. Els enllaços curts de Google tampoc: comparteix l’enllaç complet o les coordenades.</string>
+    <string name="shared_unknown">Aquí no diu on és el lloc. Comparteix el lloc mateix o les seves coordenades.</string>
     <string name="shared_here">Mostra al mapa</string>
     <string name="widget_places_name">On vas?</string>
     <string name="widget_places_description">Les teves destinacions més probables, amb un toc.</string>

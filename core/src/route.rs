@@ -3,7 +3,8 @@
 use crate::api::{Camera, CameraKind, CameraReq, Err, Kind, LatLon, Live, Profile, RoundReq, Route, RouteReq, Routes, Warn};
 use crate::cost::{Ctx, bearing, dist};
 use crate::describe;
-use crate::format::{Class, Edge, Graph, Node, REV, access, camera};
+use crate::format::{Class, Edge, Graph, Hours, Node, REV, access, camera};
+use crate::hours;
 use crate::solve::{Arc, Item, NONE, Path, Sub};
 use crate::sun;
 use std::collections::{BinaryHeap, HashMap, HashSet};
@@ -19,6 +20,8 @@ const LABELS: usize = 60_000;
 const MAX_VIA: usize = 10;
 /// Farther off than this a via point counts as unreachable.
 const VIA_M: f64 = 500.0;
+/// More nodes than this are not a locked park any more.
+const LOCKED: usize = 20_000;
 
 pub struct Region {
     pub g: Graph,
@@ -137,6 +140,16 @@ struct Query<'a> {
     local: HashSet<u32>,
     /// Time lost per half-edge from traffic, `INFINITY` = closed. Only filled for cars.
     live: HashMap<u32, f32>,
+    /// Edges closed by their opening hours at the expected time.
+    shut: HashSet<u32>,
+}
+
+/// When a section starts, for the opening hours along it.
+struct Clock<'a> {
+    time: i64,
+    tz_s: Option<i32>,
+    /// Hours that turned out to be over on arrival in an earlier pass.
+    late: &'a HashSet<u32>,
 }
 
 impl Query<'_> {
@@ -201,6 +214,17 @@ struct Leg {
     direct: Path,
     /// Duration of the shortest way in seconds.
     base: f64,
+    /// Everything known as closed, also what had to be passed anyway.
+    shut: HashSet<u32>,
+}
+
+/// Speed as the crow flies in m/s, for a first guess at arrival times.
+fn pace(profile: Profile) -> f64 {
+    match profile {
+        Profile::Foot => 1.1,
+        Profile::Bike | Profile::Scooter => 3.5,
+        Profile::Car => 12.0,
+    }
 }
 
 /// Leeway without a given arrival time.
@@ -285,7 +309,7 @@ impl Region {
     fn open(&self, q: &Query, h: u32) -> bool {
         let e = &self.g.edges()[(h & !REV) as usize];
         let rev = h & REV != 0;
-        q.ctx.allowed(e, rev) && (!q.car() || e.access(rev) & access::CAR != 0 || q.local.contains(&(h & !REV))) && q.live.get(&h).is_none_or(|d| d.is_finite())
+        q.ctx.allowed(e, rev) && (!q.car() || e.access(rev) & access::CAR != 0 || q.local.contains(&(h & !REV))) && q.live.get(&h).is_none_or(|d| d.is_finite()) && !q.shut.contains(&(h & !REV))
     }
 
     /// Seconds for this half-edge, if passable.
@@ -533,7 +557,85 @@ impl Region {
         let mut live = if car { self.traffic(live) } else { HashMap::new() };
         // Whoever already is on the closed stretch or lives there may get away and back.
         live.retain(|h, d| d.is_finite() || !ends.contains(&(h & !REV)));
-        Query { ctx, local, live }
+        Query { ctx, local, live, shut: HashSet::new() }
+    }
+
+    fn closed(&self, h: &Hours, time: i64, tz_s: i32) -> bool {
+        let at = deg(self.g.nodes()[self.g.edges()[h.edge as usize].a as usize]);
+        hours::closed(self.g.string(h.spec), time, tz_s, &self.g.meta.country, at)
+    }
+
+    /// Edges probably closed on arrival, guessed from the distance to `from`. Those more than `most` seconds out of
+    /// the way are not looked at; should the way lead there after all, the next pass knows.
+    fn shut(&self, from: LatLon, to: LatLon, most: f64, profile: Profile, c: &Clock) -> HashSet<u32> {
+        let Some(tz) = c.tz_s else { return HashSet::new() };
+        let closed = |h: &&Hours| {
+            let at = deg(self.g.nodes()[self.g.edges()[h.edge as usize].a as usize]);
+            let [there, on] = [from, to].map(|p| dist(p, at) / pace(profile));
+            // Do not cut it fine: whoever strolls would stand in front of the gate.
+            c.late.contains(&h.spec) || there + on < most && [there, there * 1.25 + 600.0].iter().any(|s| self.closed(h, c.time + *s as i64, tz))
+        };
+        self.g.hours().iter().filter(closed).map(|h| h.edge).collect()
+    }
+
+    /// The closed gates around `end` and how much lies within them; `None` if one gets away from there or to `other`.
+    fn locked(&self, q: &Query, end: u32, other: Option<u32>) -> Option<(usize, Vec<(u32, u32)>)> {
+        let e = &self.g.edges()[end as usize];
+        let (mut seen, mut count, mut todo, mut gates) = (vec![false; self.g.nodes().len()], 0, vec![e.a, e.b], vec![]);
+        (seen[e.a as usize], seen[e.b as usize]) = (true, true);
+        while let Some(n) = todo.pop() {
+            for x in self.g.out(n) {
+                let i = x.edge & !REV;
+                if q.shut.contains(&i) {
+                    gates.push((i, x.to));
+                } else if Some(i) == other || count > LOCKED {
+                    return None;
+                } else if !seen[x.to as usize] && (self.open(q, i) || self.open(q, i | REV)) {
+                    seen[x.to as usize] = true;
+                    count += 1;
+                    todo.push(x.to);
+                }
+            }
+        }
+        gates.retain(|g| !seen[g.1 as usize]);
+        (!gates.is_empty()).then_some((count, gates))
+    }
+
+    /// Whoever is locked in at `end`, or wants to get into something locked at `other`, has to pass its gates anyway:
+    /// they count as open, so that there still is a way. Unless both are inside.
+    fn unlock(&self, q: &mut Query, end: u32, other: Option<u32>) {
+        let ends = [Some((end, other)), other.map(|o| (o, Some(end)))];
+        ends.iter().flatten().for_each(|e| _ = q.shut.remove(&e.0));
+        while !q.shut.is_empty() {
+            // The smaller side is the locked one: around the other may lie a whole island.
+            let sides = ends.iter().flatten().filter_map(|&(e, o)| self.locked(q, e, o));
+            let Some((_, gates)) = sides.min_by_key(|s| s.0) else { return };
+            // A gate can be several closed pieces in a row.
+            let mut todo: Vec<u32> = gates.iter().map(|g| g.1).collect();
+            gates.iter().for_each(|g| _ = q.shut.remove(&g.0));
+            while let Some(n) = todo.pop() {
+                todo.extend(self.g.out(n).iter().filter(|x| q.shut.remove(&(x.edge & !REV))).map(|x| x.to));
+            }
+        }
+    }
+
+    /// Does this way meet closed gates? What the search took for open goes to `over`.
+    fn meets_closed(&self, way: &[Piece], time: i64, tz_s: Option<i32>, known: &HashSet<u32>, over: &mut HashSet<u32>) -> bool {
+        let (Some(tz), all) = (tz_s, self.g.hours()) else { return false };
+        let (mut t, mut met) = (0.0, false);
+        for p in way {
+            if p.from != p.to
+                && let Ok(i) = all.binary_search_by_key(&p.edge, |h| h.edge)
+                && self.closed(&all[i], time + t as i64, tz)
+            {
+                met = true;
+                if !known.contains(&p.edge) {
+                    over.insert(all[i].spec);
+                }
+            }
+            t += p.t as f64;
+        }
+        met
     }
 
     /// Passable half-edge near `p` (≤ 25 m) that leads in direction `head` (±45°).
@@ -765,31 +867,63 @@ impl Region {
             .collect()
     }
 
-    fn leg(&self, ctx: &Ctx, r: &RouteReq, from: Snap, to: Snap, heading: Option<f64>) -> Result<Leg, Err> {
+    fn leg(&self, ctx: &Ctx, r: &RouteReq, from: Snap, to: Snap, heading: Option<f64>, clock: &Clock) -> Result<Leg, Err> {
         // The same subgraph for every kind: otherwise "Direct only" gives another route than the full choice.
         let widest = |t: f64| match r.max_s {
             Some(m) => m.min(4.0 * t + 1800.0).max(t),
             None => limit(r.profile, t),
         };
-        let q = self.query(ctx, &[from.edge, to.edge], &r.live);
-        let usual = || self.local(&q, from, to, widest, heading);
-        let l = if r.avoid.is_empty() {
-            usual()?
-        } else {
+        let mut q = self.query(ctx, &[from.edge, to.edge], &r.live);
+        let shut = self.shut(from.at, to.at, 4.0 * dist(from.at, to.at) / pace(r.profile) + 3600.0, r.profile, clock);
+        q.shut = shut.clone();
+        self.unlock(&mut q, from.edge, Some(to.edge));
+        let search = |q: &Query| {
+            let usual = || self.local(q, from, to, widest, heading);
+            if r.avoid.is_empty() {
+                return usual();
+            }
             // The way around may take far longer than the quickest one: look wider, unless the area gets too big.
             // shortcut: a way around longer than twice the usual cap is not found; search it separately if that shows.
-            match self.local(&q, from, to, |t| 2.0 * widest(t), heading) {
-                Err(Err::TooFar) => usual()?,
-                l => l?,
+            match self.local(q, from, to, |t| 2.0 * widest(t), heading) {
+                Err(Err::TooFar) => usual(),
+                l => l,
             }
+        };
+        let l = match search(&q) {
+            // Better a way with a warning than none.
+            Err(Err::NoRoute | Err::TooFar) if !q.shut.is_empty() => {
+                q.shut.clear();
+                search(&q)?
+            }
+            l => l?,
         };
         let t = l.sub.tree(l.s, false, l.e, |a| a.safe as f64);
         let direct = l.sub.path(&t, l.e, false).ok_or(Err::NoRoute)?;
         let base = l.sub.sum(&direct, |a| a.t as f64);
-        Ok(Leg { l, direct, base })
+        Ok(Leg { l, direct, base, shut })
     }
 
     pub fn route(&self, r: &RouteReq) -> Result<Routes, Err> {
+        self.until_open(|over| self.route_once(r, over))
+    }
+
+    /// Searches again when the way reaches a gate only after it closes.
+    fn until_open(&self, find: impl Fn(&mut HashSet<u32>) -> Result<Routes, Err>) -> Result<Routes, Err> {
+        let mut over = HashSet::new();
+        let (mut out, mut known) = (find(&mut over)?, 0);
+        for _ in 0..2 {
+            if over.len() == known {
+                break;
+            }
+            known = over.len();
+            // Nothing else to be found: then the way there was, with its warning.
+            let Ok(next) = find(&mut over) else { break };
+            out = next;
+        }
+        Ok(out)
+    }
+
+    fn route_once(&self, r: &RouteReq, over: &mut HashSet<u32>) -> Result<Routes, Err> {
         if !self.contains(r.from) || !self.contains(r.to) {
             return Err(Err::OutsideRegion);
         }
@@ -799,12 +933,7 @@ impl Region {
         let mut last = r.from;
         let air: f64 = r.via.iter().chain([&r.to]).map(|&p| dist(std::mem::replace(&mut last, p), p)).sum();
         // Daylight at the middle of the trip, not only when setting off.
-        let speed = match r.profile {
-            Profile::Foot => 1.1,
-            Profile::Bike | Profile::Scooter => 3.5,
-            Profile::Car => 12.0,
-        };
-        let ctx = Ctx { avoid: r.avoid.clone(), ..Ctx::new(r.profile, r.taste, r.time + (air / speed * 0.6) as i64, r.from) };
+        let ctx = Ctx { avoid: r.avoid.clone(), ..Ctx::new(r.profile, r.taste, r.time + (air / pace(r.profile) * 0.6) as i64, r.from) };
         let from = self.snap(r.from, &ctx, 1500.0, r.heading).ok_or(Err::NoWayStart)?;
         let to = self.snap(r.to, &ctx, 1500.0, None).ok_or(Err::NoWayEnd)?;
         let mut out = Routes { region: self.g.meta.id.clone(), ..Routes::default() };
@@ -837,7 +966,8 @@ impl Region {
                 }
                 continue;
             }
-            match self.leg(&ctx, r, a, b, r.heading.filter(|_| i == 0)) {
+            let clock = Clock { time: r.time + legs.iter().map(|g| g.base).sum::<f64>() as i64, tz_s: r.tz_s, late: over };
+            match self.leg(&ctx, r, a, b, r.heading.filter(|_| i == 0), &clock) {
                 Ok(leg) => legs.push(leg),
                 Err(Err::NoRoute) if via_b => out.skipped_via.extend(stops.remove(i + 1).1),
                 // There was a way there, but none onward from it.
@@ -851,6 +981,7 @@ impl Region {
         out.skipped_via.sort_unstable();
         let time = |p: &[Piece]| p.iter().map(|p| p.t as f64).sum::<f64>();
         let base: f64 = legs.iter().map(|g| g.base).sum();
+        let shut: HashSet<u32> = legs.iter().flat_map(|g| &g.shut).copied().collect();
         let late = r.max_s.is_some_and(|m| base > m);
         let free = r.max_s.filter(|_| !late).map(|m| m.min(4.0 * base + 1800.0));
         let wanted = match r.only {
@@ -913,6 +1044,9 @@ impl Region {
             }
             if from.off_m > 50.0 || to.off_m > 50.0 {
                 route.warn.push(Warn::FarSnap);
+            }
+            if self.meets_closed(&path, r.time, r.tz_s, &shut, over) {
+                route.warn.push(Warn::Closed);
             }
             out.routes.push(route);
             taken.push(path);
@@ -1004,6 +1138,14 @@ impl Region {
 
     /// Round trips: scenic way to a turning point, back on other ways where possible.
     pub fn round(&self, r: &RoundReq) -> Result<Routes, Err> {
+        self.until_open(|over| match self.round_once(r, over, false) {
+            // Locked in with too little space for a round.
+            Err(Err::NoRoute) if r.tz_s.is_some() => self.round_once(r, over, true),
+            x => x,
+        })
+    }
+
+    fn round_once(&self, r: &RoundReq, over: &mut HashSet<u32>, unlock: bool) -> Result<Routes, Err> {
         if !self.contains(r.from) {
             return Err(Err::OutsideRegion);
         }
@@ -1013,7 +1155,14 @@ impl Region {
         let ctx = Ctx { avoid: r.avoid.clone(), ..Ctx::new(r.profile, r.taste, r.time + (r.dur_s * 0.6) as i64, r.from) };
         let at = self.snap(r.from, &ctx, 1500.0, None).ok_or(Err::NoWayStart)?;
         let cap = r.dur_s as f32;
-        let q = self.query(&ctx, &[at.edge], &r.live);
+        let mut q = self.query(&ctx, &[at.edge], &r.live);
+        let shut = self.shut(at.at, at.at, 1.5 * r.dur_s, r.profile, &Clock { time: r.time, tz_s: r.tz_s, late: over });
+        q.shut = shut.clone();
+        // Whoever starts on a closed stretch gets off it.
+        q.shut.remove(&at.edge);
+        if unlock {
+            self.unlock(&mut q, at.edge, None);
+        }
         let seeds: Vec<(u32, f32)> = self.starts(&q, at).iter().map(|s| (s.0, s.1)).collect();
         let tf = self.reach(&q, &seeds, false, |_, t| t <= cap * 0.6).ok_or(Err::TooFar)?;
         let back: Vec<(u32, f32)> = self.goals(&q, at).iter().map(|g| (g.state, g.rest)).collect();
@@ -1078,7 +1227,11 @@ impl Region {
         for (_, p) in found {
             let p = self.pieces(&l, &p);
             if taken.len() < 3 && taken.iter().all(|t| overlap(t, &p) < 0.5) {
-                out.routes.push(describe::route(self, &ctx, Kind::Round, &p));
+                let mut route = describe::route(self, &ctx, Kind::Round, &p);
+                if self.meets_closed(&p, r.time, r.tz_s, &shut, over) {
+                    route.warn.push(Warn::Closed);
+                }
+                out.routes.push(route);
                 taken.push(p);
             }
         }
@@ -1277,18 +1430,95 @@ mod tests {
 
     /// Straight road A–B–C–E with a detour over D from A to C.
     fn fork() -> Region {
+        Region::new(Graph::from_raw(&fork_raw()), 1_000)
+    }
+
+    fn fork_raw() -> Raw {
         let mut raw = Raw { meta: Meta { id: "test".into(), bbox: [53.54, 9.98, 53.56, 10.01], ..Meta::default() }, ..Raw::default() };
         for (lat, lon) in [(53.5500, 9.9900), (53.5500, 9.9930), (53.5500, 9.9960), (53.5512, 9.9930), (53.5500, 9.9990)] {
             raw.nodes.push(Node { lat: (lat * 1e7) as i32, lon: (lon * 1e7) as i32 });
         }
         for (a, b) in [(0, 1), (1, 2), (0, 3), (3, 2), (2, 4)] {
             let len_dm = (dist(deg(raw.nodes[a]), deg(raw.nodes[b])) * 10.0) as u32;
-            raw.edges.push(Edge { a: a as u32, b: b as u32, len_dm, class: Class::Tertiary as u8, access: access::CAR | access::CAR << access::BACK, speed: [50, 30], ..Edge::default() });
+            raw.edges.push(Edge { a: a as u32, b: b as u32, len_dm, class: Class::Tertiary as u8, access: (access::CAR | access::FOOT) * 17, speed: [50, 30], ..Edge::default() });
         }
         raw.link();
         // Measures eastward, halfway from A to B.
         raw.cameras.push(Camera { lat: 535_500_000, lon: 99_915_000, dir: 90, speed: 50, kind: camera::FIXED });
+        raw
+    }
+
+    /// The fork with opening hours on some edges.
+    fn gated(edges: &[u32], spec: &str, change: impl Fn(&mut Raw)) -> Region {
+        let mut raw = fork_raw();
+        let spec = raw.add_string(spec);
+        raw.hours = edges.iter().map(|&edge| Hours { edge, spec }).collect();
+        change(&mut raw);
         Region::new(Graph::from_raw(&raw), 1_000)
+    }
+
+    #[test]
+    fn closed_gates() {
+        const MONDAY: i64 = 1_797_206_400 - 3600; // 2026-12-14 00:00 in Hamburg
+        let (a, e) = ([53.55, 9.9901], [53.55, 9.998]);
+        let walk = |r: &Region, to, time, tz_s| {
+            let req = RouteReq { from: a, to, only: Some(Kind::Direct), time: MONDAY + time, tz_s, ..RouteReq::default() };
+            r.route(&req).unwrap().routes.remove(0)
+        };
+        let (day, night, tz) = (12 * 3600, 22 * 3600, Some(3600));
+        let plain = walk(&fork(), e, night, tz);
+        let same = |x: &Route| (x.line == plain.line, x.dur_s == plain.dur_s, x.warn.contains(&Warn::Closed));
+
+        // Around the closed gate at night, straight on by day.
+        let gate = gated(&[1], "Mo-Su 09:00-21:00", |_| ());
+        let around = walk(&gate, e, night, tz);
+        assert!(around.len_m > plain.len_m + 50.0 && !around.warn.contains(&Warn::Closed));
+        assert_eq!(same(&walk(&gate, e, day, tz)), (true, true, false));
+        // Who does not say what time it is there gets what there was before; what is unclear closes nothing.
+        assert_eq!(same(&walk(&gate, e, night, None)), (true, true, false));
+        assert_eq!(same(&walk(&gated(&[1], "Mo-Su 09:00-21:00 \"nach Absprache\"", |_| ()), e, night, tz)), (true, true, false));
+
+        // Behind the gate, without another way in: the same way with a warning.
+        assert_eq!(same(&walk(&gated(&[1, 3], "Mo-Su 09:00-21:00", |_| ()), e, night, tz)), (true, true, true));
+
+        // A long climb on both ways: open at the first guess, closed on arrival.
+        let hill = |r: &mut Raw| [0, 2].iter().for_each(|&i| r.edges[i].up_dm = 5000);
+        let slow = walk(&gated(&[1], "Mo-Su 09:00-22:25", hill), e, night, tz);
+        assert!(slow.dur_s > 3000.0 && slow.len_m > plain.len_m + 50.0 && !slow.warn.contains(&Warn::Closed), "{slow:?}");
+        assert!(walk(&gated(&[1], "Mo-Su 09:00-23:30", hill), e, night, tz).len_m < plain.len_m + 1.0);
+
+        // Round trips keep clear of it as well; whoever is locked in still gets one.
+        let round = |r: &Region, from, time| r.round(&RoundReq { from, time: MONDAY + time, dur_s: 800.0, tz_s: tz, ..RoundReq::default() }).unwrap().routes;
+        let (b, c) = ([53.55, 9.993], [53.55, 9.996]);
+        let same = |p: LatLon, q: LatLon| dist(p, q) < 1.0;
+        let through = |v: &[Route]| v.iter().any(|x| x.line.windows(2).any(|w| same(w[0], b) && same(w[1], c) || same(w[0], c) && same(w[1], b)));
+        assert!(through(&round(&gate, a, day)));
+        let late = round(&gate, a, night);
+        assert!(!through(&late) && late.iter().all(|x| !x.warn.contains(&Warn::Closed)));
+        assert!(round(&gated(&[1, 3], "Mo-Su 09:00-21:00", |_| ()), e, night).iter().all(|x| x.warn.contains(&Warn::Closed)));
+    }
+
+    /// A small island with a closed park F: whoever stands outside is not locked in, however little there is outside.
+    #[test]
+    fn a_small_island_is_not_a_locked_park() {
+        const NIGHT: i64 = 1_797_206_400 - 3600 + 22 * 3600;
+        // Gates B–F and F–C lead through the park; F–G is its inside.
+        let r = gated(&[5, 6], "Mo-Su 09:00-21:00", |raw| {
+            raw.nodes.extend([(53.5497, 9.9945), (53.5490, 9.9945)].map(|(lat, lon)| Node { lat: (lat * 1e7) as i32, lon: (lon * 1e7) as i32 }));
+            raw.edges.pop(); // `link` puts the end mark back.
+            for (a, b) in [(1, 5), (5, 2), (5, 6)] {
+                raw.edges.push(Edge { a, b, len_dm: if b == 6 { 800 } else { 1000 }, ..raw.edges[0] });
+            }
+            raw.link();
+        });
+        let mut q = RoundReq { from: [53.55, 9.9901], time: NIGHT, dur_s: 800.0, tz_s: Some(3600), ..RoundReq::default() };
+        for dur_s in [600.0, 800.0, 1000.0] {
+            q.dur_s = dur_s;
+            assert!(r.round(&q).is_ok_and(|x| x.routes.iter().all(|x| !x.warn.contains(&Warn::Closed))), "{dur_s}");
+        }
+        // Start outside, destination inside: only the park is opened, not what lies around the start.
+        let x = r.route(&RouteReq { from: q.from, to: [53.5491, 9.9945], time: NIGHT, tz_s: Some(3600), ..RouteReq::default() }).unwrap();
+        assert!(x.routes.iter().all(|x| x.warn.contains(&Warn::Closed)));
     }
 
     /// An unrestricted road reachable only over a destination-only way stays reachable.

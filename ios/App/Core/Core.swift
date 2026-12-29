@@ -36,7 +36,14 @@ final class Core: Sendable {
     func navFix(_ fix: Fix) throws -> NavView { try need(ask("nav_fix", fix)) }
     func navStop() throws { let _: Nothing? = try ask("nav_stop", Nothing()) }
 
-    func route(_ r: RouteReq, online: Bool = false, country: String = "") async throws -> Routes {
+    private func offset(_ at: LatLon, _ time: Int) throws -> Int {
+        zoneFor(try regions().first { $0.covers(at) }?.country ?? "", at[1], .current).offset(at: time)
+    }
+
+    func route(_ request: RouteReq, online: Bool = false, country: String = "") async throws -> Routes {
+        var timed = request
+        timed.tzS = try offset(request.from, request.time)
+        let r = timed
         do { return try await call("route", r) }
         catch let e as CoreError where online && e.err == .outsideRegion {
             return try await RoadPlanner.shared.plan(points: [r.from] + r.via + [r.to], profile: r.profile, country: country) {
@@ -45,7 +52,10 @@ final class Core: Sendable {
         }
     }
     func cameras(_ r: CameraReq) async throws -> [Camera] { try await call("cameras", r) }
-    func round(_ r: RoundReq, online: Bool = false, country: String = "") async throws -> Routes {
+    func round(_ request: RoundReq, online: Bool = false, country: String = "") async throws -> Routes {
+        var timed = request
+        timed.tzS = try offset(request.from, request.time)
+        let r = timed
         do { return try await call("round", r) }
         catch let e as CoreError where online && e.err == .outsideRegion {
             let speed: Double = switch r.profile { case .foot: 0.48; case .bike, .scooter: 1.15; case .car: 2.2 }

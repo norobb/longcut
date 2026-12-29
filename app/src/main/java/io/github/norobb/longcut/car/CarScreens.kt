@@ -44,7 +44,6 @@ import io.github.norobb.longcut.core.Hit
 import io.github.norobb.longcut.core.Kind
 import io.github.norobb.longcut.core.Profile
 import io.github.norobb.longcut.core.Route
-import io.github.norobb.longcut.data.OnlineHit
 import io.github.norobb.longcut.data.Session
 import io.github.norobb.longcut.data.Spot
 import io.github.norobb.longcut.data.canLocate
@@ -52,10 +51,12 @@ import io.github.norobb.longcut.nav.Guide
 import io.github.norobb.longcut.ui.distance
 import io.github.norobb.longcut.ui.label
 import io.github.norobb.longcut.ui.minutes
+import io.github.norobb.longcut.ui.search.Web
 import io.github.norobb.longcut.ui.search.icon
 import io.github.norobb.longcut.ui.search.label
 import io.github.norobb.longcut.ui.search.matchFavourites
 import io.github.norobb.longcut.ui.search.matchSpots
+import io.github.norobb.longcut.ui.search.ranked
 import io.github.norobb.longcut.ui.search.words
 import io.github.norobb.longcut.ui.text
 import io.github.norobb.longcut.widget.ROUND_MINUTES
@@ -202,7 +203,7 @@ internal fun CarContext.placeRow(s: Suggestion, extra: String? = null, go: (Hit)
 class CarSearchScreen(ctx: CarContext, private val trips: CarTrips, private val start: String = "") : Screen(ctx) {
     private var query = start
     private var hits = emptyList<Hit>()
-    private var web = emptyList<OnlineHit>()
+    private var web = Web("")
     private var message = R.string.search_none
     /** The list on the screen belongs to an older text. */
     private var busy = false
@@ -215,7 +216,7 @@ class CarSearchScreen(ctx: CarContext, private val trips: CarTrips, private val 
         searching?.cancel()
         if (text.isBlank()) {
             hits = emptyList()
-            web = emptyList()
+            web = Web("")
             busy = false
             return invalidate()
         }
@@ -230,13 +231,13 @@ class CarSearchScreen(ctx: CarContext, private val trips: CarTrips, private val 
                 emptyList()
             }
             hits = found
-            web = emptyList()
+            web = Web(text)
             // Without anything of one's own the web still may know it: then "nothing found" would come too early.
             busy = found.isEmpty()
             if (!busy) invalidate()
             web = trips.online(text, found)
             busy = false
-            if (found.isEmpty() || web.isNotEmpty()) invalidate()
+            if (found.isEmpty() || web.hits.isNotEmpty() || web.failed) invalidate()
         }
     }
 
@@ -248,18 +249,21 @@ class CarSearchScreen(ctx: CarContext, private val trips: CarTrips, private val 
         }).setHeaderAction(Action.BACK).setShowKeyboardByDefault(start.isBlank()).setSearchHint(carContext.getString(R.string.search_hint)).setInitialSearchText(query)
         // A loading template in between makes hosts take the keyboard away while one types. So the old list stays,
         // and only a screen that has nothing at all to show waits.
-        if (busy && hits.isEmpty() && web.isEmpty() && start.isNotBlank() && query == start) return b.setLoading(true).build()
+        if (busy && hits.isEmpty() && web.hits.isEmpty() && start.isNotBlank() && query == start) return b.setLoading(true).build()
         val spots = carContext.app.store.spots()
         val favourites = carContext.app.store.favourites()
-        // Empty field: likely destinations. Typed: "home" or an own name finds the saved place, then the web, then the map.
+        // Empty field: likely destinations. Typed: "home" or an own name finds the saved place, then the hits in the phone's order.
         val found: List<Pair<Suggestion, String?>> = if (query.isBlank()) carContext.suggested(carContext.listLimit).map { it to null } else {
             val names = Spot.entries.associateWith { carContext.getString(it.label) + " " + carContext.getString(it.words) }
             matchSpots(query, names).mapNotNull { s -> spots[s]?.let { Suggestion(it, s) to null } } +
-                matchFavourites(query, favourites).map { Suggestion(it) to null } + web.map { Suggestion(it.hit) to it.source.title } + hits.map { Suggestion(it) to null }
+                matchFavourites(query, favourites).map { Suggestion(it) to null } + ranked(query, hits, web).map { (hit, source) -> Suggestion(hit) to source?.title }
         }
         val list = ItemList.Builder()
-        if (query.isNotBlank()) list.setNoItemsMessage(carContext.getString(if (busy) R.string.search_online_asking else message))
-        found.distinctBy { it.first.hit.at }.take(carContext.listLimit).forEach { (s, source) ->
+        // Without the web the list may lack the very place: say so instead of "nothing found".
+        val failed = web.failed && !busy
+        if (query.isNotBlank()) list.setNoItemsMessage(carContext.getString(if (busy) R.string.search_online_asking else if (failed) R.string.search_online_failed else message))
+        val shown = found.distinctBy { it.first.hit.at }.take(carContext.listLimit - if (failed) 1 else 0)
+        shown.forEach { (s, source) ->
             list.addItem(
                 carContext.placeRow(s, source) { hit ->
                     carContext.app.store.remember(hit)
@@ -267,6 +271,7 @@ class CarSearchScreen(ctx: CarContext, private val trips: CarTrips, private val 
                 },
             )
         }
+        if (failed && shown.isNotEmpty()) list.addItem(Row.Builder().setTitle(carContext.getString(R.string.search_online_failed)).build())
         return b.setItemList(list.build()).build()
     }
 }
@@ -302,7 +307,16 @@ class CarRouteScreen(ctx: CarContext, private val trips: CarTrips, private val t
         carPreview.value = routes.orEmpty()
         failed?.let {
             return MessageTemplate.Builder(carContext.getString(it)).setTitle(title).setHeaderAction(Action.BACK)
-                .addAction(Action.Builder().setTitle(carContext.getString(R.string.retry)).setOnClickListener { load(); invalidate() }.build())
+                .addAction(
+                    // Outside the regions trying again helps only with roads from the web. The phone offers the same.
+                    if (it == R.string.err_outside && !carContext.app.store.settings().onlineMap) Action.Builder().setTitle(carContext.getString(R.string.live_map)).setOnClickListener {
+                        val store = carContext.app.store
+                        store.save(store.settings().copy(onlineMap = true))
+                        load()
+                        invalidate()
+                    }.build()
+                    else Action.Builder().setTitle(carContext.getString(R.string.retry)).setOnClickListener { load(); invalidate() }.build(),
+                )
                 .build()
         }
         val found = routes ?: return carContext.mapList(title, Action.BACK) { setLoading(true) }

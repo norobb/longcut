@@ -70,6 +70,8 @@ data class RouteReq(
     /** Zwischenziele in dieser Reihenfolge, höchstens 10. */
     val via: List<LatLon> = emptyList(),
     val avoid: List<Avoid> = emptyList(),
+    /** Offset of local time to UTC, filled in by [Core]: opening hours of gates and parks count with it. */
+    @SerialName("tz_s") val tzS: Int? = null,
 )
 
 /** Stau oder Sperrung als Linie in Fahrtrichtung. */
@@ -128,6 +130,8 @@ data class RoundReq(
     val seed: Int = 0,
     val live: List<Live> = emptyList(),
     val avoid: List<Avoid> = emptyList(),
+    /** As in [RouteReq]. */
+    @SerialName("tz_s") val tzS: Int? = null,
 )
 
 @Serializable
@@ -198,6 +202,10 @@ data class Step(
     val name: String = "",
     val `class`: Int = 0,
     val exit: Int = 0,
+    /** Roundabout: degrees driven around it, 90 = right, 180 = straight on, 270 = left; 0 = not known. */
+    val angle: Int = 0,
+    /** Metres from the entry of the roundabout to its exit. */
+    @SerialName("ring_m") val ringM: Double = 0.0,
     /** Nummer der Autobahnausfahrt; liefert der Kern erst mit dem Auto. */
     @SerialName("exit_ref") val exitRef: String? = null,
     /** Wegweiser, sonst leer. */
@@ -216,6 +224,9 @@ enum class Warn {
     @SerialName("mountain") MOUNTAIN,
     @SerialName("far_snap") FAR_SNAP,
     @SerialName("late") LATE,
+    @SerialName("closed") CLOSED,
+    /** Instead of [DARK] when it rests on ways without a `lit` tag. */
+    @SerialName("dark_estimated") DARK_ESTIMATED,
 }
 
 @Serializable
@@ -346,6 +357,8 @@ data class NavState(
     val weak: Boolean = false,
     /** Geglättetes gemessenes Tempo in m/s. */
     val speed: Double? = null,
+    /** Standing without a break since then. */
+    @SerialName("still_since") val stillSince: Long? = null,
 )
 
 @OptIn(ExperimentalSerializationApi::class)

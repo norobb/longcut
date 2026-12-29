@@ -64,6 +64,13 @@ fn main() -> io::Result<()> {
         text(cell, s.exit);
         text(cell, s.dest);
     }
+    for h in g.hours() {
+        let e = &g.edges()[h.edge as usize];
+        let cell = cells.entry(key(g.nodes()[e.a as usize])).or_default();
+        cell.push(5);
+        cell.extend(h.edge.to_le_bytes());
+        text(cell, h.spec);
+    }
     fs::create_dir_all(&dir)?;
     for ((x, y), data) in cells {
         fs::write(dir.join(format!("{x}-{y}")), data)?;

@@ -33,9 +33,10 @@ struct HttpReply: Sendable {
 struct HttpTooLarge: Error {}
 
 /// Over https only, with a time limit and a size cap.
-func request(_ url: String, headers: [String: String] = [:], max: Int, redirects: Bool = true) async throws -> HttpReply {
+func request(_ url: String, headers: [String: String] = [:], max: Int, redirects: Bool = true, method: String = "GET") async throws -> HttpReply {
     guard url.hasPrefix("https://"), let address = URL(string: url) else { throw HttpError() }
     var request = URLRequest(url: address)
+    request.httpMethod = method
     request.setValue(AGENT, forHTTPHeaderField: "User-Agent")
     // The system would send the languages of the device.
     request.setValue("*", forHTTPHeaderField: "Accept-Language")
@@ -82,6 +83,16 @@ func get(_ url: String, max: Int = 512 * 1024) async throws -> Data? {
     switch reply.status {
     case 200: return reply.body
     case 404: return nil
+    default: throw HttpError()
+    }
+}
+
+/// Where an address sends one on to, nil if nowhere. Only the header is asked for, and nothing is followed.
+func location(_ url: String) async throws -> String? {
+    let reply = try await request(url, max: 0, redirects: false, method: "HEAD")
+    switch reply.status {
+    case 300...399: return reply.headers["location"]
+    case 200, 404, 410: return nil
     default: throw HttpError()
     }
 }

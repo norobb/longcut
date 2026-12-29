@@ -2,6 +2,8 @@ package io.github.norobb.longcut.core
 
 import io.github.norobb.longcut.data.RoadCell
 import io.github.norobb.longcut.data.RoadStore
+import io.github.norobb.longcut.ui.place.offsetAt
+import io.github.norobb.longcut.ui.place.zoneAt
 import java.io.File
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
@@ -48,12 +50,12 @@ class Core(root: File) {
     suspend fun navStop() { call("nav_stop", NONE, JsonElement.serializer().nullable) }
 
     suspend fun route(r: RouteReq, online: Boolean = false, country: String = "") =
-        plan("route", enc(RouteReq.serializer(), r), online, listOf(r.from) + r.via + listOf(r.to), r.profile, country)
+        plan("route", enc(RouteReq.serializer(), r.copy(tzS = regions().zoneAt(r.from).offsetAt(r.time))), online, listOf(r.from) + r.via + listOf(r.to), r.profile, country)
     /** Kennt die Bibliothek das noch nicht, ist es ein [CoreError]. */
     suspend fun cameras(r: CameraReq) = call("cameras", enc(CameraReq.serializer(), r), ListSerializer(Camera.serializer()))
     suspend fun round(r: RoundReq, online: Boolean = false, country: String = ""): Routes {
         val speed = when (r.profile) { Profile.FOOT -> 0.48; Profile.BIKE, Profile.SCOOTER -> 1.15; Profile.CAR -> 2.2 }
-        return plan("round", enc(RoundReq.serializer(), r), online, listOf(r.from), r.profile, country, r.durS * speed)
+        return plan("round", enc(RoundReq.serializer(), r.copy(tzS = regions().zoneAt(r.from).offsetAt(r.time))), online, listOf(r.from), r.profile, country, r.durS * speed)
     }
 
     private val roads = RoadStore()

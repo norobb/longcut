@@ -19,10 +19,12 @@ import io.github.norobb.longcut.live.CameraAlert
 import io.github.norobb.longcut.nav.Offer
 import io.github.norobb.longcut.nav.limitAt
 import io.github.norobb.longcut.nav.limitKmh
+import io.github.norobb.longcut.nav.limitSign
 import io.github.norobb.longcut.nav.shown
 import io.github.norobb.longcut.nav.speedUnit
 import io.github.norobb.longcut.nav.offerSentence
 import io.github.norobb.longcut.ui.Sign
+import io.github.norobb.longcut.ui.sign.LimitDisc
 import io.github.norobb.longcut.ui.sign.PlainButton
 import io.github.norobb.longcut.ui.sign.Plate
 import io.github.norobb.longcut.ui.sign.Point
@@ -503,9 +505,13 @@ private fun Extras(s: GuideState, following: Boolean, onCenter: () -> Unit) {
     Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         if (s.session.profile == Profile.CAR && s.view != null) Speed(s, m)
         Column(Modifier.weight(1f), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            if (!following) PlainButton(onCenter, filled = true) {
-                Icon(painterResource(R.drawable.ic_locate), null)
-                Text(stringResource(R.string.guide_center))
+            // Beside speed and limit the words may not fit; then the icon alone, before a word breaks apart.
+            if (!following) BoxWithConstraints {
+                val words = maxWidth >= 150.dp * LocalDensity.current.fontScale
+                PlainButton(onCenter, filled = true) {
+                    Icon(painterResource(R.drawable.ic_locate), if (words) null else stringResource(R.string.guide_center))
+                    if (words) Text(stringResource(R.string.guide_center))
+                }
             }
             if (poi != null) Row(
                 Modifier.background(Sign.sheet, RoundedCornerShape(12.dp)).padding(horizontal = 16.dp, vertical = 10.dp)
@@ -523,28 +529,34 @@ private fun Extras(s: GuideState, following: Boolean, onCenter: () -> Unit) {
     }
 }
 
-/** Gemessenes Tempo und, wo bekannt, das Limit. Zu schnell steht auch als Wort da, nicht nur als Farbe. */
+/** Gemessenes Tempo und daneben, wo bekannt, das Limit als Schild. Zu schnell steht auch als Wort da, nicht nur als Farbe. */
 @Composable
 private fun Speed(s: GuideState, m: Double?) {
     val kmh = ((s.fix?.speed ?: return) * 3.6).roundToInt()
-    val limit = m?.let { limitAt(s.session.route, it) }
+    val limit = m?.takeUnless { s.apart }?.let { limitAt(s.session.route, it) }
     val over = limit.limitKmh > 0 && kmh > limit.limitKmh + 1
     val fg = if (over) Sign.ground else Sign.ink
-    Column(
-        Modifier.background(if (over) Sign.rowan else Sign.sheet, RoundedCornerShape(12.dp)).padding(horizontal = 16.dp, vertical = 8.dp)
-            .semantics(mergeDescendants = true) {},
-    ) {
+    val sign = limitSign(s)
+    Row(Modifier.semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Capped(1.3f) {
-            Text("${shown(kmh)}", color = fg, style = MaterialTheme.typography.displaySmall)
-            Text(stringResource(speedUnit), color = fg, style = MaterialTheme.typography.labelLarge)
-            val text = when {
-                limit?.kmh == 255 -> stringResource(R.string.drive_no_limit)
-                limit.limitKmh > 0 -> stringResource(if (limit!!.assumed) R.string.drive_limit_assumed else R.string.drive_limit) + " " + shown(limit.limitKmh)
-                else -> null
+            Column(
+                // Beside the sign the words wrap rather than push the rest off the screen.
+                (if (sign == null) Modifier else Modifier.widthIn(max = 128.dp * LocalDensity.current.fontScale))
+                    .background(if (over) Sign.rowan else Sign.sheet, RoundedCornerShape(12.dp)).padding(horizontal = 16.dp, vertical = 8.dp),
+            ) {
+                Text("${shown(kmh)}", color = fg, style = MaterialTheme.typography.displaySmall)
+                Text(stringResource(speedUnit), color = fg, style = MaterialTheme.typography.labelLarge)
+                // A guess from the kind of road is no sign, so it stays in words.
+                val guess = when {
+                    limit?.assumed != true || limit.kmh == 0 -> null
+                    limit.kmh == 255 -> stringResource(R.string.drive_no_limit)
+                    else -> "${stringResource(R.string.drive_limit_assumed)} ${shown(limit.kmh)}"
+                }
+                guess?.let { Text(it, color = fg, style = MaterialTheme.typography.titleMedium) }
+                if (over) Text(stringResource(R.string.drive_too_fast), color = fg, style = MaterialTheme.typography.titleMedium)
             }
-            text?.let { Text(it, color = fg, style = MaterialTheme.typography.titleMedium) }
-            if (over) Text(stringResource(R.string.drive_too_fast), color = fg, style = MaterialTheme.typography.titleMedium)
         }
+        sign?.let { LimitDisc(it.kmh) }
     }
 }
 

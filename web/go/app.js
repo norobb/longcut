@@ -243,27 +243,16 @@ function regionList() {
   $('#load').textContent = region ? t.load(region.name[lang] ?? region.name.en, mb(region)) : '';
 }
 
-// A workflow of the repository reads this topic, builds the map and adds it. Nothing but the town is sent.
-const MAP_REQUESTS = 'https://ntfy.sh/longcut-map-requests';
-const townsAsked = new Map(); // town → whether it arrived, so that pressing again sends nothing
+// The form opens GitHub in a new tab; a workflow of the repository reads the issue, builds the map and adds it.
 $('#ask-town').addEventListener('input', () => { $('#ask-state').textContent = ''; });
-$('#ask').addEventListener('submit', async (ev) => {
-  ev.preventDefault();
-  const input = $('#ask-town'), typed = () => input.value.replace(/\p{C}/gu, '').trim(), q = typed(), state = $('#ask-state');
+$('#ask').addEventListener('submit', (ev) => {
+  const input = $('#ask-town'), q = input.value.replace(/\p{C}/gu, '').trim();
+  $('#ask-state').textContent = q.length < 2 ? t.askShort : t.asked;
   if (q.length < 2) {
-    state.textContent = t.askShort;
+    ev.preventDefault();
     return input.focus();
   }
-  state.textContent = t.asking;
-  // A plain string goes without a preflight; 200 means it arrived.
-  if (!townsAsked.has(q)) {
-    townsAsked.set(q, fetch(MAP_REQUESTS, { method: 'POST', body: JSON.stringify({ q }), signal: AbortSignal.timeout(20000) })
-      .then((r) => r.status === 200, () => false));
-  }
-  const ok = await townsAsked.get(q);
-  if (!ok) townsAsked.delete(q);
-  // Changed while it was on its way: the answer is about the old town.
-  if (typed() === q) state.textContent = ok ? t.asked : t.askFailed;
+  $('#ask-title').value = L.mapRequestTitle(q);
 });
 
 async function showPlan() {
@@ -505,7 +494,7 @@ async function compute() {
   if (!ready() || (!round && !ends.to)) return;
   if (!ends.from) return needStart(token);
   $('#plan-state').textContent = t.working;
-  const req = { from: ends.from.at, country: ends.from.country ?? ends.to?.country, profile: profile(), time: Math.round(Date.now() / 1000) };
+  const req = { from: ends.from.at, country: ends.from.country ?? ends.to?.country, profile: profile(), ...localNow() };
   try {
     const res = round
       ? await call('round', { ...req, dur_s: Number($('#dur').value), seed })
@@ -524,6 +513,9 @@ async function compute() {
     if (token === asked) $('#plan-state').textContent = t.errors[err.message] ?? t.errors.internal;
   }
 }
+
+/** Now, with this device's time zone: the hours of gates and parks count in local time. */
+const localNow = () => ({ time: Math.round(Date.now() / 1000), tz_s: -60 * new Date().getTimezoneOffset() });
 
 /** A destination or a round trip without a start: begin where the person is, else ask. */
 async function needStart(token) {
@@ -952,7 +944,7 @@ $('#g-offer').addEventListener('click', async () => {
     const line = s.trip.route.line;
     const res = await call('route', {
       from: s.me, country: s.trip.country, to: toStart ? line[0] : line.at(-1), profile: s.trip.profile,
-      only: toStart ? 'direct' : s.route.kind, heading: s.course, time: Math.round(Date.now() / 1000),
+      only: toStart ? 'direct' : s.route.kind, heading: s.course, ...localNow(),
     });
     const route = res.routes[0];
     if (!route) throw new Error('no_route');

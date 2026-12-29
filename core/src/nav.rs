@@ -55,6 +55,11 @@ const POI_RANK: u8 = 100;
 const SMOOTH: f64 = 2.0;
 /// Below this (m/s, smoothed) the user is standing.
 const STILL: f64 = 0.4;
+/// A car standing this long, this near the destination (as the crow flies) and with at most this much route left has
+/// parked. Longer than a red light: 90 s is about the longest cycle.
+const PARK_MS: i64 = 90_000;
+const PARK_M: f64 = 150.0;
+const PARK_LEFT: f64 = 500.0;
 /// Weight of the walking direction in positioning.
 const COURSE: f64 = 2.5;
 /// Degrees between course and route from which on one drives elsewhere.
@@ -174,6 +179,7 @@ impl Nav {
             // The clock was set back: re-anchor instead of discarding everything that follows.
             (s.last_t, s.mark_t) = (fix.t, fix.t);
             s.off_since = s.off_since.map(|_| fix.t);
+            s.still_since = s.still_since.map(|_| fix.t);
         } else if fix.t <= s.last_t && s.last_at.is_some() {
             return None;
         }
@@ -238,6 +244,9 @@ impl Nav {
 
         let s = &mut self.state;
         s.last_t = fix.t;
+        // Without a measured speed the place has to stay. What happened during a gap is not known: start over.
+        let stands = still || speed.is_none() && moved.is_some_and(|d| d < hop);
+        s.still_since = stands.then(|| s.still_since.filter(|_| dt * 1000.0 <= WEAK_MS as f64).unwrap_or(fix.t));
         // Someone who drives past a turn is not "near" for another 50 m.
         let stray = s.said_stage > 0 && !still && speed.is_some_and(|v| v > self.rule.stray_v)
             && foot.d > self.rule.stray_m.max(if self.rule.coasts { 2.0 } else { 2.6 } * acc) && heading.is_some_and(|h| turn(h, toward).abs() > ELSEWHERE);
@@ -277,15 +286,19 @@ impl Nav {
         if !still {
             self.measure(fix, hop, near && !jumped);
         }
-        if !near {
+        let left = len - self.state.m;
+        // Parking spaces are rarely at the destination, often not even on the route.
+        let parked = self.rule.coasts && self.state.walked_m > 100.0 && left <= PARK_LEFT
+            && self.state.still_since.is_some_and(|t| fix.t.saturating_sub(t) >= PARK_MS)
+            && self.route.line.last().is_some_and(|end| dist(fix.at, *end) <= PARK_M);
+        if !near && !parked {
             return Some(fix.at);
         }
         // Whoever stops shortly before is there: entrances are rarely exactly at the end of the route.
         // With poor GPS the progress may hang before the last bend: then the distance to the destination itself counts.
-        let left = len - self.state.m;
         let beside = (still || speed.is_none()) && left <= 2.5 * self.rule.arrive_m
             && self.route.line.last().is_some_and(|end| dist(fix.at, *end) <= self.rule.arrive_m);
-        if beside || left <= self.rule.arrive_m + if still { acc.min(15.0) } else { 0.0 } {
+        if parked || beside || left <= self.rule.arrive_m + if still { acc.min(15.0) } else { 0.0 } {
             self.state.arrived = true;
             events.push(NavEvent::Arrived);
         } else {
@@ -400,9 +413,6 @@ impl Nav {
     /// Progress for steps: a short GPS jump back does not bring finished ones back.
     fn done_m(&self) -> f64 {
         self.state.m.max(self.state.peak_m.min(self.state.m + 25.0))
-    }
-    fn next_step(&self) -> usize {
-        self.step_after(self.done_m())
     }
     fn step_after(&self, m: f64) -> usize {
         self.steps.iter().position(|p| *p > m).unwrap_or(self.steps.len().saturating_sub(1))
@@ -532,7 +542,11 @@ impl Nav {
         let m = self.coast.unwrap_or(s.m);
         let on = self.point_at(m);
         let off_route = self.is_off();
-        let step = self.coast.map_or_else(|| self.next_step(), |m| self.step_after(m));
+        let done = self.coast.unwrap_or_else(|| self.done_m());
+        let next = self.step_after(done);
+        // The roundabout stays the current step until one has left it. The apps make other turns of it where they join two ways.
+        let ring = |k: usize| Some(&self.route.steps[k]).filter(|s| s.turn == Turn::Roundabout).map_or(0.0, |s| f64::from(s.ring_m));
+        let step = next.checked_sub(1).filter(|k| done < self.steps[*k] + ring(*k)).unwrap_or(next);
         let left_m = if s.arrived { 0.0 } else { self.len() - m };
         NavView {
             at: at.filter(|_| off_route).unwrap_or(on),

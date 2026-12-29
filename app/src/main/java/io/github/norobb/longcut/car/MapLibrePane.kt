@@ -1,11 +1,10 @@
 package io.github.norobb.longcut.car
 
 import android.content.Context
+import android.graphics.Canvas
 import android.graphics.Rect
 import android.graphics.drawable.GradientDrawable
 import android.os.SystemClock
-import android.text.SpannableStringBuilder
-import android.text.style.AbsoluteSizeSpan
 import android.view.Choreographer
 import android.view.Gravity
 import android.view.View
@@ -61,10 +60,11 @@ import io.github.norobb.longcut.nav.facing
 import io.github.norobb.longcut.nav.limitSign
 import io.github.norobb.longcut.nav.mapCameras
 import io.github.norobb.longcut.nav.mapTraffic
-import io.github.norobb.longcut.nav.shown
 import io.github.norobb.longcut.ui.Day
 import io.github.norobb.longcut.ui.Night
 import io.github.norobb.longcut.ui.SignColors
+import io.github.norobb.longcut.ui.sign.drawLimit
+import io.github.norobb.longcut.ui.sign.limitWords
 import kotlin.math.log2
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -129,9 +129,13 @@ class MapLibrePane(private val ctx: Context, private val dpi: Float = ctx.resour
         addView(sign, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { setMargins((8 * dpi).toInt(), 0, 0, (8 * dpi).toInt()) })
         addView(credit, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT))
     }
+    /** Exactly the free area: what lies in it needs no size of the whole view, which is unknown before the first layout. */
+    private val safe = FrameLayout(ctx).apply {
+        addView(corner, FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM or Gravity.START))
+    }
     override val view: View = FrameLayout(ctx).apply {
         addView(mapView)
-        addView(corner, FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM or Gravity.START))
+        addView(safe)
     }
     private val frame = Choreographer.FrameCallback { tick() }
 
@@ -209,11 +213,11 @@ class MapLibrePane(private val ctx: Context, private val dpi: Float = ctx.resour
         this.places = places
         if (this.area != area) {
             this.area = Rect(area)
-            (corner.layoutParams as FrameLayout.LayoutParams).apply {
+            safe.layoutParams = FrameLayout.LayoutParams(area.width(), area.height(), Gravity.TOP or Gravity.LEFT).apply {
                 leftMargin = area.left
-                bottomMargin = (view.height - area.bottom).coerceAtLeast(0)
+                topMargin = area.top
             }
-            corner.requestLayout()
+            sign.size = (minOf(area.width(), area.height()) / 5f).coerceIn(56 * dpi, 88 * dpi).toInt()
         }
         sign.show(state?.let(::limitSign))
         aim()
@@ -377,37 +381,51 @@ class MapLibrePane(private val ctx: Context, private val dpi: Float = ctx.resour
     }
 }
 
-/** The signposted limit beside the road, over the map. Red once one is too fast, and then with a word, not by colour alone. */
-class LimitView(ctx: Context) : TextView(ctx) {
+/** The signposted limit beside the road, over the map. Once one is too fast, a word stands beside it; the sign itself never changes. */
+class LimitView(ctx: Context) : LinearLayout(ctx) {
     var board: SignColors = Day
-        set(c) { field = c; paint(now) }
+        set(c) { field = c; paint() }
+    /** Pixels across. */
+    var size = 0
+        set(px) { field = px; disc.layoutParams = LinearLayout.LayoutParams(px, px) }
     private var now: LimitSign? = null
+    private val font by lazy { resources.getFont(R.font.national_park) }
+    private val disc = object : View(ctx) {
+        override fun onDraw(canvas: Canvas) { now?.let { drawLimit(canvas, width.toFloat(), it.kmh, font) } }
+    }
+    private val warning = TextView(ctx).apply {
+        setText(R.string.drive_too_fast)
+        textSize = 18f
+        typeface = font
+        fontVariationSettings = "'wght' 700"
+        val pad = (8 * resources.displayMetrics.density).toInt()
+        setPadding(pad, pad / 2, pad, pad / 2)
+    }
 
     init {
-        gravity = Gravity.CENTER
+        gravity = Gravity.CENTER_VERTICAL
         visibility = View.GONE
-        val pad = (10 * resources.displayMetrics.density).toInt()
-        setPadding(pad, pad / 2, pad, pad / 2)
+        addView(disc)
+        addView(warning, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { marginStart = (8 * resources.displayMetrics.density).toInt() })
     }
 
     fun show(s: LimitSign?) {
         if (s == now) return
         now = s
-        paint(s)
+        paint()
     }
 
-    private fun paint(s: LimitSign?) {
+    private fun paint() {
+        val s = now
         visibility = if (s == null) View.GONE else View.VISIBLE
         if (s == null) return
-        val ink = if (s.over) board.ground else board.ink
-        background = GradientDrawable().apply {
-            cornerRadius = 12 * resources.displayMetrics.density
-            setColor((if (s.over) board.rowan else board.sheet).toArgb())
-            setStroke((2 * resources.displayMetrics.density).toInt(), ink.toArgb())
+        disc.contentDescription = resources.limitWords(s.kmh)
+        disc.invalidate()
+        warning.visibility = if (s.over) View.VISIBLE else View.GONE
+        warning.setTextColor(board.ground.toArgb())
+        warning.background = GradientDrawable().apply {
+            cornerRadius = 6 * resources.displayMetrics.density
+            setColor(board.rowan.toArgb())
         }
-        setTextColor(ink.toArgb())
-        text = if (s.kmh == 255) context.getString(R.string.drive_no_limit) else SpannableStringBuilder()
-            .append("${shown(s.kmh)}", AbsoluteSizeSpan(34, true), 0).append("\n")
-            .append(context.getString(if (s.over) R.string.drive_too_fast else R.string.drive_limit), AbsoluteSizeSpan(13, true), 0)
     }
 }

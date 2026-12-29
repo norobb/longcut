@@ -102,6 +102,7 @@ private let NEVER = -1_000_000_000
         next.session.state = view.state
         next.view = view
         next.fix = fix
+        next.sure = sure(fix, old.sure)
         next.heading = moving ?? (view.offRoute ? old.heading : view.bearing)
         next.coasting = false
         next.weakGps = view.events.contains { $0.e == "weak_gps" } || (old.weakGps && fix.acc > 30)

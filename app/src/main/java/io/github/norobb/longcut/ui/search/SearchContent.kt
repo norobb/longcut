@@ -67,10 +67,16 @@ import io.github.norobb.longcut.core.Place
 import io.github.norobb.longcut.data.AiSearch
 import io.github.norobb.longcut.data.CalendarEvent
 import io.github.norobb.longcut.data.OnlineHit
+import io.github.norobb.longcut.data.Source
 import io.github.norobb.longcut.data.Spot
 import io.github.norobb.longcut.data.covers
+import io.github.norobb.longcut.data.hasLink
+import io.github.norobb.longcut.data.mapLink
 import io.github.norobb.longcut.data.houseNumber
 import io.github.norobb.longcut.data.needsOnline
+import io.github.norobb.longcut.data.ofOneKind
+import io.github.norobb.longcut.data.vague
+import io.github.norobb.longcut.data.webFirst
 import io.github.norobb.longcut.ui.sign.speech
 import io.github.norobb.longcut.ui.Sign
 import io.github.norobb.longcut.ui.distance
@@ -95,7 +101,7 @@ data class Found(val q: String, val hits: List<Hit> = emptyList(), val err: Err?
 /** Was die Onlinesuche zur Anfrage [q] sagt. */
 data class Web(val q: String, val hits: List<OnlineHit> = emptyList(), val busy: Boolean = false, val failed: Boolean = false)
 
-/** How the hits are arranged: [top] is the very address the own map lacks, found online; [rest] is the web's other hits. */
+/** How the hits are arranged: [top] is the very address or town the own map lacks, found online; [rest] is the web's other hits. */
 data class Ordered(val top: List<OnlineHit>, val local: List<Hit>, val rest: List<OnlineHit>)
 
 /** About 10 km in degrees: further from the street the map found, the same number is somebody else's. */
@@ -111,25 +117,43 @@ fun exactOnline(q: String, first: Hit?, web: List<OnlineHit>): List<OnlineHit> {
     }
 }
 
+/** What enter opens. The very address first; a hit that only matches part of the words is never opened blindly. */
 internal fun enterTarget(q: String, local: List<Hit>, remote: List<OnlineHit>): Hit? {
     val first = local.firstOrNull()
     exactOnline(q, first, remote).firstOrNull()?.let { return it.hit }
     if (first?.kind == "coordinate") return first
+    if (!needsOnline(q, local)) return remote.firstOrNull { it.town && !ofOneKind(local) }?.hit ?: first
+    val fits = remote.filter { !it.elsewhere && covers(q, it.hit) }.map { it.hit }
     val number = houseNumber(q)
     if (number != null && remote.isNotEmpty()) {
-        return remote.firstOrNull { it.hit.kind == "address" && houseNumber(it.hit.name) == number && covers(q, it.hit) }?.hit
+        // The own map has the very street: the same number in another town is not meant.
+        if (first?.missing != null && !first.partial) return null
+        // Not every number is one of a house: "Terminal 2".
+        return fits.firstOrNull { it.kind == "address" && houseNumber(it.name) == number }
+            ?: fits.firstOrNull { it.kind != "address" && houseNumber(it.name)?.first == number.first }
     }
-    if (first?.partial == true || first?.missing != null) return remote.firstOrNull { covers(q, it.hit) }?.hit
-    return remote.firstOrNull()?.hit ?: first
+    return fits.firstOrNull()
+        ?: remote.firstOrNull()?.hit?.takeIf { vague(q) }
+        ?: first?.takeIf { remote.isEmpty() && !it.partial && it.missing == null && !webFirst(q, local) }
 }
 
 fun order(q: String, local: List<Hit>, web: Web?): Ordered {
     // While the web is still being asked for a number, the neighbours would pass for the answer.
     if (web?.busy == true && local.firstOrNull()?.missing != null) return Ordered(emptyList(), emptyList(), emptyList())
     val found = web?.hits.orEmpty()
-    val top = exactOnline(q, local.firstOrNull(), found)
-    // Mit Treffern aus dem Netz passt das Eigene schlecht: nur die ersten, sonst läge das Netz weit unten.
-    return Ordered(top, if (found.isEmpty()) local else local.take(3), found - top.toSet())
+    // "Strand" means the beaches around, though a town far away is called so too.
+    val town = found.firstOrNull { it.town && !ofOneKind(local) }
+    val top = exactOnline(q, local.firstOrNull(), found) + listOfNotNull(town)
+    // Passt das Eigene schlecht, nur die ersten, sonst läge das Netz weit unten.
+    return Ordered(top, if (found.isEmpty() || !needsOnline(q, local)) local else local.take(3), found - top.toSet())
+}
+
+/** The same in one list, with the web's source: for the car, which shows only a few rows. */
+fun ranked(q: String, local: List<Hit>, web: Web?): List<Pair<Hit, Source?>> {
+    val shown = order(q, local, web)
+    val own = shown.local.map { it to null }
+    val rest = shown.rest.map { it.hit to it.source }
+    return shown.top.map { it.hit to it.source } + if (webFirst(q, local)) rest + own else own + rest
 }
 
 class SearchActions(
@@ -155,6 +179,8 @@ class SearchActions(
     val event: (CalendarEvent) -> Unit = {},
     /** Ask the web about it after all. */
     val askWeb: () -> Unit = {},
+    /** The map link that names no place, in the browser. */
+    val browser: () -> Unit = {},
     val saved: () -> Unit = {},
     val aiKeys: () -> Unit = {},
     val aiHintClose: () -> Unit = {},
@@ -224,7 +250,7 @@ fun SearchContent(
                         if (aiHint) keyHint(on)
                         if (setting == null) spotRows(matched, spots, matchedFavourites, on)
                         results(q, found, web, noRegion, online, on)
-                        if (quiet && online && found?.q == q && needsOnline(q, found.hits)) message(R.string.contact_not_here, R.string.contact_ask_web, on.askWeb)
+                        if (quiet && online && !hasLink(q) && found?.q == q && needsOnline(q, found.hits)) message(R.string.contact_not_here, R.string.contact_ask_web, on.askWeb)
                     }
                 }
             }
@@ -268,7 +294,7 @@ private fun LazyListScope.results(q: String, found: Found?, web: Web?, noRegion:
         }
     }
     val local = shown.local
-    if (first?.partial == true && local.isNotEmpty()) {
+    if (webFirst(q, found.hits) && local.isNotEmpty()) {
         // What matches only in part comes after the web, and says so.
         online()
         note { stringResource(R.string.search_partial) }
@@ -279,7 +305,9 @@ private fun LazyListScope.results(q: String, found: Found?, web: Web?, noRegion:
     }
     if (found.hits.isEmpty() && found.q == q && (w == null || !w.busy && w.hits.isEmpty())) {
         if (w?.failed == true) return
-        if (noRegion && !online) message(R.string.search_no_region, R.string.search_load_region, on.regions)
+        if (mapLink(q) != null) message(R.string.shared_unknown, R.string.links_browser, on.browser)
+        else if (hasLink(q)) message(R.string.shared_unknown)
+        else if (noRegion && !online) message(R.string.search_no_region, R.string.search_load_region, on.regions)
         else message(R.string.search_none)
     }
 }

@@ -15,6 +15,8 @@ import io.github.norobb.longcut.core.Profile
 import io.github.norobb.longcut.core.Route
 import io.github.norobb.longcut.core.Seg
 import io.github.norobb.longcut.core.Turn
+import io.github.norobb.longcut.core.Warn
+import io.github.norobb.longcut.data.Parked
 import io.github.norobb.longcut.data.Session
 import io.github.norobb.longcut.nav.*
 import org.junit.Assert.assertEquals
@@ -116,6 +118,11 @@ class GuideLogicTest {
         assertEquals(walked.line.size, all.segs.last().i)
         assertEquals(all.lenM, all.segs.sumOf { it.lenM }, 0.5)
         assertEquals(part(0, 1), joined(null, part(0, 1)))
+        // Known to be dark outweighs the estimate, whichever comes first.
+        val (dark, guess) = listOf(Warn.DARK, Warn.DARK_ESTIMATED).map { part(0, 1).copy(warn = listOf(it)) }
+        assertEquals(listOf(Warn.DARK), joined(dark, guess).warn)
+        assertEquals(listOf(Warn.DARK), joined(guess, dark).warn)
+        assertEquals(listOf(Warn.DARK_ESTIMATED), joined(guess, guess).warn)
     }
 
     @Test fun onlyWhatLiesBehindCountsAsPassed() {
@@ -193,5 +200,60 @@ class GuideLogicTest {
         assertEquals(1_007_000L, f.t)
         assertTrue(f.at[0] > 90)
         assertNull(f.speed)
+    }
+
+    @Test fun `letting go of the car near the destination is arriving`() {
+        // 2 km east; `m` along the way, `north` beside it.
+        fun gone(m: Double, north: Double = 0.0, left: Double = 2000 - m, speed: Double? = 0.0, age: Long = 1_000, walked: Double = 1500.0, profile: Profile = Profile.CAR): Boolean {
+            val state = NavState(walkedM = walked)
+            val view = NavView(east(m), 90.0, step = 0, stepDistM = 0.0, leftM = left, leftS = 100.0, state = state)
+            return parkedAt(GuideState(Session(route.copy(line = straight), profile, null, state, 1), view, sure = Fix(east(m, north), 5.0, 1, speed = speed, elapsedMs = 50_000)), 50_000 + age)
+        }
+        assertTrue(gone(1800.0))
+        assertTrue(gone(1900.0, 200.0))
+        assertTrue(gone(1800.0, speed = null))
+        assertFalse(gone(1600.0))
+        assertFalse(gone(1800.0, 280.0))
+        // Driving on: only the connection is gone. In the garage the last position is from the street.
+        assertFalse(gone(1800.0, speed = 8.0))
+        assertTrue(gone(1800.0, speed = 8.0, age = 11_000))
+        // Just set off on a round trip, or passing by the destination of a longer way.
+        assertFalse(gone(1990.0, walked = 20.0))
+        assertFalse(gone(1900.0, left = 5000.0))
+        assertFalse(gone(1800.0, profile = Profile.FOOT))
+    }
+
+    @Test fun `only an exact position says where the car stands`() {
+        val last = Fix(east(1700.0), 5.0, 1, speed = 8.0, elapsedMs = 50_000)
+        // Network and garage: vague, without a speed.
+        assertEquals(last, sure(Fix(east(1900.0), 250.0, 2, elapsedMs = 55_000), last))
+        assertNull(sure(Fix(east(1900.0), 250.0, 2, elapsedMs = 55_000), null))
+        // No speed measured is not standing.
+        assertEquals(20.0, sure(Fix(east(1800.0), 20.0, 2, elapsedMs = 55_000), last)!!.speed!!, 0.1)
+        assertEquals(0.0, sure(Fix(east(1700.0), 20.0, 2, elapsedMs = 55_000), last)!!.speed!!, 0.1)
+        assertEquals(last, sure(last.copy(speed = null), last))
+    }
+
+    @Test fun `a stop on the way is not where the car was left`() {
+        assertFalse(droveOn(false, connected = true, measured = 14.0, smoothed = 14.0))
+        assertTrue(droveOn(false, connected = false, measured = 14.0, smoothed = 14.0))
+        // It stays so when one stops, until the car has the phone again.
+        assertTrue(droveOn(true, connected = false, measured = 0.0, smoothed = 0.0))
+        assertFalse(droveOn(true, connected = true, measured = 0.0, smoothed = 0.0))
+        // Walking, one wild value, and the speed from before the garage.
+        assertFalse(droveOn(false, connected = false, measured = 1.5, smoothed = 1.4))
+        assertFalse(droveOn(false, connected = false, measured = 9.0, smoothed = 1.4))
+        assertFalse(droveOn(false, connected = false, measured = null, smoothed = 9.0))
+    }
+
+    @Test fun `walking on from the car does not move the car`() {
+        val s = Session(route, Profile.CAR, null, null, started = 1_000)
+        val car = Parked(east(1500.0), 2_000)
+        assertTrue(leftBehind(car, s, east(2000.0), driven = false))
+        // Arriving in the car, a spot from an earlier way, driven on since, none at all.
+        assertFalse(leftBehind(car, s, east(2000.0), driven = true))
+        assertFalse(leftBehind(car.copy(time = 500), s, east(2000.0), driven = false))
+        assertFalse(leftBehind(car.copy(at = east(0.0)), s, east(2000.0), driven = false))
+        assertFalse(leftBehind(null, s, east(2000.0), driven = false))
     }
 }

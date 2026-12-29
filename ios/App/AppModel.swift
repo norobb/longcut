@@ -701,10 +701,9 @@ final class AppModel {
         let w = try await wish(account, words, places: near.map { Nearby(name: $0.title, kind: $0.kind) })
         var place: Hit? = nil
         if let d = w.destination {
-            let local = ((try? await core.search(SearchReq(q: d, near: here, limit: 1))) ?? []).map { $0.named() }
-            var web: Hit? = nil
-            if store.settings.onlineSearch && needsOnline(d, local) { web = await askOnline(d, here, appLanguage, local).hits.first?.hit }
-            place = web ?? local.first { !$0.partial }
+            let local = ((try? await core.search(SearchReq(q: d, near: here, limit: 3))) ?? []).map { $0.named() }
+            let web = store.settings.onlineSearch && wantsOnline(d, local) ? await askOnline(d, here, appLanguage, local).hits : []
+            place = enterTarget(d, local, web) ?? local.first { !$0.partial }
         }
         try Task.checkCancellation()
         var stops: [Int: Hit] = [:]

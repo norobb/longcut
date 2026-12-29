@@ -38,6 +38,7 @@
     <string name="route_why_quiet">%1$s weg van verkeer</string>
     <string name="route_why_shade">%1$s in de schaduw</string>
     <string name="route_why_lit">%1$s verlicht in het donker</string>
+    <string name="route_why_lit_estimated">%1$s verlicht in het donker (geschat)</string>
     <string name="route_course">Het landschap onderweg</string>
     <string name="route_plain">gewoon</string>
     <string name="route_nice">prettig</string>
@@ -51,12 +52,14 @@
     <string name="route_climb">%1$s omhoog, %2$s omlaag</string>
     <string name="route_warn_danger">Delen lopen langs gevaarlijke wegen.</string>
     <string name="route_warn_dark">Delen zijn onverlicht en het wordt donker.</string>
+    <string name="route_warn_dark_estimated">Delen zijn onverlicht (geschat) en het wordt donker.</string>
     <string name="route_warn_stairs">Met trappen.</string>
     <string name="route_warn_push">Je mag niet overal rijden: soms moet je duwen.</string>
     <string name="route_warn_ferry">Met een veerboot.</string>
     <string name="route_warn_mountain">Met bergpaden.</string>
     <string name="route_warn_far_snap">Start of bestemming ligt een eind van het dichtste pad.</string>
     <string name="route_warn_late">Je komt niet op tijd.</string>
+    <string name="route_warn_closed">Gaat door een park of hek dat dan volgens OpenStreetMap gesloten is.</string>
     <string name="route_duration">Duur</string>
     <string name="route_minutes_option">%1$d min</string>
     <string name="route_suggestion">Voorstel %1$d van %2$d</string>

@@ -27,7 +27,7 @@ struct CalendarEvent: Equatable, Sendable {
 
     /// Only the place, never the title. Calendars write an address in one line, contacts in several.
     var query: String {
-        contactQuery(place.replacingOccurrences(of: HOUSE, with: " $1", options: .regularExpression).replacingOccurrences(of: ", ", with: "\n"))
+        contactQuery(addressLines(place))
     }
 }
 
@@ -37,6 +37,11 @@ private let TOKEN_URL = "https://oauth2.googleapis.com/token"
 
 /// "Carrer Major, 12, 03700 Dénia": the number belongs to the street.
 private let HOUSE = #"(?i),\s+(\d{1,4}\s?[a-z]?|s/n)(?=,|$)"#
+
+/// An address of one line as `contactQuery` reads it.
+func addressLines(_ address: String) -> String {
+    address.replacingOccurrences(of: HOUSE, with: " $1", options: .regularExpression).replacingOccurrences(of: ", ", with: "\n")
+}
 
 /// Links, also without a scheme ("meet.jit.si/room", but not "Av.Diagonal/Balmes"), and what calendars write for a video call.
 private let ONLINE = #"(?i)://|\bwww\.|\w\.(?-i:[a-z]{2,})/\S|\b(?:zoom\.us|meet\.google\.com|teams\.(?:microsoft|live)\.com|webex\.com|microsoft teams|google meet)\b"#

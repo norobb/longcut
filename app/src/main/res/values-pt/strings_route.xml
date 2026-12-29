@@ -38,6 +38,7 @@
     <string name="route_why_quiet">%1$s longe do trânsito</string>
     <string name="route_why_shade">%1$s à sombra</string>
     <string name="route_why_lit">%1$s com luz à noite</string>
+    <string name="route_why_lit_estimated">%1$s com luz à noite (estimativa)</string>
     <string name="route_course">Paisagem ao longo do caminho</string>
     <string name="route_plain">banal</string>
     <string name="route_nice">agradável</string>
@@ -51,12 +52,14 @@
     <string name="route_climb">%1$s a subir, %2$s a descer</string>
     <string name="route_warn_danger">Há troços junto a estradas perigosas.</string>
     <string name="route_warn_dark">Há troços sem luz e vai estar escuro.</string>
+    <string name="route_warn_dark_estimated">Há troços sem luz (estimativa) e vai estar escuro.</string>
     <string name="route_warn_stairs">Tem escadas.</string>
     <string name="route_warn_push">Nem sempre se pode circular: em certos sítios tens de empurrar.</string>
     <string name="route_warn_ferry">Inclui um ferry.</string>
     <string name="route_warn_mountain">Inclui trilhos de montanha.</string>
     <string name="route_warn_far_snap">A partida ou o destino fica longe do caminho mais próximo.</string>
     <string name="route_warn_late">Não vais chegar a tempo.</string>
+    <string name="route_warn_closed">Passa por um parque ou portão que a essa hora está fechado segundo o OpenStreetMap.</string>
     <string name="route_duration">Duração</string>
     <string name="route_minutes_option">%1$d min</string>
     <string name="route_suggestion">Sugestão %1$d de %2$d</string>

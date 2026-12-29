@@ -28,17 +28,25 @@ pub fn position(unix: i64, lat: f64, lon: f64) -> (f64, f64) {
     (az.rem_euclid(360.0), alt + refraction)
 }
 
+/// Altitude of the center when the upper edge meets the horizon, refraction already included.
+pub const HORIZON: f64 = -0.27;
+
 /// Next sunset after `unix`, if one happens within 24 h.
 pub fn next_sunset(unix: i64, lat: f64, lon: f64) -> Option<i64> {
+    next_crossing(unix, lat, lon, HORIZON, false)
+}
+
+/// When the sun next passes this altitude downwards (`rising` = upwards), if within 24 h.
+pub fn next_crossing(unix: i64, lat: f64, lon: f64, alt: f64, rising: bool) -> Option<i64> {
     // Far outside any calendar the search would run past the number range.
     if unix.unsigned_abs() > 1 << 40 {
         return None;
     }
-    let up = |t: i64| position(t, lat, lon).1 > -0.27; // Upper edge of the sun, refraction already included
-    let mut t = (unix..unix + 86400).step_by(600).find(|&t| up(t) && !up(t + 600))?;
+    let before = |t: i64| (position(t, lat, lon).1 > alt) != rising;
+    let mut t = (unix..unix + 86400).step_by(600).find(|&t| before(t) && !before(t + 600))?;
     let mut step = 300;
     while step > 0 {
-        if up(t + step) {
+        if before(t + step) {
             t += step;
         }
         step /= 2;
@@ -70,6 +78,9 @@ mod tests {
         let t = next_sunset(1_782_000_000 + 12 * 3600, 53.55, 10.0).unwrap();
         let (az, alt) = position(t, 53.55, 10.0);
         assert!((alt + 0.27).abs() < 0.05 && az > 300.0, "{az} {alt}");
+        let dawn = next_crossing(1_782_000_000, 53.55, 10.0, -6.0, true).unwrap();
+        let (az, alt) = position(dawn, 53.55, 10.0);
+        assert!((alt + 6.0).abs() < 0.05 && az < 90.0, "{az} {alt}");
         for t in [i64::MIN, i64::MAX, i64::MAX - 86400] {
             assert_eq!(next_sunset(t, 53.55, 10.0), None);
             position(t, 53.55, 10.0);

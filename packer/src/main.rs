@@ -120,7 +120,7 @@ fn stats(file: &Path) -> Res<()> {
         *kinds.entry(format!("{:?}", PoiKind::ALL[p.kind as usize])).or_default() += 1;
     }
     println!("points: {kinds:?}");
-    println!("turn restrictions {}, speed cameras {}, signposts {}", g.bans().len(), g.cameras().len(), g.signs().len());
+    println!("turn restrictions {}, speed cameras {}, signposts {}, opening hours {}", g.bans().len(), g.cameras().len(), g.signs().len(), g.hours().len());
     let mut top: Vec<_> = g.pois().iter().collect();
     top.sort_by_key(|p| std::cmp::Reverse(p.rank));
     println!("most important: {}", top.iter().take(25).map(|p| format!("{} {}", g.string(p.name), p.rank)).collect::<Vec<_>>().join(", "));
@@ -176,6 +176,9 @@ fn geojson(file: &Path, bbox: &str) -> Res<()> {
         p.insert("kmh".into(), json!(x.speed));
         p.insert("flags".into(), json!(FLAGS.iter().filter(|f| x.has(f.1)).map(|f| f.0).collect::<Vec<_>>().join(" ")));
         p.insert("beauty".into(), json!(x.beauty));
+        if let Ok(k) = g.hours().binary_search_by_key(&(i as u32), |h| h.edge) {
+            p.insert("hours".into(), json!(g.string(g.hours()[k].spec)));
+        }
         for (k, v) in feat::NAMES.iter().zip(x.f) {
             p.insert((*k).into(), json!(v));
         }

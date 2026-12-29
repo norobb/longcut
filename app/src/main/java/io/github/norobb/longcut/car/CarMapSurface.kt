@@ -47,6 +47,12 @@ internal val carCentre = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
 /** Zoom buttons of the car templates, as a factor like a pinch. */
 internal val carZoom = MutableSharedFlow<Float>(extraBufferCapacity = 4)
 
+/** Free of the car's own controls, also when hidden ones come back. An empty area means the car does not know it yet. */
+internal fun freeArea(full: Rect, visible: Rect, stable: Rect) = Rect(full).apply {
+    if (!visible.isEmpty) intersect(visible)
+    if (!stable.isEmpty) intersect(stable)
+}
+
 /** Zeichnet in die Fläche des Autos: virtuelles Display mit Presentation darauf. */
 class CarMapSurface(
     private val car: Context,
@@ -59,7 +65,10 @@ class CarMapSurface(
     internal var shown: MapPane? = null
         private set
     private var surface: Surface? = null
-    private var area = Rect()
+    private var full = Rect()
+    private var visible = Rect()
+    private var stable = Rect()
+    private val area get() = freeArea(full, visible, stable)
     private var following: Job? = null
     private val scope = MainScope()
     private val preview get() = if (cluster) emptyList() else carPreview.value
@@ -85,7 +94,13 @@ class CarMapSurface(
             .createVirtualDisplay("longcut-map", width, height, dpi, target, DisplayManager.VIRTUAL_DISPLAY_FLAG_OWN_CONTENT_ONLY) ?: return
         surface = target
         display = next
-        area = Rect(0, 0, width, height)
+        val size = Rect(0, 0, width, height)
+        // The car need not repeat its areas for a new surface of the same size, and may name them before the first one.
+        if (!full.isEmpty && full != size) {
+            visible = Rect()
+            stable = Rect()
+        }
+        full = size
         val p = Presentation(car, next.display)
         val content = pane(p.context)
         p.setContentView(content.view)
@@ -97,7 +112,12 @@ class CarMapSurface(
     }
 
     override fun onVisibleAreaChanged(visibleArea: Rect) {
-        area = Rect(visibleArea)
+        visible = Rect(visibleArea)
+        shown?.show(Guide.state.value, area, preview, places)
+    }
+
+    override fun onStableAreaChanged(stableArea: Rect) {
+        stable = Rect(stableArea)
         shown?.show(Guide.state.value, area, preview, places)
     }
 

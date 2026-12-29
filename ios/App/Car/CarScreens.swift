@@ -161,7 +161,7 @@ private let APP_NAME = "Longcut"
         searching?.cancel()
         searching = Task {
             var hits: [Hit] = []
-            var web: [OnlineHit] = []
+            var web = Web(q: searchText)
             var failed = "search_none"
             if !searchText.trimmingCharacters(in: .whitespaces).isEmpty {
                 try? await Task.sleep(for: .milliseconds(250))
@@ -172,16 +172,18 @@ private let APP_NAME = "Longcut"
                     failed = ((error as? CoreError)?.err ?? .internal).textKey
                 }
                 web = await trips.online(searchText, hits)
+                if web.failed { failed = "search_online_failed" }
             }
             if Task.isCancelled { return completionHandler([]) }
-            found = carFound(searchText, model.store, hits: hits, web: web, limit: CPListTemplate.maximumItemCount)
+            found = carFound(searchText, model.store, hits: hits, web: web, limit: CPListTemplate.maximumItemCount - (web.failed ? 1 : 0))
             var items = found.enumerated().map { i, row -> CPListItem in
                 let item = CPListItem(text: row.title, detailText: row.detail)
                 item.userInfo = i
                 return item
             }
-            if items.isEmpty && !searchText.trimmingCharacters(in: .whitespaces).isEmpty {
-                items = [CPListItem(text: text(failed), detailText: nil)]
+            // Without the web the list may lack the very place: say so too.
+            if (items.isEmpty || web.failed) && !searchText.trimmingCharacters(in: .whitespaces).isEmpty {
+                items.append(CPListItem(text: text(failed), detailText: nil))
             }
             completionHandler(items)
         }
@@ -208,7 +210,10 @@ private let APP_NAME = "Longcut"
                 show(Array(routes.prefix(MAX_CHOICES)), to)
             case .failure(let failed):
                 buttons()
-                let again = CPAlertAction(title: text("retry"), style: .default) { [weak self] _ in
+                // Outside the regions trying again helps only with roads from the web. The phone offers the same.
+                let live = failed.key == "err_outside" && !model.store.settings.onlineMap
+                let again = CPAlertAction(title: text(live ? "live_map" : "retry"), style: .default) { [weak self] _ in
+                    if live { self?.model.update { $0.onlineMap = true } }
                     self?.ui.dismissTemplate(animated: true, completion: nil)
                     self?.plan(to: to, roundMin: roundMin)
                 }

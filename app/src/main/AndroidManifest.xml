@@ -94,6 +94,45 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="https" android:host="norobb.github.io" android:pathPrefix="/longcut/go" />
             </intent-filter>
+            <!-- Links to Google Maps. They are Google's, so there is nothing to verify: the user ticks them in the system settings.
+                 All data of a filter is combined, so hosts that need a path have a filter of their own. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" />
+                <data android:scheme="http" />
+                <data android:host="maps.app.goo.gl" />
+                <data android:host="maps.google.com" />
+                <data android:host="maps.google.de" />
+                <data android:host="maps.google.es" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" />
+                <data android:scheme="http" />
+                <data android:host="goo.gl" />
+                <data android:pathPrefix="/maps/" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" />
+                <data android:scheme="http" />
+                <data android:host="www.google.com" />
+                <data android:host="google.com" />
+                <data android:host="www.google.de" />
+                <data android:host="www.google.es" />
+                <data android:path="/maps" />
+                <data android:path="/maps/" />
+                <data android:pathPrefix="/maps/place/" />
+                <data android:pathPrefix="/maps/search/" />
+                <data android:pathPrefix="/maps/dir/" />
+                <data android:pathPrefix="/maps/@" />
+            </intent-filter>
             <!-- "Navigate to …": Assistant and other apps; in the car the host hands it to the CarAppService. -->
             <intent-filter>
                 <action android:name="androidx.car.app.action.NAVIGATE" />

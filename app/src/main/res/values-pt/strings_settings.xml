@@ -31,11 +31,11 @@
     <string name="settings_regions_none">Ainda nenhuma</string>
     <string name="settings_language">Idioma da app</string>
     <string name="settings_privacy">Privacidade</string>
-    <string name="settings_privacy_text">Mapas, rotas e orientação funcionam no seu telemóvel. O Longcut liga-se para transferir regiões, para pesquisa online, fotos, avaliações, imagens de satélite e atualizações, e para os serviços que configurar com uma chave. Com “Mapa e rotas online” ligado, o OpenFreeMap vê que zona do mapa consulta e o BRouter (brouter.de) recebe pedidos de troços de estrada ao longo do seu trajeto. Iniciar sessão com o Google é opcional: nesse caso, o Longcut pede ao Google o seu nome, o endereço de e-mail, a fotografia e os próximos eventos do seu próprio calendário. Os eventos não são guardados. Tudo pode ficar desligado. Um relatório só sai quando o enviar.</string>
+    <string name="settings_privacy_text">Mapas, rotas e orientação funcionam no seu telemóvel. O Longcut liga-se para transferir regiões, para pesquisa online, fotos, avaliações, imagens de satélite e atualizações, e para os serviços que configurar com uma chave. Com “Mapa e rotas online” ligado, o OpenFreeMap vê que zona do mapa consulta e o BRouter (brouter.de) recebe pedidos de troços de estrada ao longo do seu trajeto. Iniciar sessão com o Google é opcional: nesse caso, o Longcut pede ao Google o seu nome, o endereço de e-mail, a fotografia e os próximos eventos do seu próprio calendário. Os eventos não são guardados. Tudo pode ficar desligado. Se abrir, partilhar ou colar um link curto do Google Maps, o Longcut pergunta ao Google aonde ele leva. Um relatório só sai quando o enviar.</string>
     <string name="settings_about">Sobre</string>
     <string name="settings_sources">Fontes e licenças</string>
     <string name="settings_version">Versão</string>
-    <string name="settings_privacy_text_play">Mapas, rotas e orientação funcionam no seu telemóvel. O Longcut liga-se para transferir regiões, para pesquisa online, fotos, avaliações e imagens de satélite, e para os serviços que configurar com uma chave. Com “Mapa e rotas online” ligado, o OpenFreeMap vê que zona do mapa consulta e o BRouter (brouter.de) recebe pedidos de troços de estrada ao longo do seu trajeto. Iniciar sessão com o Google é opcional: nesse caso, o Longcut pede ao Google o seu nome, o endereço de e-mail, a fotografia e os próximos eventos do seu próprio calendário. Os eventos não são guardados. Tudo pode ficar desligado. Um relatório só sai quando o enviar.</string>
+    <string name="settings_privacy_text_play">Mapas, rotas e orientação funcionam no seu telemóvel. O Longcut liga-se para transferir regiões, para pesquisa online, fotos, avaliações e imagens de satélite, e para os serviços que configurar com uma chave. Com “Mapa e rotas online” ligado, o OpenFreeMap vê que zona do mapa consulta e o BRouter (brouter.de) recebe pedidos de troços de estrada ao longo do seu trajeto. Iniciar sessão com o Google é opcional: nesse caso, o Longcut pede ao Google o seu nome, o endereço de e-mail, a fotografia e os próximos eventos do seu próprio calendário. Os eventos não são guardados. Tudo pode ficar desligado. Se abrir, partilhar ou colar um link curto do Google Maps, o Longcut pergunta ao Google aonde ele leva. Um relatório só sai quando o enviar.</string>
     <string name="car_on">O carro mostra o Longcut</string>
     <string name="car_off">O carro ainda não mostra o Longcut</string>
     <string name="car_on_long">O teu carro pode mostrar o Longcut.</string>
@@ -51,4 +51,9 @@
     <string name="car_guiding">Termina primeiro a navegação.</string>
     <string name="car_failed">Não resultou. Tenta de novo.</string>
     <string name="car_note">O carro só mostra apps que parecem vir da Play Store. Uma atualização mantém isto se o Shizuku estiver a funcionar; senão, repete depois.</string>
+    <string name="links_title">Abrir links do Google Maps</string>
+    <string name="links_on">Abrem no Longcut</string>
+    <string name="links_off">Ainda não abrem no Longcut</string>
+    <string name="links_how">1. No Google Maps, desligue “Abrir links compatíveis” ou escolha aí “No navegador”.\n2. No Longcut, toque em “Adicionar link” e selecione todos.\n\nOs links deixam de abrir no Google Maps. Algumas aplicações abrem o Google Maps diretamente ou mostram os links no seu próprio navegador: nesse caso, partilhe o link com o Longcut ou cole-o na pesquisa.</string>
+    <string name="links_browser">Abrir no navegador</string>
 </resources>

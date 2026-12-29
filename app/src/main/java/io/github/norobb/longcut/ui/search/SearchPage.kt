@@ -40,20 +40,27 @@ import io.github.norobb.longcut.data.AiException
 import io.github.norobb.longcut.data.AiSearch
 import io.github.norobb.longcut.data.AiSources
 import io.github.norobb.longcut.data.Spot
+import io.github.norobb.longcut.data.addressOnly
 import io.github.norobb.longcut.data.aiCall
 import androidx.compose.runtime.DisposableEffect
 import io.github.norobb.longcut.ui.home.Access
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
 import io.github.norobb.longcut.data.get
+import io.github.norobb.longcut.data.hasLink
 import io.github.norobb.longcut.data.isSentence
 import io.github.norobb.longcut.data.linkCode
+import io.github.norobb.longcut.data.longLink
 import io.github.norobb.longcut.data.lookUp
+import io.github.norobb.longcut.data.mapLink
+import io.github.norobb.longcut.data.mapTarget
 import io.github.norobb.longcut.data.needsOnline
 import io.github.norobb.longcut.data.online
 import io.github.norobb.longcut.data.parsePhoton
 import io.github.norobb.longcut.data.photonUrl
+import io.github.norobb.longcut.data.shortLink
 import io.github.norobb.longcut.data.understand
+import io.github.norobb.longcut.data.wantsOnline
 import io.github.norobb.longcut.data.wordCount
 import io.github.norobb.longcut.ui.AppModel
 import io.github.norobb.longcut.ui.Page
@@ -62,6 +69,7 @@ import io.github.norobb.longcut.ui.home.rememberLocationStep
 import io.github.norobb.longcut.ui.place.Nearby
 import io.github.norobb.longcut.ui.place.NearbyResult
 import io.github.norobb.longcut.ui.place.hit
+import io.github.norobb.longcut.ui.place.inBrowser
 import io.github.norobb.longcut.ui.place.named
 import io.github.norobb.longcut.ui.place.nearby
 import io.github.norobb.longcut.ui.place.offsetAt
@@ -70,14 +78,18 @@ import java.io.IOException
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 /** `start` = es wird der Startpunkt gewählt, sonst das Ziel; mit `setting` wird ein gemerkter Ort festgelegt. */
 @Composable
 fun SearchPage(m: AppModel, start: Boolean, setting: Spot? = null, center: LatLon? = null) {
     val field = rememberTextFieldState()
-    LaunchedEffect(m.searchText) { m.searchText?.let { field.setTextAndPlaceCursorAtEnd(it); m.searchText = null } }
+    /** What another app opened: a point it leads to is shown at once, as with a link that names its point itself. */
+    var outside by rememberSaveable { mutableStateOf<String?>(null) }
+    LaunchedEffect(m.searchText) { m.searchText?.let { field.setTextAndPlaceCursorAtEnd(it); outside = it; m.searchText = null } }
     val q = field.text.toString()
     var found by remember { mutableStateOf<Found?>(null) }
     var attempt by remember { mutableIntStateOf(0) }
@@ -87,15 +99,17 @@ fun SearchPage(m: AppModel, start: Boolean, setting: Spot? = null, center: LatLo
 
     val here = if (start) m.here?.at else m.searchOrigin
     suspend fun search(q: String) = try {
-        Found(q, m.core.search(SearchReq(q, here)).map { it.named(res) })
+        Found(q, linked(q, res) ?: m.core.search(SearchReq(q, here)).map { it.named(res) })
     } catch (e: CoreError) {
         Found(q, err = e.err)
     }
     var web by remember { mutableStateOf<Web?>(null) }
+    /** A link's name and address, and the address alone, should both together find nothing. */
+    var instead by rememberSaveable { mutableStateOf<Pair<String, String>?>(null) }
     /** An address from the contacts or the calendar stays on the device: neither the web nor the AI gets to see it unasked. */
     var quiet by rememberSaveable { mutableStateOf<String?>(null) }
     val private = quiet != null && q == quiet
-    val online = m.settings.onlineSearch && !private
+    val online = m.settings.onlineSearch && !private && !hasLink(q)
     val ctx = LocalContext.current
     fun quietly(address: String) {
         quiet = address
@@ -122,12 +136,38 @@ fun SearchPage(m: AppModel, start: Boolean, setting: Spot? = null, center: LatLo
             found = null
             return@LaunchedEffect
         }
+        // Where a short Google link leads only Google knows. Without a connection the words before it have to do.
+        if (!private && shortLink(q) != null) {
+            delay(300)
+            val long = try { withContext(Dispatchers.IO) { longLink(q) } } catch (_: IOException) { null }
+            if (long == null && mapTarget(q) == null) {
+                found = Found(q)
+                web = Web(q, failed = true)
+                return@LaunchedEffect
+            }
+            if (long != null && long != q) {
+                val target = mapTarget(long)
+                val at = target?.at
+                if (at != null && q == outside) m.showPoint(Hit(target.text ?: res.getString(R.string.map_point), kind = "point", at = at))
+                else field.setTextAndPlaceCursorAtEnd(long)
+                return@LaunchedEffect
+            }
+        }
+        // A map link without a point: search for what it names.
+        mapTarget(q)?.takeIf { it.at == null }?.text?.let {
+            if (private) quiet = it else instead = addressOnly(it)?.let { address -> it to address }
+            return@LaunchedEffect field.setTextAndPlaceCursorAtEnd(it)
+        }
         val local = localQuery.await().also { found = it }
-        if (!online || q.trim().length < 3 || !needsOnline(q, local.hits)) return@LaunchedEffect
-        web = Web(q, busy = true)
-        // Erst wenn das Tippen ruht, geht der Text ins Netz.
-        delay(180)
-        web = remoteQuery.await()
+        if (online && wantsOnline(q, local.hits)) {
+            // Asked only for a town of that name, the web has nothing one should wait for.
+            if (needsOnline(q, local.hits)) web = Web(q, busy = true)
+            // Erst wenn das Tippen ruht, geht der Text ins Netz.
+            delay(180)
+            web = remoteQuery.await()
+        }
+        val nothing = needsOnline(q, local.hits) && web?.failed != true && web?.hits.isNullOrEmpty()
+        instead?.takeIf { nothing && it.first == q }?.let { field.setTextAndPlaceCursorAtEnd(it.second) }
     }
 
     val spots = m.store.spots().mapValues { it.value.named(res) }
@@ -154,7 +194,7 @@ fun SearchPage(m: AppModel, start: Boolean, setting: Spot? = null, center: LatLo
     // The AI search: offered from two words on, asked by itself for a sentence once typing rests.
     val account = m.ai?.takeIf { it.model.isNotBlank() }
     val asked = q.trim()
-    val typed = linkCode(q) == null && !private
+    val typed = linkCode(q) == null && !private && !hasLink(q)
     fun askAi(again: Boolean) {
         val a = account ?: return
         val text = field.text.toString().trim()
@@ -236,12 +276,17 @@ fun SearchPage(m: AppModel, start: Boolean, setting: Spot? = null, center: LatLo
                     matchSpots(q, names).firstOrNull { it in spots && setting == null }?.let { return@launch spot(it) }
                     matchFavourites(q, favourites).firstOrNull()?.takeIf { setting == null }?.let { return@launch favourite(it) }
                     // A sentence is never opened blindly: the AI reads it and the list shows what there is.
-                    if (account != null && !private && isSentence(q)) {
+                    if (account != null && typed && isSentence(q)) {
                         focusManager.clearFocus()
                         return@launch askAi(again = true)
                     }
                     val local = localQuery.await()
-                    val remote = if (online && needsOnline(q, local.hits)) remoteQuery.await() else null
+                    val remote = when {
+                        !online || !wantsOnline(q, local.hits) -> null
+                        needsOnline(q, local.hits) -> remoteQuery.await()
+                        // The own maps have an answer: a slow web must not hold it back.
+                        else -> withTimeoutOrNull(2_000) { remoteQuery.await() }
+                    }
                     if (field.text.toString() != q || m.pages.last() != Page.Search(start, setting)) return@launch
                     web = remote
                     enterTarget(q, local.hits, remote?.hits.orEmpty())?.let(::pick)
@@ -251,6 +296,7 @@ fun SearchPage(m: AppModel, start: Boolean, setting: Spot? = null, center: LatLo
             contact = { try { contact.launch(Unit) } catch (_: ActivityNotFoundException) { Toast.makeText(ctx, R.string.places_no_app, Toast.LENGTH_LONG).show() } },
             event = { quietly(it.query) },
             askWeb = { quiet = null },
+            browser = { try { ctx.startActivity(inBrowser(mapLink(q)!!)) } catch (_: ActivityNotFoundException) { Toast.makeText(ctx, R.string.places_no_app, Toast.LENGTH_LONG).show() } },
             saved = { m.open(Page.Saved) },
             ai = { focusManager.clearFocus(); askAi(again = true) },
             aiKeys = { m.open(Page.Keys) },
@@ -295,10 +341,15 @@ private fun readAddress(ctx: Context, uri: Uri): String? = try {
     ctx.contentResolver.query(uri, arrayOf(StructuredPostal.FORMATTED_ADDRESS), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null }
 } catch (_: RuntimeException) { null } // Whatever a foreign contacts app does wrong must not end this one.
 
+/** The point of a pasted link; empty for a link without one, null for a text to search for. */
+private fun linked(q: String, res: Resources): List<Hit>? =
+    mapTarget(q)?.let { t -> t.at?.let { listOf(Hit(t.text ?: res.getString(R.string.map_point), kind = "coordinate", at = it)) } } ?: emptyList<Hit>().takeIf { hasLink(q) }
+
 /** Die Antwort aus dem Netz; ohne Verbindung eine leere mit [Web.failed]. */
 suspend fun askOnline(q: String, near: LatLon?, lang: String, local: List<Hit>): Web = withContext(Dispatchers.IO) {
     try {
-        Web(q, online(q, near, lang, local))
+        // Between two requests: whoever typed on wants none of the rest.
+        Web(q, online(q, near, lang, local) { ensureActive(); get(it) })
     } catch (_: IOException) {
         Web(q, failed = true)
     }

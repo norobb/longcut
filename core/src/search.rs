@@ -331,13 +331,55 @@ pub fn house_number(w: &str) -> Option<(u16, u8)> {
     Some((digits.parse().ok()?, sfx.first().copied().unwrap_or(0)))
 }
 
-/// "38.8408, 0.1057", "38,8408; 0,1057", "38°50'27"N 0°6'20"E" → [latitude, longitude]. `O` means east.
+/// Full plus code such as "8FWH4HX8+QR" → the middle of its area. Short ones need a town and are no point yet.
+fn plus_code(q: &str) -> Option<LatLon> {
+    let (head, tail) = q.split_once('+')?;
+    if head.len() != 8 || !(2..=7).contains(&tail.len()) {
+        return None;
+    }
+    let digits: Vec<f64> = head.chars().chain(tail.chars())
+        .map(|c| "23456789CFGHJMPQRVWX".find(c.to_ascii_uppercase()).map(|i| i as f64)).collect::<Option<_>>()?;
+    let (mut lat, mut lon, mut size) = (-90.0, -180.0, 20.0);
+    for pair in digits[..10].chunks(2) {
+        lat += pair[0] * size;
+        lon += pair[1] * size;
+        size /= 20.0;
+    }
+    // Ten digits give a square, each further one a cell of its 5 rows and 4 columns.
+    let (mut high, mut wide) = (size * 20.0, size * 20.0);
+    for d in &digits[10..] {
+        (high, wide) = (high / 5.0, wide / 4.0);
+        lat += (d / 4.0).floor() * high;
+        lon += d % 4.0 * wide;
+    }
+    let (lat, lon) = (lat + high / 2.0, lon + wide / 2.0);
+    (lat < 90.0 && lon < 180.0).then_some([lat, lon])
+}
+
+/// "38.8408, 0.1057", "38,8408; 0,1057", "38°50'27"N 0°6'20"E", "lat 38.8408 lon 0.1057" or a full plus code
+/// → [latitude, longitude]. `O` means east.
 /// Each half needs decimals, a degree sign or a compass direction: "Calle 5 10" is not a point.
 pub fn coordinate(q: &str) -> Option<LatLon> {
     if q.len() > 80 {
         return None;
     }
-    let q = q.trim().trim_end_matches('.');
+    if let Some(at) = plus_code(q.trim()) {
+        return Some(at);
+    }
+    let low = q.to_lowercase();
+    // Longest first, or "itude" would be left over.
+    let place = |names: &[&'static str]| names.iter().find_map(|n| low.find(n).map(|i| (i, *n)));
+    if let (Some((a, lat)), Some((b, lon))) = (place(&["latitude", "lat"]), place(&["longitude", "long", "lng", "lon"])) {
+        let mut both = low.clone();
+        if b < a {
+            // Latitude first, before anything is read. The labels stand in front of their numbers or behind them.
+            let edge = |c: char| c.is_whitespace() || ",;/.()[]".contains(c);
+            let (x, y) = low.split_at(if low[..b].trim_matches(edge).is_empty() { a } else { b + lon.len() });
+            both = format!("{} {}", y.trim_matches(edge), x.trim_matches(edge));
+        }
+        return coordinate(&both.replacen(lat, " ", 1).replacen(lon, " ", 1).replace([':', '='], " "));
+    }
+    let q = q.trim().trim_end_matches('.').trim_matches(['(', ')', '[', ']']);
     // With a dot in the text commas separate, without one they are decimal marks.
     let dot = q.contains('.');
     let s: Vec<char> = q
@@ -353,7 +395,7 @@ pub fn coordinate(q: &str) -> Option<LatLon> {
         .collect();
     let is = |i: usize, f: &dyn Fn(char) -> bool| s.get(i).is_some_and(|&c| f(c));
     let skip = |i: &mut usize, seps: bool| {
-        while is(*i, &|c| c.is_whitespace() || seps && matches!(c, ',' | ';')) {
+        while is(*i, &|c| c.is_whitespace() || seps && matches!(c, ',' | ';' | '/')) {
             *i += 1;
         }
     };
@@ -397,7 +439,8 @@ pub fn coordinate(q: &str) -> Option<LatLon> {
                 let mut j = *i;
                 skip(&mut j, false);
                 if let Some((part, _)) = number(&mut j)
-                    && eat(&mut j, mark)
+                    // "N 50° 33.277": with a compass direction the mark of the minutes may lack.
+                    && (eat(&mut j, mark) || mark == '\'' && !is(j, &|c| c == '°') && (dir.is_some() || is(j + 1, &|c| "NSEWO".contains(c))))
                 {
                     if part >= 60.0 {
                         return None;
@@ -444,6 +487,22 @@ fn drop_range(q: &str) -> String {
         }
     }
     out
+}
+
+/// Brands whose pieces alone say nothing, as one word: "A.T.U", "C&A", "Mc Donalds". And the letters if it was spelled.
+fn brand(q: &[String]) -> Option<(Vec<String>, String)> {
+    let letter = |w: &String| w.len() == 1 && w.bytes().all(|b| b.is_ascii_lowercase());
+    let mut out = q.to_vec();
+    if let Some(i) = q.windows(2).position(|w| letter(&w[0]) && letter(&w[1])) {
+        let n = q[i..].iter().take_while(|w| letter(w)).count();
+        let whole = q[i..i + n].concat();
+        out.splice(i..i + n, [whole.clone()]);
+        return Some((out, whole));
+    }
+    let i = q.iter().position(|w| w == "mc").filter(|i| i + 1 < q.len())?;
+    let rest = out.remove(i + 1);
+    out[i].push_str(&rest);
+    Some((out, String::new()))
 }
 
 /// "10 D", "10/D" → "10d"; "10 bis" and "10bis" → "10" (the data has no such suffix).
@@ -707,25 +766,25 @@ impl Search {
         s.get(at + 2..at + 2 + len).and_then(|b| std::str::from_utf8(b).ok()).unwrap_or("")
     }
 
+    /// The entries of a word, ascending; `v` is its value in the map.
+    fn list(&self, v: u64) -> &[u32] {
+        let (at, n) = ((v >> 32) as usize, v as u32 as usize);
+        self.posts().get(at..at + n).unwrap_or_default()
+    }
+
     /// All words of the file that match `q`, with quality 0..=1.
     fn lookup(&self, q: &str, last: bool, fuzzy: bool, mut each: impl FnMut(&[u32], f32)) {
         let Ok(map) = self.map() else { return };
-        let mut hit = |v: u64, score: f32| {
-            let (at, n) = ((v >> 32) as usize, v as u32 as usize);
-            if let Some(p) = self.posts().get(at..at + n) {
-                each(p, score);
-            }
-        };
         let exact = map.get(q);
         if let Some(v) = exact {
             // A single letter is almost always a word just begun.
-            hit(v, if last && q.len() == 1 { 0.75 } else { 1.0 });
+            each(self.list(v), if last && q.len() == 1 { 0.75 } else { 1.0 });
         }
         let mut s = map.search(fst::automaton::Str::new(q).starts_with()).into_stream();
         while let Some((k, v)) = s.next() {
             if k.len() > q.len() {
                 let full = q.len() as f32 / k.len() as f32;
-                hit(v, if last { 0.72 + 0.2 * full } else { 0.55 + 0.3 * full });
+                each(self.list(v), if last { 0.72 + 0.2 * full } else { 0.55 + 0.3 * full });
             }
         }
         let max = match q.chars().count() {
@@ -736,7 +795,17 @@ impl Search {
         };
         // "Ohlsdorfer Friedhof" is called "Friedhof Ohlsdorf" in the data.
         if let Some(v) = q.strip_suffix("er").filter(|w| w.len() > 4).and_then(|w| map.get(w)) {
-            hit(v, 0.9);
+            each(self.list(v), 0.9);
+        }
+        // "McDonalds" is written "McDonald's". A word the map knows itself is no slip: "Carrer Pescadors" is not "Carrer Pescador".
+        if let Some(v) = q.strip_suffix('s').filter(|w| w.len() > 4).and_then(|w| map.get(w)) {
+            if exact.is_none() {
+                each(self.list(v), 0.97);
+            } else if let Some(s) = map.get("s") {
+                let s = self.list(s);
+                let named: Vec<u32> = self.list(v).iter().filter(|i| s.binary_search(i).is_ok()).copied().collect();
+                each(&named, 0.97);
+            }
         }
         if !fuzzy || max == 0 || q.bytes().any(|b| b.is_ascii_digit()) {
             return;
@@ -746,14 +815,26 @@ impl Search {
             let d = state.dist(last, q.len().min(LEN - 1));
             if d > 0 && d <= max {
                 let full = q.len().min(k.len()) as f32 / k.len().max(q.len()) as f32;
-                hit(v, 0.55 + 0.2 * full - 0.12 * d as f32);
+                each(self.list(v), 0.55 + 0.2 * full - 0.12 * d as f32);
             }
         }
     }
 
+    fn begins(&self, w: &str) -> bool {
+        self.map().is_ok_and(|m| m.search(fst::automaton::Str::new(w).starts_with()).into_stream().next().is_some())
+    }
+
     pub fn find(&self, req: &SearchReq) -> Vec<Hit> {
         let q = words(&drop_range(&req.q));
-        let typed = self.find_words(req, q.clone());
+        // No name begins like "mcmutual": then "MC Mutual" is two words, and "mutual" alone would pass as a typo of it.
+        let known = |w: &String| !w.starts_with("mc") || self.begins(w.strip_suffix('s').unwrap_or(w));
+        if let Some((whole, initials)) = brand(&q).filter(|(whole, initials)| !initials.is_empty() || whole.iter().all(known)) {
+            let meant = self.find_words(req, whole, &initials);
+            if meant.first().is_some_and(|h| !h.partial) {
+                return meant;
+            }
+        }
+        let typed = self.find_words(req, q.clone(), "");
         if typed.first().is_some_and(|h| !h.partial) {
             return typed;
         }
@@ -766,16 +847,17 @@ impl Search {
         if thing.iter().all(|w| is_stop(w)) {
             return typed;
         }
-        let mut meant = self.find_words(req, thing.clone());
+        let mut meant = self.find_words(req, thing.clone(), "");
         if growing && meant.first().is_none_or(|h| h.partial) {
             thing.pop();
-            meant = self.find_words(req, thing);
+            meant = self.find_words(req, thing, "");
         }
         // Not a sentence after all, just a name with such a word in it.
         if meant.first().is_none_or(|h| h.partial) { typed } else { meant }
     }
 
-    fn find_words(&self, req: &SearchReq, mut q: Vec<String>) -> Vec<Hit> {
+    /// `initials` is the word of `q` that was typed as single letters.
+    fn find_words(&self, req: &SearchReq, mut q: Vec<String>, initials: &str) -> Vec<Hit> {
         q.truncate(10);
         join_numbers(&mut q);
         let only_numbers = q.iter().all(|w| house_number(w).is_some());
@@ -807,6 +889,8 @@ impl Search {
                 s.trade = vec![];
                 PHRASES.iter().filter(|o| o.0 == *p).for_each(|o| s.kind[o.1] = 1.0);
                 (s.weight, s.optional) = (1.0, false);
+            } else if q[i] == initials {
+                s = Scores { name: self.spelled(initials), kind: [0.0; KINDS.len()], trade: vec![], weight: 1.0, optional: false };
             }
             scores.push(s);
             i += len;
@@ -892,6 +976,23 @@ impl Search {
             }
         }
         out
+    }
+
+    /// Names with these initials: "ATU" as a word, "A.T.U" letter by letter, as it stands in the index too.
+    fn spelled(&self, initials: &str) -> Vec<f32> {
+        let mut name = vec![0.0; self.entries().len()];
+        let Ok(map) = self.map() else { return name };
+        let list = |w: &str| map.get(w).map_or(&[][..], |v| self.list(v));
+        let letters: Vec<String> = initials.chars().map(String::from).collect();
+        // The rarest letter is enough to look through: "c" also stands for every "Carrer".
+        let rarest = letters.iter().map(|w| list(w)).min_by_key(|l| l.len()).unwrap_or_default();
+        let whole = |i: &&u32| self.entries().get(**i as usize).is_some_and(|e| words(self.string(e.name)).windows(letters.len()).any(|w| w == letters));
+        for &i in list(initials).iter().chain(rarest.iter().filter(whole)) {
+            if let Some(slot) = name.get_mut(i as usize) {
+                *slot = 1.0;
+            }
+        }
+        name
     }
 
     /// Points of query word `q[i]` for every entry and every category.
@@ -1031,7 +1132,8 @@ impl Search {
         found
             .into_iter()
             .filter(|(_, i)| {
-                req.open_at.is_none_or(|t| hours::status(self.string(i.hours), t, req.tz_s, country).0 == Open::Open)
+                let e = &entries[i.entry as usize];
+                req.open_at.is_none_or(|t| hours::status(self.string(i.hours), t, req.tz_s, country, deg(e.lat, e.lon)).0 == Open::Open)
             })
             .take(limit)
             .map(|(d, i)| Place { dist_m: Some(d), ..self.detail(i, time, req.tz_s, country) })
@@ -1045,7 +1147,7 @@ impl Search {
     fn detail(&self, i: &Info, time: Option<i64>, tz_s: i32, country: &str) -> Place {
         let e = &self.entries()[i.entry as usize];
         let spec = self.string(i.hours);
-        let (open, next) = time.map(|t| hours::status(spec, t, tz_s, country)).map_or((None, None), |(o, n)| (Some(o), n));
+        let (open, next) = time.map(|t| hours::status(spec, t, tz_s, country, deg(e.lat, e.lon))).map_or((None, None), |(o, n)| (Some(o), n));
         // The file comes from the network; the app opens what stands here.
         let web = Some(self.string(i.web)).filter(|w| w.starts_with("https://") || w.starts_with("http://"));
         Place {
@@ -1262,7 +1364,26 @@ mod tests {
         }
         assert_eq!(coordinate("-33.5, -70.25"), Some([-33.5, -70.25]));
         assert_eq!(coordinate("33.5 S 70.25 W"), Some([-33.5, -70.25]));
+        for q in ["(38.8408, 0.1057)", "[38.8408 0.1057]", "38.8408 / 0.1057", "lat 38.8408 lon 0.1057", "Lat: 38.8408, Lng: 0.1057", "longitude=0.1057 latitude=38.8408",
+            "Longitude: 0.1057 E, Latitude: 38.8408 N", "(lon 0,1057; lat 38,8408)", "0.1057 lon, 38.8408 lat"] {
+            let at = coordinate(q).unwrap_or_else(|| panic!("{q}"));
+            assert!(dist(at, here) < 1.0, "{q}: {at:?}");
+        }
+        for (q, at) in [("lon -120.5 lat 35.5", [35.5, -120.5]), ("lon=151.2 lat=-33.8", [-33.8, 151.2]), ("Lng: 151.2 E / Lat: 33.8 S", [-33.8, 151.2])] {
+            assert_eq!(coordinate(q), Some(at), "{q}");
+        }
+        assert_eq!(coordinate("lon 35.5 lat -120.5"), None);
+        for q in ["N 38° 50.45 E 000° 6.333", "38° 50.45 N, 0° 6.333 E", "N 38° 50.45' E 0° 6.333"] {
+            let at = coordinate(q).unwrap_or_else(|| panic!("{q}"));
+            assert!(dist(at, [38.84083, 0.10556]) < 3.0, "{q}: {at:?}");
+        }
+        // The examples of the open location code itself.
+        for (q, at) in [("7FG49QCJ+2V", [20.3700625, 2.7821875]), ("7fg49q00+", [0.0, 0.0]), ("8FVC2222+22", [47.0000625, 8.0000625]), ("7FG49QCJ+2VX", [20.3701125, 2.782234375])] {
+            let found = coordinate(q);
+            assert!(if at[0] == 0.0 { found.is_none() } else { found.is_some_and(|f| dist(f, at) < 0.1) }, "{q}: {found:?}");
+        }
         for q in [
+            "lat 38.8408", "(Dénia)", "WMFX+2V Fulda", "WMFX+2V", "8FVC2222+2A", "8FVC2222+2", "38° 0.5 0.1",
             "Calle 5 10", "5 10", "38 0", "38.8408", "38,8408", "10 D", "12-14", "91.0, 0.0", "0.0, 181.0", "38.8 N 0.1 S", "-38.8 S 0.1 E",
             "38°61'N 0°E", "38.8408, 0.1057 Dénia", "Jungfernstieg 7", "", "°", "N E", "38..8 0..1", &"1.0 ".repeat(100),
         ] {
@@ -1297,6 +1418,23 @@ mod tests {
         assert_eq!(all(&s, "carrer 9 d'octubre 5")[0].0, "Carrer 9 d'Octubre 5");
         let s = streets(&[("Sector Carrer 24", 0, &[]), ("Sector Carrer 4", 10_000, &[(24, 0)])]);
         assert_eq!(all(&s, "sector carrer 24")[0], ("Sector Carrer 24".into(), "street".into(), None));
+    }
+
+    #[test]
+    fn spelled_brands() {
+        let s = streets(&[("Carrer d'Alacant", 0, &[]), ("C&A", 100, &[]), ("Calle A", 50, &[]), ("A.T.U", 300, &[]), ("Atunara", 400, &[]), ("McDonald's", 500, &[]), ("Parkhaus Mc", 600, &[]), ("ATU Teile", 700, &[]), ("Mc Cafe", 800, &[])]);
+        for (q, name) in [("C&A", "C&A"), ("c & a", "C&A"), ("A.T.U", "A.T.U"), ("a t u", "A.T.U"), ("A.T.U Teile", "ATU Teile"), ("Mc Donalds", "McDonald's"), ("Mc Donald's", "McDonald's"), ("Mc Cafe", "Mc Cafe"), ("Calle A", "Calle A")] {
+            assert_eq!(all(&s, q).first().map(|h| h.0.as_str()), Some(name), "{q}");
+        }
+    }
+
+    /// The last letter makes another name of it, and what is written like typed wins over what lies nearer.
+    #[test]
+    fn a_plural_is_not_the_singular() {
+        let s = streets(&[("Carrer Pescador", 0, &[]), ("Carrer Pescadors", 500_000, &[]), ("Mutual de Conductors", 0, &[]), ("MC Mutual", 500_000, &[]), ("McDonald's", 0, &[]), ("McDonalds", 500_000, &[]), ("Mercadona", 100, &[])]);
+        for (q, name) in [("Carrer Pescadors", "Carrer Pescadors"), ("Carrer Pescador", "Carrer Pescador"), ("MC Mutual", "MC Mutual"), ("McDonalds", "McDonald's"), ("Mc Donalds", "McDonald's"), ("Mercadonas", "Mercadona")] {
+            assert_eq!(all(&s, q).first().map(|h| h.0.as_str()), Some(name), "{q}");
+        }
     }
 
     #[test]

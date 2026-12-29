@@ -2,7 +2,9 @@
 //   node --test tools/requests-test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { MAX_AGE_DAYS, MAX_ASSETS, MAX_DUE, MAX_PER_DAY, MAX_PER_RUN, MAX_TRIES, boxAround, covered, due, findTown, merge, parseMessages, parsePlace, plan, record, request, sound, townIndex } from './requests.mjs';
+import { readFileSync } from 'node:fs';
+import { mapRequestTitle } from '../web/go/logic.js';
+import { MAX_AGE_DAYS, MAX_ASSETS, MAX_DUE, MAX_PER_DAY, MAX_PER_RUN, MAX_TRIES, PREFIX, answers, boxAround, covered, due, findTown, merge, parseIssues, parseMessages, parsePlace, plan, record, request, sound, townIndex } from './requests.mjs';
 
 const line = (id, message, event = 'message') => JSON.stringify({ id, event, message: typeof message === 'string' ? message : JSON.stringify(message) });
 const empty = { seen: {}, builds: [] };
@@ -92,11 +94,44 @@ test('built ones are done, failed ones are tried MAX_TRIES times', async () => {
   assert.deepEqual(record(state, {}, 0, 1e9 + 3 * 86400), { seen: {}, builds: [] });
 });
 
-test('a geocoder that is down leaves the request, one that finds nothing fails it', async () => {
+test('a geocoder that is down leaves the request, one that finds nothing ends it', async () => {
   const down = await run([{ id: 'a', q: 'Elche' }], { geocode: async () => { throw new Error('503'); } });
   assert.deepEqual(down, { items: [], outcomes: {} });
   const none = await run([{ id: 'a', q: 'Nowhereville' }], { geocode: async () => null });
-  assert.deepEqual(none.outcomes, { a: 'failed' });
+  assert.deepEqual(none.outcomes, { a: 'unknown' });
+  assert.deepEqual((await run([{ id: 'a', q: 'Nowhereville' }], { state: record(empty, none.outcomes, 0, 1e9), geocode: () => assert.fail('asked again') })).items, []);
+});
+
+test('issues with the prefix are requests, the oldest first', () => {
+  const issue = (number, title) => ({ number, title });
+  assert.deepEqual(parseIssues([
+    issue(9, `${PREFIX} ${'x'.repeat(80)}`), issue(8, `${PREFIX} ${'x'.repeat(81)}`), issue(7, 'Map request:'), issue(6, 'Map request: turned\u202eround'),
+    issue(5, 'map request:Elche, Spain'), issue(4, 'Map request: 38.3, -0.5'), issue(3, 'The Map request: button'), issue(2, 'bug: Map request: Elche'), issue(1, mapRequestTitle('Elche')),
+  ]), [
+    { id: 'issue-1', q: 'Elche' }, { id: 'issue-4', at: [38.3, -0.5] }, { id: 'issue-5', q: 'Elche, Spain' },
+    { id: 'issue-6' }, { id: 'issue-7' }, { id: 'issue-8' }, { id: 'issue-9', q: 'x'.repeat(80) },
+  ]);
+});
+
+test('website, issue template and workflow use the same prefix', () => {
+  const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
+  assert.ok(read('../.github/ISSUE_TEMPLATE/map.md').includes(`\ntitle: "${PREFIX} "\n`));
+  assert.ok(read('../.github/workflows/regions.yml').includes(`startsWith(github.event.issue.title, '${PREFIX}')`));
+  assert.ok(read('../web/go/index.html').includes('name="template" value="map.md"'));
+});
+
+test('an issue is answered once it is settled, and again if it is still open', async () => {
+  const issues = [{ id: 'issue-1', at: [38.5, -0.5] }, { id: 'issue-2' }, { id: 'issue-3', at: [50, 8] }, { id: 'ntfy', at: [38.5, -0.5] }];
+  const got = await run(issues, { boxes: [[38, -1, 39, 0]] });
+  assert.deepEqual(got.outcomes, { 'issue-1': 'covered', 'issue-2': 'unknown', ntfy: 'covered' });
+  assert.deepEqual(got.items.map((i) => i.request), ['issue-3']);
+  const outcomes = { ...got.outcomes, 'issue-3': 'failed' };
+  let state = record(empty, outcomes, 1, 1e9);
+  assert.deepEqual(answers(outcomes, state), [['1', 'covered'], ['2', 'unknown']]);
+  assert.deepEqual((await run(issues, { state })).outcomes, { 'issue-1': 'covered', 'issue-2': 'unknown' });
+  for (let i = 1; i < MAX_TRIES; i++) state = record(state, { 'issue-3': 'failed' }, 1, 1e9);
+  assert.deepEqual(answers({ 'issue-3': 'failed' }, state), [['3', 'failed']]);
+  assert.deepEqual((await run([issues[2]], { state })), { items: [], outcomes: { 'issue-3': 'failed' } });
 });
 
 test('a town is found by any of its names, the country decides between namesakes', () => {

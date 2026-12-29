@@ -15,7 +15,7 @@ private func way(_ kind: Kind, _ min: Int, _ steps: [Step] = [Step(i: 0, m: 0, t
     var fail: Err?
     func here() async -> LatLon? { at }
     func search(_ q: String) async throws -> [Hit] { [PLACE].filter { $0.name.contains(q) } }
-    func online(_ q: String, _ local: [Hit]) async -> [OnlineHit] { [] }
+    func online(_ q: String, _ local: [Hit]) async -> Web { Web(q: q) }
     func routes(from: LatLon, to: Hit?, roundMin: Int?) async throws -> [Route] {
         if let fail { throw CoreError(err: fail) }
         guard to != nil else { return [way(.round, roundMin ?? 0)] }
@@ -180,8 +180,8 @@ private final class Phone: GuidePlatform, Announcing {
         let store = store()
         let web = Hit(name: "Carrer del Web 1", area: "Dénia", kind: "address", at: [38.84, 0.11])
         store.setSpot(.home, PLACE)
-        XCTAssertEqual(carFound("", store, hits: [], web: [], limit: 12).map(\.title), [PLACE.name])
-        let found = carFound(text("spot_home"), store, hits: [PLACE], web: [OnlineHit(hit: web, source: .photon)], limit: 12)
+        XCTAssertEqual(carFound("", store, hits: [], web: Web(q: ""), limit: 12).map(\.title), [PLACE.name])
+        let found = carFound(text("spot_home"), store, hits: [PLACE], web: Web(q: "", hits: [OnlineHit(hit: web, source: .photon)]), limit: 12)
         XCTAssertEqual(found.map(\.title), [PLACE.name, web.name])
         XCTAssertEqual(found.last?.detail, "Dénia, Photon")
     }
@@ -191,7 +191,7 @@ private final class Phone: GuidePlatform, Announcing {
         let other = [38.83, 0.12]
         store.setFavourite(PLACE.at, Hit(name: "Oma", at: PLACE.at))
         store.setFavourite(other, Hit(name: "Tennis", at: other))
-        XCTAssertEqual(carFound("enni", store, hits: [], web: [], limit: 12).first?.title, "Tennis")
+        XCTAssertEqual(carFound("enni", store, hits: [], web: Web(q: "enni"), limit: 12).first?.title, "Tennis")
     }
 
     func testWidgetLinks() async {

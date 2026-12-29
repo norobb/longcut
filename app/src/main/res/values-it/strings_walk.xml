@@ -37,6 +37,7 @@
     <string name="walk_why_quiet">Tranquillo, poco traffico</string>
     <string name="walk_why_shade">All’ombra</string>
     <string name="walk_why_lit">Vie illuminate</string>
+    <string name="walk_why_lit_estimated">Vie illuminate (stima)</string>
     <string name="walk_delete">Elimina uscita</string>
     <string name="walk_delete_title">Eliminare questa uscita?</string>
     <string name="walk_delete_text">Sparirà per sempre da questo telefono. Ciò che Longcut ha imparato dalla tua risposta resta.</string>

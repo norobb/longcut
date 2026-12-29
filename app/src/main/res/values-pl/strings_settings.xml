@@ -31,11 +31,11 @@
     <string name="settings_regions_none">Nic jeszcze nie pobrano</string>
     <string name="settings_language">Język aplikacji</string>
     <string name="settings_privacy">Prywatność</string>
-    <string name="settings_privacy_text">Mapy, trasy i prowadzenie działają w telefonie. Longcut łączy się z siecią, by pobierać regiony, dla wyszukiwania w sieci, zdjęć, opinii, zdjęć satelitarnych i aktualizacji oraz dla usług ustawionych z kluczem. Po włączeniu opcji „Mapa i trasy online” OpenFreeMap widzi, jaki obszar mapy oglądasz, a BRouter (brouter.de) otrzymuje zapytania o odcinki dróg wzdłuż twojej trasy. Logowanie przez Google jest opcjonalne: Longcut pyta wtedy Google o twoje imię i nazwisko, adres e-mail, zdjęcie i najbliższe wydarzenia z twojego własnego kalendarza. Wydarzenia nie są zapisywane. Wszystko można zostawić wyłączone. Zgłoszenie wychodzi tylko, gdy je wyślesz.</string>
+    <string name="settings_privacy_text">Mapy, trasy i prowadzenie działają w telefonie. Longcut łączy się z siecią, by pobierać regiony, dla wyszukiwania w sieci, zdjęć, opinii, zdjęć satelitarnych i aktualizacji oraz dla usług ustawionych z kluczem. Po włączeniu opcji „Mapa i trasy online” OpenFreeMap widzi, jaki obszar mapy oglądasz, a BRouter (brouter.de) otrzymuje zapytania o odcinki dróg wzdłuż twojej trasy. Logowanie przez Google jest opcjonalne: Longcut pyta wtedy Google o twoje imię i nazwisko, adres e-mail, zdjęcie i najbliższe wydarzenia z twojego własnego kalendarza. Wydarzenia nie są zapisywane. Wszystko można zostawić wyłączone. Gdy otwierasz, udostępniasz lub wklejasz krótki link Google Maps, Longcut pyta Google, dokąd on prowadzi. Zgłoszenie wychodzi tylko, gdy je wyślesz.</string>
     <string name="settings_about">O aplikacji</string>
     <string name="settings_sources">Źródła i licencje</string>
     <string name="settings_version">Wersja</string>
-    <string name="settings_privacy_text_play">Mapy, trasy i prowadzenie działają w telefonie. Longcut łączy się z siecią, by pobierać regiony, dla wyszukiwania w sieci, zdjęć, opinii i zdjęć satelitarnych oraz dla usług ustawionych z kluczem. Po włączeniu opcji „Mapa i trasy online” OpenFreeMap widzi, jaki obszar mapy oglądasz, a BRouter (brouter.de) otrzymuje zapytania o odcinki dróg wzdłuż twojej trasy. Logowanie przez Google jest opcjonalne: Longcut pyta wtedy Google o twoje imię i nazwisko, adres e-mail, zdjęcie i najbliższe wydarzenia z twojego własnego kalendarza. Wydarzenia nie są zapisywane. Wszystko można zostawić wyłączone. Zgłoszenie wychodzi tylko, gdy je wyślesz.</string>
+    <string name="settings_privacy_text_play">Mapy, trasy i prowadzenie działają w telefonie. Longcut łączy się z siecią, by pobierać regiony, dla wyszukiwania w sieci, zdjęć, opinii i zdjęć satelitarnych oraz dla usług ustawionych z kluczem. Po włączeniu opcji „Mapa i trasy online” OpenFreeMap widzi, jaki obszar mapy oglądasz, a BRouter (brouter.de) otrzymuje zapytania o odcinki dróg wzdłuż twojej trasy. Logowanie przez Google jest opcjonalne: Longcut pyta wtedy Google o twoje imię i nazwisko, adres e-mail, zdjęcie i najbliższe wydarzenia z twojego własnego kalendarza. Wydarzenia nie są zapisywane. Wszystko można zostawić wyłączone. Gdy otwierasz, udostępniasz lub wklejasz krótki link Google Maps, Longcut pyta Google, dokąd on prowadzi. Zgłoszenie wychodzi tylko, gdy je wyślesz.</string>
     <string name="car_on">Samochód pokazuje Longcut</string>
     <string name="car_off">Samochód jeszcze nie pokazuje Longcut</string>
     <string name="car_on_long">Twój samochód może pokazywać Longcut.</string>
@@ -51,4 +51,9 @@
     <string name="car_guiding">Najpierw zakończ prowadzenie.</string>
     <string name="car_failed">Nie udało się. Spróbuj ponownie.</string>
     <string name="car_note">Samochód pokazuje tylko aplikacje, które wyglądają jak ze sklepu Play. Aktualizacja to zachowa, jeśli Shizuku działa; inaczej zrób to potem jeszcze raz.</string>
+    <string name="links_title">Otwieranie linków Google Maps</string>
+    <string name="links_on">Otwierają się w Longcut</string>
+    <string name="links_off">Jeszcze nie otwierają się w Longcut</string>
+    <string name="links_how">1. W Google Maps wyłącz „Otwieraj obsługiwane linki” albo wybierz tam „W przeglądarce”.\n2. W Longcut stuknij „Dodaj link” i zaznacz wszystkie.\n\nLinki nie będą się już otwierać w Google Maps. Niektóre aplikacje otwierają Google Maps bezpośrednio albo pokazują linki we własnej przeglądarce: wtedy udostępnij link do Longcut lub wklej go w wyszukiwaniu.</string>
+    <string name="links_browser">Otwórz w przeglądarce</string>
 </resources>

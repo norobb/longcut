@@ -39,7 +39,7 @@ import io.github.norobb.longcut.data.AiError
 import io.github.norobb.longcut.data.AiException
 import io.github.norobb.longcut.data.Nearby
 import io.github.norobb.longcut.data.aiCall
-import io.github.norobb.longcut.data.needsOnline
+import io.github.norobb.longcut.data.wantsOnline
 import io.github.norobb.longcut.data.Wish
 import io.github.norobb.longcut.data.wish
 import io.github.norobb.longcut.ui.AppModel
@@ -50,6 +50,7 @@ import io.github.norobb.longcut.ui.place.hit
 import io.github.norobb.longcut.ui.place.offsetAt
 import io.github.norobb.longcut.ui.place.title
 import io.github.norobb.longcut.ui.search.askOnline
+import io.github.norobb.longcut.ui.search.enterTarget
 import io.github.norobb.longcut.ui.sign.IconTap
 import io.github.norobb.longcut.ui.sign.Waiting
 import io.github.norobb.longcut.ui.settings.ListPage
@@ -101,9 +102,9 @@ fun WishPage(m: AppModel) {
                     }.orEmpty()
                     val w = aiCall { on -> wish(account, words, near.map { Nearby(it.title(res), it.kind) }, on = on) }
                     val place = w.destination?.let { d ->
-                        val local = try { m.core.search(SearchReq(d, here, 1)).map { it.named(res) } } catch (_: CoreError) { emptyList() }
-                        val web = if (m.settings.onlineSearch && needsOnline(d, local)) askOnline(d, here, lang, local).hits.firstOrNull()?.hit else null
-                        web ?: local.firstOrNull { !it.partial }
+                        val local = try { m.core.search(SearchReq(d, here, 3)).map { it.named(res) } } catch (_: CoreError) { emptyList() }
+                        val web = if (m.settings.onlineSearch && wantsOnline(d, local)) askOnline(d, here, lang, local).hits else emptyList()
+                        enterTarget(d, local, web) ?: local.firstOrNull { !it.partial }
                     }
                     WishState.Ready(w, place, w.via.associateWith { near[it - 1].hit(res) })
                 } catch (e: AiException) {

@@ -31,6 +31,25 @@ fun get(url: String, max: Int = 512 * 1024, on: (HttpURLConnection) -> Unit = {}
     }
 }
 
+/** Where an address sends one on to, null if nowhere. Only the header is asked for, and nothing is followed. Blocking. */
+fun location(url: String): String? {
+    require(url.startsWith("https://"))
+    val c = connect(url)
+    try {
+        c.requestMethod = "HEAD"
+        c.instanceFollowRedirects = false
+        c.readTimeout = 12_000
+        c.setRequestProperty("User-Agent", AGENT)
+        return when (val code = c.responseCode) {
+            in 300..399 -> c.getHeaderField("Location")
+            200, 404, 410 -> null
+            else -> throw IOException("HTTP $code")
+        }
+    } finally {
+        c.disconnect()
+    }
+}
+
 /** Blocking. False if it did not arrive. */
 internal fun post(url: String, body: String, vararg headers: Pair<String, String>): Boolean = try {
     val c = URI(url).toURL().openConnection() as HttpURLConnection

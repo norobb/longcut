@@ -56,7 +56,7 @@ struct NavStart {
 fn arg<T: DeserializeOwned>(v: Value) -> Result<T, Err> {
     serde_json::from_value(v).map_err(|_| Err::BadRequest)
 }
-/// Time and offset from place requests: outside of this no calendar computes anything useful.
+/// Time and offset for opening hours: outside of this no calendar computes anything useful.
 fn clock(time: Option<i64>, tz_s: i32) -> Result<(), Err> {
     if time.is_none_or(|t| (0..1 << 38).contains(&t)) && tz_s.unsigned_abs() <= 18 * 3600 { Ok(()) } else { Err(Err::BadRequest) }
 }
@@ -155,11 +155,13 @@ impl Engine {
                 valid(r.from)?;
                 valid(r.to)?;
                 r.via.iter().try_for_each(|&p| valid(p))?;
+                r.tz_s.map_or(Ok(()), |tz| clock(Some(r.time), tz))?;
                 self.timed(|x| x.route(&r))
             }
             "round" => {
                 let r: RoundReq = arg(c.p)?;
                 valid(r.from)?;
+                r.tz_s.map_or(Ok(()), |tz| clock(Some(r.time), tz))?;
                 self.timed(|x| x.round(&r))
             }
             "cameras" => {

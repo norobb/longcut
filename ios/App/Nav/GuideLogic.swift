@@ -15,6 +15,34 @@ func lastActive(_ s: Session) -> Int { max(s.started, s.state?.lastT ?? 0) }
 
 func expired(_ s: Session, _ now: Int) -> Bool { now - lastActive(s) > RESUME_MS }
 
+/// As near as this, straight and along the way, letting go of the car means having parked.
+private let PARKED_M = 300.0
+private let PARKED_LEFT_M = 1000.0
+/// Faster than this, in m/s, nobody has parked: only the connection is gone.
+private let PARKED_SPEED = 3.0
+/// Older than this, a position says nothing about standing: the garage has no GPS.
+private let PARKED_FIX_MS = 10_000
+/// A position vaguer than this, in metres, says nothing about where the car stands: in the garage only the network has one.
+private let PARKED_ACC_M = 50.0
+
+/// `fix` if it is exact enough, else the `last` one that was. Without a measured speed the way since then gives it.
+func sure(_ fix: Fix, _ last: Fix?) -> Fix? {
+    if !(fix.acc < PARKED_ACC_M) { return last }
+    guard fix.speed == nil, let last else { return fix }
+    let s = Double(fix.elapsedMs - last.elapsedMs) / 1000
+    if s <= 0 { return last }
+    var moved = fix
+    moved.speed = meters(last.at, fix.at) / s
+    return moved
+}
+
+/// The car lets go here, `now` on the clock of `elapsedMs`: is that the end of the drive?
+func parkedAt(_ s: GuideState, _ now: Int) -> Bool {
+    guard s.session.profile == .car, s.session.walkedM > 100, let fix = s.sure, let view = s.view, let end = s.session.route.line.last,
+          view.leftM <= PARKED_LEFT_M, meters(fix.at, end) <= PARKED_M else { return false }
+    return (fix.speed ?? 0) < PARKED_SPEED || now - fix.elapsedMs > PARKED_FIX_MS
+}
+
 /// Round trips are never recomputed: the destination would be the start and the loop gone. A shared one only gets led back to.
 func mayReroute(_ kind: Kind, offRoute: Bool, running: Bool, now: Int, last: Int, shared: Bool = false) -> Bool {
     (kind != .round || shared) && offRoute && !running && now - last >= REROUTE_MS
@@ -178,6 +206,8 @@ func joined(_ done: Route?, _ next: Route) -> Route {
     out.pois = done.pois + next.pois.map { var p = $0; p.m += done.lenM; return p }
     var warn = done.warn
     for w in next.warn where !warn.contains(w) { warn.append(w) }
+    // One part certainly dark: the estimate about the other adds nothing.
+    if warn.contains(.dark) { warn.removeAll { $0 == .darkEstimated } }
     out.warn = warn
     out.steps = next.steps
     return out

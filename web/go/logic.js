@@ -173,3 +173,6 @@ export function follows(found, since) {
   // At its start there is nothing to skip.
   return m < FOLLOW || m - (since ?? m) >= FOLLOW || (since == null ? m : Math.min(since, m));
 }
+
+/** The title of the issue that asks for a map; the beginning is PREFIX in tools/requests.mjs. */
+export const mapRequestTitle = (town) => `Map request: ${town}`;

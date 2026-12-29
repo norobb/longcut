@@ -44,11 +44,11 @@ final class SettingsTests: XCTestCase {
         s.avoid = [.ferry, .toll, .unpaved, .motorway]
         XCTAssertEqual(s.avoiding(.foot), [.ferry, .unpaved])
         XCTAssertEqual(s.avoiding(.car), Avoid.allCases)
-        let req = RouteReq(from: [0, 0], to: [0, 0], profile: .car, taste: [], time: 0, maxS: 60, avoid: s.avoiding(.car))
+        let req = RouteReq(from: [0, 0], to: [0, 0], profile: .car, taste: [], time: 0, maxS: 60, avoid: s.avoiding(.car), tzS: 3600)
         let wire = try Core.encode("route", req)
         XCTAssertTrue(wire.contains(#""avoid":["toll","motorway","ferry","unpaved"]"#), wire)
         // Defaults are sent, nulls are left out, names are the core's.
-        XCTAssertTrue(wire.contains(#""max_s":60"#), wire)
+        XCTAssertTrue(wire.contains(#""max_s":60"#) && wire.contains(#""tz_s":3600"#), wire)
         XCTAssertTrue(wire.contains(#""via":[]"#), wire)
         XCTAssertFalse(wire.contains("heading"), wire)
         let places = try Core.encode("places", PlacesReq(at: [0, 0], openAt: 5, tzS: 3600))

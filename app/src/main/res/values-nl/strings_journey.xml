@@ -50,7 +50,7 @@
     <string name="voice_auto">Systeemstem: automatisch</string>
     <string name="voice_nth">Systeemstem %1$d van %2$d</string>
     <string name="voice_next_hint">Tik voor de volgende stem en luister ernaar.</string>
-    <string name="shared_unknown">Deze tekst zegt niet waar de plek is. Korte Google-links ook niet: deel de volledige link of de coördinaten.</string>
+    <string name="shared_unknown">Hier staat niet waar de plek is. Deel de plek zelf of de coördinaten.</string>
     <string name="shared_here">Op de kaart tonen</string>
     <string name="widget_places_name">Waarheen?</string>
     <string name="widget_places_description">Je waarschijnlijkste bestemmingen, met één tik.</string>

@@ -53,6 +53,8 @@ pub struct RouteReq {
     pub live: Vec<Live>,
     /// Also send it when rerouting.
     pub avoid: Vec<Avoid>,
+    /// Offset of local time to UTC in seconds; without it opening hours of gates and parks do not count.
+    pub tz_s: Option<i32>,
 }
 
 /// Jam or closure: a line in the direction of travel.
@@ -78,6 +80,8 @@ pub struct RoundReq {
     pub seed: u32,
     pub live: Vec<Live>,
     pub avoid: Vec<Avoid>,
+    /// As in `RouteReq`.
+    pub tz_s: Option<i32>,
 }
 
 /// Speed cameras in a viewport `[south, west, north, east]` or along a route.
@@ -161,7 +165,8 @@ pub struct Seg {
 /// Stretch on which a feature is clearly present.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 pub struct Why {
-    /// `sea`, `promenade`, `water`, `forest`, `green`, `historic`, `view`, `quiet`, `shade`, `lit`
+    /// `sea`, `promenade`, `water`, `forest`, `green`, `historic`, `view`, `quiet`, `shade`, `lit`,
+    /// `lit_estimated` (more than a tenth of it on ways without a `lit` tag)
     pub k: String,
     pub m: f64,
 }
@@ -214,6 +219,12 @@ pub struct Step {
     pub class: u8,
     /// Roundabout exit, 0 = none.
     pub exit: u8,
+    /// Roundabout: degrees driven around it, 90 = right, 180 = straight on, 270 = left, 360 = back; 0 = not known.
+    #[serde(default)]
+    pub angle: u16,
+    /// Metres from the entry of the roundabout to its exit.
+    #[serde(default)]
+    pub ring_m: f32,
     /// Exit number (`junction:ref`), else empty.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub exit_ref: String,
@@ -251,6 +262,10 @@ pub enum Warn {
     FarSnap,
     /// The upper bound `max_s` cannot be met even directly.
     Late,
+    /// Leads through a gate or park that is closed by then, and there was no way around.
+    Closed,
+    /// Instead of `Dark` when it rests on ways without a `lit` tag.
+    DarkEstimated,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, Default)]
@@ -414,6 +429,8 @@ pub struct NavState {
     pub weak: bool,
     /// Smoothed GPS speed in m/s, if the device provides one.
     pub speed: Option<f64>,
+    /// Standing without a break since then.
+    pub still_since: Option<i64>,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]

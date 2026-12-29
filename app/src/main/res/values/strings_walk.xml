@@ -36,6 +36,7 @@
     <string name="walk_why_quiet">Quiet, little traffic</string>
     <string name="walk_why_shade">In the shade</string>
     <string name="walk_why_lit">Lit paths</string>
+    <string name="walk_why_lit_estimated">Lit paths (estimated)</string>
     <string name="walk_delete">Delete trip</string>
     <string name="walk_delete_title">Delete this trip?</string>
     <string name="walk_delete_text">It will be removed from this phone for good. What Longcut learned from your answer stays.</string>

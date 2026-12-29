@@ -237,4 +237,5 @@ private val WHY = mapOf(
     "sea" to R.string.walk_why_sea, "promenade" to R.string.walk_why_promenade, "water" to R.string.walk_why_water,
     "historic" to R.string.walk_why_historic, "view" to R.string.walk_why_view, "forest" to R.string.walk_why_forest,
     "green" to R.string.walk_why_green, "quiet" to R.string.walk_why_quiet, "shade" to R.string.walk_why_shade, "lit" to R.string.walk_why_lit,
+    "lit_estimated" to R.string.walk_why_lit_estimated,
 )

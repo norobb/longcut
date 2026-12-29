@@ -7,6 +7,54 @@ private struct SharedRoute: Identifiable {
     let route: Route
 }
 
+/// The real road sign: red ring and black number, or at 255 the black stripes that lift every limit.
+/// It keeps its colours at night, like the sign beside the road. The twin of ui/sign/LimitDisc.kt.
+private struct LimitDisc: View {
+    let kmh: Int
+
+    var body: some View {
+        let ink = Color(uiColor: UIColor(hex: Sign.ink.light))
+        let sheet = Color(uiColor: UIColor(hex: Sign.sheet.light))
+        let rowan = Color(uiColor: UIColor(hex: Sign.rowan.light))
+        let digits = "\(shown(kmh))"
+        return Canvas { context, canvas in
+            let s = canvas.width
+            let c = s / 2
+            func disc(_ r: CGFloat, _ color: Color) {
+                context.fill(Path(ellipseIn: CGRect(x: c - r, y: c - r, width: 2 * r, height: 2 * r)), with: .color(color))
+            }
+            if kmh == 255 {
+                disc(c, ink)
+                disc(c * 0.95, sheet)
+                var turned = context
+                turned.translateBy(x: c, y: c)
+                turned.rotate(by: .degrees(-45))
+                for i in -2...2 {
+                    let y = CGFloat(i) * s * 0.075
+                    let half = sqrt(c * c * 0.92 - y * y)
+                    var stripe = Path()
+                    stripe.move(to: CGPoint(x: -half, y: y))
+                    stripe.addLine(to: CGPoint(x: half, y: y))
+                    turned.stroke(stripe, with: .color(ink), lineWidth: s * 0.035)
+                }
+                return
+            }
+            // The white rim lifts the ring off a dark map.
+            disc(c, sheet)
+            disc(c * 0.95, rowan)
+            disc(c * 0.73, sheet)
+            let font = parkFont(.body, 800, size: s * (digits.count > 2 ? 0.36 : 0.5))
+            let number = context.resolve(Text(digits).font(Font(font as CTFont)).foregroundStyle(ink))
+            // By the height of the digits; the line's box has more room above than below.
+            let top = c + font.capHeight / 2 - number.firstBaseline(in: canvas)
+            context.draw(number, at: CGPoint(x: c, y: top), anchor: .top)
+        }
+        .frame(width: 56, height: 56)
+        .accessibilityElement()
+        .accessibilityLabel(limitWords(kmh))
+    }
+}
+
 struct GuideView: View {
     let guide: Guide
     let state: GuideState
@@ -20,6 +68,8 @@ struct GuideView: View {
     @State private var armed = false
     @State private var sharing: SharedRoute? = nil
     @ScaledMetric private var bigIcon: CGFloat = 72
+    /// How wide "too fast" may stand beside the sign, as on Android.
+    @ScaledMetric(relativeTo: .headline) private var tooFast: CGFloat = 96
 
     var body: some View {
         GeometryReader { box in
@@ -220,20 +270,29 @@ struct GuideView: View {
 
     private var extras: some View {
         HStack(alignment: .bottom, spacing: 12) {
-            if let sign = speedSign(state) { speed(sign) }
+            if let sign = speedSign(state) { speed(sign).layoutPriority(sign.disc == nil ? 0 : 1) }
             VStack(alignment: .trailing, spacing: 12) {
                 if !following {
-                    PlainButton(filled: true, action: { following = true }) {
-                        Icon("ic_locate")
-                        Text(text("guide_center"))
+                    // Beside speed and limit the words may not fit; then the icon alone, before a word breaks apart.
+                    ViewThatFits(in: .horizontal) {
+                        centreButton(words: true)
+                        centreButton(words: false)
                     }
-                    .accessibilityIdentifier("center")
                 }
                 if let ahead = poiAhead(state) { highlight(ahead.poi, ahead.inM) }
             }
             .frame(maxWidth: .infinity, alignment: .trailing)
         }
         .padding(12)
+    }
+
+    private func centreButton(words: Bool) -> some View {
+        PlainButton(filled: true, action: { following = true }) {
+            Icon("ic_locate")
+            if words { Text(text("guide_center")) }
+        }
+        .accessibilityLabel(text("guide_center"))
+        .accessibilityIdentifier("center")
     }
 
     private func highlight(_ poi: RoutePoi, _ inM: Double) -> some View {
@@ -253,17 +312,26 @@ struct GuideView: View {
 
     /// Too fast also stands there as words, not only as a colour.
     private func speed(_ sign: SpeedSign) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text("\(sign.speed)").park(.largeTitle, 800, most: 1.3).monospacedDigit()
-            Text(text(speedUnit)).park(.subheadline, 700, most: 1.3)
-            if let limit = sign.limit { Text(limit).park(.headline, 600, most: 1.3) }
-            if sign.over { Text(text("drive_too_fast")).park(.headline, 700, most: 1.3) }
+        HStack(alignment: .bottom, spacing: 8) {
+            VStack(alignment: .leading, spacing: 0) {
+                Text("\(sign.speed)").park(.largeTitle, 800, most: 1.3).monospacedDigit().fixedSize()
+                Text(text(speedUnit)).park(.subheadline, 700, most: 1.3).fixedSize()
+                if let limit = sign.limit { Text(limit).park(.headline, 600, most: 1.3) }
+                if sign.over { Text(text("drive_too_fast")).park(.headline, 700, most: 1.3).frame(maxWidth: wrapped(sign), alignment: .leading) }
+            }
+            .foregroundStyle(sign.over ? Sign.ground.color : Sign.ink.color)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 8)
+            .background(sign.over ? Sign.rowan.color : Sign.sheet.color, in: RoundedRectangle(cornerRadius: 12))
+            if let disc = sign.disc { LimitDisc(kmh: disc) }
         }
-        .foregroundStyle(sign.over ? Sign.ground.color : Sign.ink.color)
-        .padding(.horizontal, 16)
-        .padding(.vertical, 8)
-        .background(sign.over ? Sign.rowan.color : Sign.sheet.color, in: RoundedRectangle(cornerRadius: 12))
         .accessibilityElement(children: .combine)
+    }
+
+    /// Beside the sign long words wrap rather than crush the rest. Short ones get no frame: it would only widen them.
+    private func wrapped(_ sign: SpeedSign) -> CGFloat? {
+        let wide = (text("drive_too_fast") as NSString).size(withAttributes: [.font: parkFont(.headline, 700)]).width > 96
+        return sign.disc != nil && wide ? min(tooFast, 96 * 1.3) : nil
     }
 
     // MARK: Controls

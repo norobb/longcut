@@ -72,6 +72,8 @@ struct RouteReq: Encodable, Sendable {
     /// Stops in this order, at most 10.
     var via: [LatLon] = []
     var avoid: [Avoid] = []
+    /// Offset of local time to UTC, filled in by `Core`: opening hours of gates and parks count with it.
+    var tzS: Int? = nil
 }
 
 /// Jam or closure as a line in the direction of travel.
@@ -137,6 +139,8 @@ struct RoundReq: Encodable, Sendable {
     var seed = 0
     var live: [Live] = []
     var avoid: [Avoid] = []
+    /// As in `RouteReq`.
+    var tzS: Int? = nil
 }
 
 // `nav_start` sends a route back to the core, so every field is kept.
@@ -193,6 +197,10 @@ struct Step: Codable, Sendable, Equatable {
     @Or var name = ""
     @Or var `class` = 0
     @Or var exit = 0
+    /// Roundabout: degrees driven around it, 90 = right, 180 = straight on, 270 = left; 0 = not known.
+    @Or var angle = 0
+    /// Metres from the entry of the roundabout to its exit.
+    @Or var ringM = 0.0
     /// Number of the motorway exit; only for cars.
     var exitRef: String? = nil
     /// Signpost, else empty.
@@ -202,8 +210,10 @@ struct Step: Codable, Sendable, Equatable {
 }
 
 enum Warn: String, Codable, Sendable {
-    case danger, dark, stairs, push, ferry, mountain, late
+    case danger, dark, stairs, push, ferry, mountain, late, closed
     case farSnap = "far_snap"
+    /// Instead of `dark` when it rests on ways without a `lit` tag.
+    case darkEstimated = "dark_estimated"
 }
 
 struct Routes: Codable, Sendable {
@@ -342,6 +352,8 @@ struct NavState: Blank {
     var weak = false
     /// Smoothed measured speed in m/s.
     var speed: Double? = nil
+    /// Standing without a break since then.
+    var stillSince: Int? = nil
 
     init() {}
 
@@ -363,6 +375,7 @@ struct NavState: Blank {
         c.read(.peakM, into: &peakM)
         c.read(.weak, into: &weak)
         c.read(.speed, into: &speed)
+        c.read(.stillSince, into: &stillSince)
     }
 }
 

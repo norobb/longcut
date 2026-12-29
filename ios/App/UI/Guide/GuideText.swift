@@ -105,6 +105,9 @@ func poiAhead(_ s: GuideState) -> (poi: RoutePoi, inM: Double)? {
 /// Measured speed and, where known, the limit; only cars have the plate, and only with a measured speed.
 struct SpeedSign: Equatable {
     var speed: Int
+    /// The signposted limit in km/h, 255 where there is none; drawn as the road sign.
+    var disc: Int? = nil
+    /// A guess from the kind of road is no sign, so it stays in words.
     var limit: String? = nil
     var over = false
 }
@@ -114,10 +117,17 @@ func speedSign(_ s: GuideState) -> SpeedSign? {
     let limit = s.aside ? nil : s.limit
     let max = limit.limitKmh
     var sign = SpeedSign(speed: shown(s.kmh), over: max > 0 && s.kmh > max + 1)
-    if limit?.kmh == 255 {
-        sign.limit = text("drive_no_limit")
-    } else if max > 0 {
-        sign.limit = text(limit?.assumed == true ? "drive_limit_assumed" : "drive_limit") + " \(shown(max))"
+    if let limit, limit.kmh > 0 {
+        if !limit.assumed {
+            sign.disc = limit.kmh
+        } else {
+            sign.limit = limit.kmh == 255 ? text("drive_no_limit") : text("drive_limit_assumed") + " \(shown(limit.kmh))"
+        }
     }
     return sign
+}
+
+/// The words for the sign: "limit 50".
+func limitWords(_ kmh: Int) -> String {
+    kmh == 255 ? text("drive_no_limit") : text("drive_limit") + " \(shown(kmh))"
 }

@@ -777,7 +777,8 @@ pub fn rules(tags: &Tags, land: Land, at: u16) -> Option<Rules> {
     set(tag(tags, "highway") == Some("motorway_link"), flag::MOTORWAY_LINK);
     let private = matches!(tag(tags, "service"), Some("driveway" | "drive-through" | "emergency_access")) || w.on(place::INDUSTRIAL) && class == Class::Service;
     set(dest || private && !opened, flag::DESTINATION);
-    let lit = tag(tags, "lit");
+    // "unknown" is also what the road cells say for a value they cannot name.
+    let lit = tag(tags, "lit").filter(|v| *v != "unknown");
     let street = road(class) && !matches!(class, Class::Service | Class::Trunk | Class::Motorway) || class == Class::Pedestrian || tag(tags, "footway").is_some();
     set(lit.map_or(w.urban && street, |v| !matches!(v, "no" | "disused")), flag::LIT);
     set(lit.is_some(), flag::LIT_KNOWN);
@@ -1098,7 +1099,9 @@ mod tests {
         assert_eq!(r("highway=footway surface=asphalt smoothness=horrible").surface, Surface::Gravel);
         assert_eq!(r("highway=path bicycle=designated").class, Class::Cycleway);
         assert!(r("highway=residential lit=no").flags & (flag::LIT | flag::LIT_KNOWN) == flag::LIT_KNOWN);
-        assert_eq!(rules(&tags("highway=residential"), De, URBAN).unwrap().flags, flag::LIT | flag::SPEED_ASSUMED);
+        for t in ["highway=residential", "highway=residential lit=unknown"] {
+            assert_eq!(rules(&tags(t), De, URBAN).unwrap().flags, flag::LIT | flag::SPEED_ASSUMED);
+        }
         assert_eq!(ferry(&tags("route=ferry foot=yes bicycle=yes")).unwrap().access, 0xBB);
         assert!(ferry(&tags("route=ferry foot=yes name=Alsterkreuzfahrt:_Jungfernstieg")).is_none());
         assert!(ferry(&tags("route=ferry foot=customers")).is_none());

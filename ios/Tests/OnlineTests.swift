@@ -17,6 +17,13 @@ private func portal(_ number: Int, _ ext: String, lat: Double = 38.84, type: Str
     """
 }
 
+private func feature(_ name: String, _ city: String? = nil, _ rest: String = "", at: String = "10.0,50.0") -> String {
+    let props = ["\"name\":\"\(name)\"", city.map { "\"city\":\"\($0)\"" }, rest.isEmpty ? nil : rest].compactMap { $0 }.joined(separator: ",")
+    return "{\"geometry\":{\"coordinates\":[\(at)]},\"properties\":{\(props)}}"
+}
+
+private func answer(_ features: String...) -> Data { Data("{\"features\":[\(features.joined(separator: ","))]}".utf8) }
+
 private final class Asked: @unchecked Sendable { var urls: [String] = [] }
 
 final class OnlineTests: XCTestCase {
@@ -148,10 +155,189 @@ final class OnlineTests: XCTestCase {
         var partial = hit("Rathaus")
         partial.partial = true
         XCTAssertTrue(needsOnline("Hamburg Rathaus", [partial]))
+        // Short brands are whole words, and a number stands in the name.
+        XCTAssertTrue(needsOnline("dm Dénia", [hit("Dmitri-Schule", "school"), hit("Dmitri-Halle", "school")]))
+        XCTAssertFalse(needsOnline("dm Dénia", [hit("dm-drogerie markt", "shop")]))
+        XCTAssertFalse(needsOnline("Bar", [hit("Zum Anker", "bar"), hit("Kneipe", "bar")]))
+        XCTAssertTrue(needsOnline("Straße des 17. Juni 135", [hit("Brücke des 18. Juni", "bridge")]))
+        XCTAssertFalse(needsOnline("Moenckebergstrasse 7", [hit("Mönckebergstraße 7", "address")]))
+    }
+
+    func testAKindInFrontOfTheNameStaysLocal() {
+        let soho = [Hit(name: "Soho", area: "Dénia", kind: "bar", at: [38.8, 0.1]), Hit(name: "Simo Barber Shop", area: "Barri Faroleta, Dénia", kind: "shop", at: [38.8, 0.1])]
+        XCTAssertFalse(needsOnline("bar soho", soho))
+        XCTAssertEqual(enterTarget("bar soho", soho, [])?.name, "Soho")
+        XCTAssertEqual(ranked("bar soho", soho, nil).map(\.0.name), ["Soho", "Simo Barber Shop"])
+    }
+
+    func testASmallTownFarAwayDoesNotReplaceWhatIsHere() async throws {
+        let local = [Hit(name: "Salon du Bloc", area: "Hamburg", kind: "sports", at: [53.6, 9.9]), Hit(name: "Svenos Salon", area: "Hamburg", kind: "shop", at: [53.6, 9.9])]
+        func ask(_ towns: String...) async throws -> [OnlineHit] {
+            let data = Data("{\"features\":[\(towns.joined(separator: ","))]}".utf8)
+            return try await online("Salon", [53.55, 9.99], "de", local) { _ in data }
+        }
+        func town(_ name: String, _ value: String, _ at: String) -> String { feature(name, nil, #""type":"city","osm_value":"\#(value)""#, at: at) }
+        let far = try await ask(town("Salon", "town", "76.0,30.0"), town("Salon-de-Provence", "town", "5.1,43.6"))
+        XCTAssertEqual(enterTarget("Salon", local, far)?.name, "Salon du Bloc")
+        // Still on offer, below the own hits.
+        XCTAssertEqual(ranked("Salon", local, Web(q: "Salon", hits: far)).map(\.0.name), ["Salon du Bloc", "Svenos Salon", "Salon", "Salon-de-Provence"])
+        // Near enough, or a city.
+        let near = try await ask(town("Salon", "town", "9.7,50.5"))
+        XCTAssertEqual(enterTarget("Salon", local, near)?.name, "Salon")
+        let city = try await ask(town("Salon", "city", "76.0,30.0"))
+        XCTAssertEqual(enterTarget("Salon", local, city)?.name, "Salon")
+    }
+
+    func testAServiceThatFailsIsNotAskedAgain() async throws {
+        let asked = Asked()
+        _ = try? await online("Calle Mayor 3, 03111 Vila", [38.84, 0.1], "es") { asked.urls.append($0); throw HttpError() }
+        XCTAssertEqual(asked.urls.map { URL(string: $0)?.host }, ["photon.komoot.io", "www.cartociudad.es"])
+    }
+
+    func testTownsOutsideTheMapsAreFound() async throws {
+        let local = [Hit(name: "Kieler Straße", area: "Hamburg", kind: "street", at: [53.6, 9.9])]
+        XCTAssertFalse(needsOnline("Kiel", local))
+        XCTAssertTrue(asksTown("Kiel", local))
+        XCTAssertFalse(asksTown("Kiel 24103", local))
+        XCTAssertFalse(asksTown("Kiel", [Hit(name: "Kiel", kind: "place", at: [54.3, 10.1])]))
+        func town(_ value: String) -> String { #""type":"city","osm_value":"\#(value)","countrycode":"DE""# }
+        let asked = Asked()
+        let own = [Hit(name: "Halle B", area: "Hamburg", kind: "street", at: [53.6, 9.9])]
+        let towns = answer(feature("Halle", nil, town("village")), feature("Halle an der Ems", nil, town("town"), at: "8.4,52.0"),
+                           feature("Halle (Saale)", nil, town("city"), at: "12.0,51.5"), feature("Hallenberg", nil, town("town"), at: "8.6,51.1"))
+        let hits = try await online("Halle", nil, "de", own) { url in
+            asked.urls.append(url)
+            return towns
+        }
+        XCTAssertEqual(asked.urls.count, 1)
+        XCTAssertTrue(asked.urls[0].contains("&layer=city"))
+        XCTAssertEqual(hits.map(\.hit.name), ["Halle (Saale)", "Halle an der Ems"])
+        XCTAssertEqual(enterTarget("Halle", own, hits)?.name, "Halle (Saale)")
+        // The beaches around, not a town called so.
+        let beaches = ["A", "B"].map { Hit(name: "Platja \($0)", kind: "beach", at: [38.8, 0.1]) }
+        let strand = [OnlineHit(hit: Hit(name: "Strand", area: "Norge", kind: "place", at: [59.0, 6.0]), source: .photon, town: true)]
+        XCTAssertEqual(enterTarget("Strand", beaches, strand)?.name, "Platja A")
+        XCTAssertEqual(order("Strand", beaches, Web(q: "Strand", hits: strand)), Ordered(top: [], local: beaches, rest: strand))
+        // The maps have an answer: no net is no error then.
+        let offline = try await online("Kiel", nil, "de", local) { _ in throw HttpError() }
+        XCTAssertTrue(offline.isEmpty)
+    }
+
+    func testWhatPhotonMissesIsAskedOnceMore() async throws {
+        func ask(_ q: String, _ first: String, then: String) async throws -> ([String], [OnlineHit]) {
+            let asked = Asked()
+            let hits = try await online(q, nil, "de") { url in
+                if url.contains("layer=") { return answer() }
+                asked.urls.append(url)
+                return answer(asked.urls.count == 1 ? first : then)
+            }
+            return (asked.urls, hits)
+        }
+        let station = try await ask("Fulda Hbf", feature("Hohes Brauhaus", "Fulda"),
+                                    then: feature("Fulda", "Fulda", #""street":"Am Bahnhof","osm_value":"station""#))
+        XCTAssertEqual(station.0.last?.contains("q=Fulda+Bahnhof&"), true)
+        XCTAssertEqual(station.0.last?.contains("osm_tag=railway%3Astation"), true)
+        XCTAssertEqual(enterTarget("Fulda Hbf", [], station.1)?.name, "Fulda")
+        let firm = try await ask("Muster & Cie. KG Gütersloh", feature("Muster", "München"), then: feature("Muster", "Gütersloh", at: "8.3,51.9"))
+        XCTAssertEqual(firm.0.last?.contains("q=Muster+G%C3%BCtersloh&"), true)
+        let market = try await ask("Media Markt Fulda", feature("MediaMarkt", "Backnang"), then: feature("MediaMarkt", "Fulda", at: "9.6,50.5"))
+        XCTAssertEqual(market.0.last?.contains("q=MediaMarkt+Fulda&"), true)
+        // Found at once, or nothing to rewrite: one question.
+        let found = try await ask("Hbf Fulda", feature("Fulda Hauptbahnhof", "Fulda"), then: "")
+        XCTAssertEqual(found.0.count, 1)
+        let plain = try await ask("Burg Fulda", feature("Burg", "Kassel"), then: "")
+        XCTAssertEqual(plain.0.count, 1)
+    }
+
+    func testShopsAreFoundByNameAndAddress() async throws {
+        let shop = answer(feature("Edeka", "Fulda", #""street":"Musterstraße","housenumber":"3","locality":"Westend""#))
+        let q = "Edeka, Musterstraße 3, 36037 Fulda"
+        let hits = try await online(q, nil, "de") { _ in shop }
+        XCTAssertEqual(hits.map(\.hit.name), ["Musterstraße 3"])
+        XCTAssertEqual(hits.first?.hit.area, "Edeka, Fulda")
+        XCTAssertEqual(enterTarget(q, [], hits), hits.first?.hit)
+        let west = try await online("Musterstrasse 3 Westend", nil, "de") { _ in shop }
+        XCTAssertEqual(west.first?.hit.area, "Westend, Fulda")
+    }
+
+    func testFullSpanishAddresses() async throws {
+        func house(_ muni: String, _ code: String, _ street: String = "EXEMPLE") -> String {
+            #"{"type":"portal","address":"PARTIDA \#(street) 72, Barri (\#(muni))","portalNumber":72,"muni":"\#(muni)","province":"Alacant/Alicante","postalCode":"\#(code)","lat":38.8,"lng":0.1}"#
+        }
+        let asked = Asked()
+        func ask(_ q: String, _ found: String, _ on: @escaping @Sendable (String) -> Bool) async throws -> [OnlineHit] {
+            asked.urls = []
+            return try await online(q, nil, "en") { url in
+                if !url.contains("cartociudad") {
+                    return answer(feature("", "Vila", #""street":"Carrer Altre","housenumber":"72","countrycode":"ES","postcode":"03111""#))
+                }
+                asked.urls.append(url.components(separatedBy: "&q=")[1])
+                return Data("[\(on(url) ? found : "")]".utf8)
+            }
+        }
+        // The postcode filters; neither it nor province or country stand in the text.
+        let q = "Partida Exemple, 72, 03111, Alicante, Spain"
+        let hits = try await ask(q, house("Vila", "03111")) { $0.contains("filter") }
+        XCTAssertEqual(asked.urls, ["Partida+Exemple+72&cod_postal_filter=03111"])
+        XCTAssertEqual(enterTarget(q, [], hits)?.name, "Partida Exemple 72")
+        XCTAssertEqual(hits.first?.hit.area, "Alacant/Alicante, Vila")
+        // Then the town, then the street alone.
+        let full = "Partida Exemple 72, 03111 Vila, Alicante, Spain"
+        let far = try await ask(full, house("Altra", "03555")) { $0.hasSuffix("Exemple+72") }
+        XCTAssertEqual(asked.urls, ["Partida+Exemple+72&cod_postal_filter=03111", "Partida+Exemple+72+Vila", "Partida+Exemple+72"])
+        XCTAssertNil(enterTarget(full, [], far))
+        // The street itself before one that has a word more.
+        let two = try await ask(q, house("Vila", "03111", "MIQUEL EXEMPLE") + "," + house("Vila", "03111")) { _ in true }
+        XCTAssertEqual(enterTarget(q, [], two)?.name, "Partida Exemple 72")
+        // The same number somewhere else, by its postcode, is offered but never opened.
+        let other = try await ask(q, house("Altra", "03555")) { $0.hasSuffix("Exemple+72") }
+        XCTAssertEqual(other.filter { $0.source == .carto }.map(\.elsewhere), [true])
+        XCTAssertNil(enterTarget(q, [], other))
+    }
+
+    func testEnterNeverJumpsBlindly() {
+        func web(_ name: String, _ area: String = "", _ kind: String = "place") -> OnlineHit {
+            OnlineHit(hit: Hit(name: name, area: area, kind: kind, at: [50, 9]), source: .photon)
+        }
+        XCTAssertNil(enterTarget("Mirador del Bosc Est, 03111 Vila, Alicante, Spain", [], [web("Mirador Alt", "Vila"), web("el Bosc", "Vila")]))
+        XCTAssertEqual(enterTarget("Munich", [], [web("München")])?.name, "München")
+        // Not every number is one of a house.
+        let terminal = web("Terminal 2", "Flughafen München")
+        XCTAssertEqual(enterTarget("Flughafen München Terminal 2", [], [web("Terminalstraße 2", "Flughafen München", "address"), terminal]), terminal.hit)
+        // The map has that street here: the same one in another town is not meant.
+        let here = Hit(name: "Musterweg", area: "Hamburg", kind: "street", at: [53.5, 10], missing: "9")
+        XCTAssertNil(enterTarget("Musterweg 9", [here], [web("Musterweg 9", "Kiel", "address")]))
+        // A brand of two letters goes before what only begins alike, on the phone and in the car.
+        let lookalike = [Hit(name: "Dmitri-Schule", area: "Fulda", kind: "school", at: [50.5, 9.7])]
+        let dm = web("dm", "Fulda")
+        XCTAssertEqual(enterTarget("dm Fulda", lookalike, [dm]), dm.hit)
+        XCTAssertNil(enterTarget("dm Fulda", lookalike, []))
+        XCTAssertEqual(ranked("dm Fulda", lookalike, Web(q: "dm Fulda", hits: [dm])).map(\.0.name), ["dm", "Dmitri-Schule"])
     }
 
     func testEnterNeedsEveryWordOfTheQuery() {
         XCTAssertTrue(covers("Madrid Prado", Hit(name: "Museo Nacional del Prado", area: "Madrid, Spain", kind: "museum", at: [0, 0])))
+        func hit(_ name: String, _ area: String, _ kind: String = "place", _ country: String? = nil) -> Hit {
+            Hit(name: name, area: area, kind: kind, at: [0, 0], countryCode: country)
+        }
+        let right: [(String, Hit)] = [
+            ("Musterstrasse 12 Karlsruhe", hit("Musterstraße 12", "Karlsruhe", "address")),
+            ("Koenigsallee 6 Duesseldorf", hit("Königsallee 6", "Düsseldorf", "address")),
+            ("Mc Donalds Fulda", hit("McDonald’s", "Fulda")),
+            ("A.T.U Fulda", hit("ATU", "Fulda")),
+            ("C&A Fulda", hit("C&A", "Fulda")),
+            ("Beispiel & Co. KG Fulda", hit("Beispiel GmbH", "Fulda")),
+            ("Fulda Hbf", hit("Fulda", "Am Bahnhof 3, Fulda", "station")),
+            ("Plaza Mayor 3, Villa, Spain", hit("Plaza Mayor 3", "Villa, España", "address", "ES")),
+        ]
+        for (q, h) in right { XCTAssertTrue(covers(q, h), q) }
+        let wrong: [(String, Hit)] = [
+            ("Obi Fulda", hit("Obinger Weg", "Fulda", "street")),
+            ("Hamburg Hbf", hit("Hamburg Dammtor", "Hamburg", "station")),
+            ("Muster KG Fulda", hit("Beispiel KG", "Carl-Muster-Straße, Fulda")),
+            ("Plaza Mayor 3, Villa, Portugal", hit("Plaza Mayor 3", "Villa, España", "address", "ES")),
+        ]
+        for (q, h) in wrong { XCTAssertFalse(covers(q, h), q) }
         XCTAssertFalse(covers("Hamburg Rathaus", Hit(name: "Rathaus", area: "Dénia", kind: "place", at: [0, 0])))
     }
 }

@@ -9,28 +9,50 @@ use rayon::prelude::*;
 use std::collections::{HashMap, HashSet, hash_map::Entry};
 use longcut_core::api::{Profile, Taste};
 use longcut_core::cost::{Ctx, bearing, dist};
-use longcut_core::format::{Ban, Class, Edge, Half, Node, REV, Raw, Sign, Surface, access as bit, feat, flag};
+use longcut_core::format::{Ban, Class, Edge, Half, Hours, Node, REV, Raw, Sign, Surface, access as bit, feat, flag};
 use longcut_core::route::{deg, project};
 
 /// Longer edges are split so features and heights fit the spot.
 const MAX_M: f64 = 400.0;
 /// Smaller cut-off networks are blocked per profile.
 const ISLAND_M: f64 = 20_000.0;
+/// A point counts as inside a park only this far behind its border: ways along the fence often wobble over the line.
+const FENCE_M: f64 = 3.0;
 
 /// What the graph needs from OSM.
 pub fn wants_way(t: &Tags) -> bool {
     let is = |k: &str, v: &[&str]| tag(t, k).is_some_and(|x| v.contains(&x));
-    tag(t, "highway").is_some() || is("man_made", &["pier"]) || is("route", &["ferry"]) || area_bits(t) != 0 || beaches::wants_way(t)
+    tag(t, "highway").is_some() || is("man_made", &["pier"]) || is("route", &["ferry"]) || area_bits(t) != 0 || timed_area(t).is_some() || beaches::wants_way(t)
 }
 pub fn wants_node(t: &Tags) -> bool {
     ["barrier", "entrance", "door"].iter().any(|k| tag(t, k).is_some()) || signal(t) != 0 || matches!(tag(t, "highway"), Some("speed_camera" | "motorway_junction"))
 }
 pub fn wants_rel(t: &Tags) -> bool {
     area_bits(t) != 0
+        || timed_area(t).is_some()
         || beaches::wants_rel(t)
         || tag(t, "route") == Some("ferry") && tag(t, "type") == Some("route")
         || tag(t, "type") == Some("multipolygon") && tag(t, "highway").is_some()
         || tag(t, "type").is_some_and(|v| v == "enforcement" || v.starts_with("restriction"))
+}
+
+fn hours(t: &Tags) -> Option<&str> {
+    tag(t, "opening_hours").filter(|h| *h != "24/7")
+}
+
+/// Hours of a gate people walk through. Those of lift gates and bollards are mostly meant for vehicles.
+fn timed_gate(t: &Tags) -> Option<&str> {
+    let gate = match tag(t, "barrier") {
+        Some(b) => matches!(b, "gate" | "sliding_gate" | "wicket_gate" | "kissing_gate" | "turnstile" | "full-height_turnstile" | "entrance"),
+        None => ["entrance", "door"].iter().any(|k| tag(t, k).is_some()),
+    };
+    hours(t).filter(|_| gate)
+}
+
+/// Hours of a park or cemetery, which close it as a whole.
+fn timed_area(t: &Tags) -> Option<&str> {
+    let is = |k, v: &[&str]| tag(t, k).is_some_and(|x| v.contains(&x));
+    hours(t).filter(|_| is("leisure", &["park", "garden", "nature_reserve"]) || is("landuse", &["cemetery"]) || is("amenity", &["grave_yard"]))
 }
 
 /// Internal only: state of Hamburg.
@@ -202,6 +224,7 @@ fn split(pts: &[Node], sig: &[u8], least: usize) -> Vec<(Vec<Node>, Vec<u8>)> {
     out
 }
 
+#[derive(Clone)]
 struct Draft {
     a: u32,
     b: u32,
@@ -217,6 +240,8 @@ struct Draft {
     keep: u16,
     r: Rules,
     name: String,
+    /// Opening hours, empty = always open.
+    hours: String,
     up: f64,
     down: f64,
 }
@@ -248,7 +273,7 @@ pub fn build(o: &Osm, bbox: [f64; 4], land: Land, env: &Env, model: &Model) -> R
     let beach = beaches::ways(o, &walks, &closed, &|p| env.ground(p));
     eprintln!("{} beach ways", beach.ways.len());
     src.extend(beach.ways.iter().map(|(tags, ids)| Src { id: 0, tags, ferry: false, beach: true, runs: vec![ids.clone()] }));
-    let (nodes, index, mut d) = drafts(o, &src, land, &beach.nodes);
+    let (mut nodes, index, mut d) = drafts(o, &src, land, &beach.nodes);
     eprintln!("{} nodes, {} raw edges", nodes.len(), d.len());
     d.par_iter_mut().for_each(|e| {
         let s = &src[e.src as usize];
@@ -272,8 +297,14 @@ pub fn build(o: &Osm, bbox: [f64; 4], land: Land, env: &Env, model: &Model) -> R
     });
     d.retain(|e| e.r.access != 0);
     names(&src, &mut d);
+    let mut d = borders(&mut nodes, d, &timed_areas(o), &|e| street(&src[e.src as usize], e.r.class, land));
+    // On streets and squares hours are market times or bans on driving, on these they close arcades and stairs.
+    for e in d.iter_mut().filter(|e| e.hours.is_empty() && matches!(e.r.class, Class::Footway | Class::Path | Class::Steps | Class::Corridor)) {
+        e.hours = hours(src[e.src as usize].tags).unwrap_or("").into();
+    }
     climbs(&nodes, &mut d, env, &|e| src[e.src as usize].beach);
     let drawn: Vec<u32> = d.iter().map(|e| e.src).collect();
+    let times: Vec<String> = d.iter().map(|e| e.hours.clone()).collect();
     let mut raw = assemble(&nodes, d);
     islands(&mut raw);
     let (mut raw, node_to, edge_from) = compact(raw);
@@ -289,6 +320,12 @@ pub fn build(o: &Osm, bbox: [f64; 4], land: Land, env: &Env, model: &Model) -> R
         .filter_map(|n| Some((node_to[*index.get(&n.0)? as usize], tag(&n.2, "ref")?)))
         .collect();
     signs(&mut raw, &tags, &junctions);
+    let mut seen: HashMap<&str, u32> = HashMap::new();
+    for (edge, &i) in edge_from.iter().enumerate().filter(|(_, i)| !times[**i].is_empty()) {
+        let spec = *seen.entry(&times[i]).or_insert_with_key(|s| raw.add_string(s));
+        raw.hours.push(Hours { edge: edge as u32, spec });
+    }
+    eprintln!("{} edges with {} different opening hours", raw.hours.len(), seen.len());
     paint(&mut raw, env, model);
     raw
 }
@@ -430,6 +467,85 @@ fn sources(o: &Osm, land: Land) -> Vec<Src<'_>> {
     v
 }
 
+/// Streets and what belongs to them stay open, even where a park is drawn up to their middle.
+fn street(s: &Src, class: Class, land: Land) -> bool {
+    road(class) && class != Class::Service || s.ferry || s.beach || rules(s.tags, land, 0).is_some_and(|r| r.flags & (flag::SIDEPATH | flag::CROSSING) != 0)
+}
+
+/// Parks and cemeteries with opening hours, as rings.
+fn timed_areas(o: &Osm) -> Vec<(Vec<Vec<Node>>, &str)> {
+    // An area reaching out of the extract has no inside.
+    let place = |rings: Vec<Vec<i64>>| rings.iter().map(|r| r.iter().map(|&i| o.coord(i)).collect()).collect::<Option<Vec<Vec<Node>>>>().filter(|r| !r.is_empty());
+    let ways = o.ways.iter().filter(|w| w.refs.len() > 3 && w.refs.first() == w.refs.last()).filter_map(|w| timed_area(&w.tags).and_then(|h| Some((place(vec![w.refs.clone()])?, h))));
+    // Without its whole outline only the holes of a relation could be left.
+    let whole = o.rels.iter().filter(|r| r.ways.iter().all(|w| o.way(w.0).is_some()));
+    ways.chain(whole.filter_map(|r| timed_area(&r.tags).and_then(|h| Some((place(rings(r, o))?, h))))).collect()
+}
+
+/// Cuts ways where they enter or leave an area with opening hours and puts a short piece there that carries them,
+/// like at a gate. Ways `open` says yes to stay as they are, and so do those at a gate with hours of its own.
+fn borders(nodes: &mut Vec<Node>, d: Vec<Draft>, areas: &[(Vec<Vec<Node>>, &str)], open: &dyn Fn(&Draft) -> bool) -> Vec<Draft> {
+    let gates: HashSet<u32> = d.iter().filter(|e| !e.hours.is_empty()).flat_map(|e| [e.a, e.b]).collect();
+    // Where a path leaves a street or sidewalk the park begins, even if both lie on its area.
+    let outside: HashSet<u32> = d.iter().filter(|e| open(e) && e.r.flags & flag::CROSSING == 0).flat_map(|e| [e.a, e.b]).collect();
+    let boxes: Vec<[i32; 4]> = areas
+        .iter()
+        .map(|(r, _)| r.iter().flatten().fold([i32::MAX, i32::MAX, i32::MIN, i32::MIN], |b, p| [b[0].min(p.lat), b[1].min(p.lon), b[2].max(p.lat), b[3].max(p.lon)]))
+        .collect();
+    let mut out = Vec::with_capacity(d.len());
+    for e in d {
+        // Segment, fraction of it, hours.
+        let mut cuts: Vec<(usize, f64, &str)> = vec![];
+        if !gates.contains(&e.a) && !gates.contains(&e.b) {
+            for ((rings, spec), b) in areas.iter().zip(&boxes) {
+                let near = |f: fn(&Node) -> i32, lo: i32, hi: i32| e.pts.iter().any(|p| f(p) >= lo) && e.pts.iter().any(|p| f(p) <= hi);
+                if !near(|p| p.lat, b[0], b[2]) || !near(|p| p.lon, b[1], b[3]) || open(&e) {
+                    continue;
+                }
+                let within = |p: Node| inside(rings, p) && rings.iter().flat_map(|r| r.windows(2)).all(|w| project(deg(p), deg(w[0]), deg(w[1])).1 > FENCE_M);
+                let mut was = within(e.pts[0]) && !outside.contains(&e.a);
+                for (i, w) in e.pts.windows(2).enumerate() {
+                    let n = (dist(deg(w[0]), deg(w[1])) / 5.0).ceil().max(2.0);
+                    for k in 1..=n as usize {
+                        let (mut lo, mut hi) = ((k - 1) as f64 / n, k as f64 / n);
+                        let end = i + 2 == e.pts.len() && k == n as usize && outside.contains(&e.b);
+                        if (within(mix(w[0], w[1], hi)) && !end) == was {
+                            continue;
+                        }
+                        for _ in 0..6 {
+                            let t = (lo + hi) / 2.0;
+                            if within(mix(w[0], w[1], t)) == was { lo = t } else { hi = t }
+                        }
+                        cuts.push((i, hi, spec));
+                        was = !was;
+                    }
+                }
+            }
+        }
+        cuts.sort_by(|a, b| a.0.cmp(&b.0).then(a.1.total_cmp(&b.1)));
+        let (mut from, mut pts, mut sig, mut flags) = (e.a, vec![e.pts[0]], vec![e.sig[0]], e.r.flags);
+        for i in 1..e.pts.len() {
+            for (_, t, spec) in cuts.iter().filter(|c| c.0 == i - 1) {
+                let x = mix(e.pts[i - 1], e.pts[i], *t);
+                let mid = nodes.len() as u32;
+                nodes.extend([x, x]);
+                pts.push(x);
+                sig.push(0);
+                // The lights stay at the ends where they are.
+                let r = |flags| Rules { flags, ..e.r };
+                out.push(Draft { a: from, b: mid, pts: std::mem::replace(&mut pts, vec![x]), sig: std::mem::replace(&mut sig, vec![0]), r: r(flags & !flag::SIGNAL_B), ..e.clone() });
+                flags &= !flag::SIGNAL_A;
+                out.push(Draft { a: mid, b: mid + 1, pts: vec![x, x], sig: vec![0, 0], r: r(flags & !flag::SIGNAL_B), hours: (*spec).into(), ..e.clone() });
+                from = mid + 1;
+            }
+            pts.push(e.pts[i]);
+            sig.push(e.sig[i]);
+        }
+        out.push(Draft { a: from, pts, sig, r: Rules { flags, ..e.r }, ..e });
+    }
+    out
+}
+
 /// Nodes, mapping OSM node → node, and raw edges.
 fn drafts(o: &Osm, src: &[Src], land: Land, new_nodes: &[Node]) -> (Vec<Node>, HashMap<i64, u32>, Vec<Draft>) {
     let mut marks: HashMap<i64, (u16, u8)> = HashMap::new();
@@ -439,6 +555,7 @@ fn drafts(o: &Osm, src: &[Src], land: Land, new_nodes: &[Node]) -> (Vec<Node>, H
             marks.insert(*id, m);
         }
     }
+    let timed: HashMap<i64, &str> = o.nodes.iter().filter_map(|n| Some((n.0, timed_gate(&n.2)?))).collect();
     // How many line ends hang on each node? Two = simply passing through.
     let mut uses: Vec<i64> = vec![];
     for s in src.iter().filter(|s| !s.ferry) {
@@ -462,7 +579,7 @@ fn drafts(o: &Osm, src: &[Src], land: Land, new_nodes: &[Node]) -> (Vec<Node>, H
     let mut index: HashMap<i64, u32> = HashMap::new();
     let mut d: Vec<Draft> = vec![];
     let none = Rules { access: 0, class: Class::Path, surface: longcut_core::format::Surface::Paved, sac: 0, flags: 0, speed: [0; 2] };
-    let new = |a, b, pts, sig, src, block| Draft { a, b, pts, zone: vec![], sig, src, block, keep: u16::MAX, r: none, name: String::new(), up: 0.0, down: 0.0 };
+    let new = |a, b, pts, sig, src, block| Draft { a, b, pts, zone: vec![], sig, src, block, keep: u16::MAX, r: none, name: String::new(), hours: String::new(), up: 0.0, down: 0.0 };
     // Negative IDs are the nodes added for beaches.
     let pos = |id: i64| if id < 0 { new_nodes[(-1 - id) as usize] } else { o.coord(id).expect("runs contain only known nodes") };
     let allowed: Vec<u16> = src.iter().map(|s| if s.ferry { access::ferry(s.tags).map_or(0, |r| r.access) } else { 0 }).collect();
@@ -480,7 +597,7 @@ fn drafts(o: &Osm, src: &[Src], land: Land, new_nodes: &[Node]) -> (Vec<Node>, H
             for i in 1..r.len() {
                 let last = i == r.len() - 1;
                 let shut = |id: i64| marks.get(&id).map_or(0, |m| m.0);
-                if !last && count(r[i]) < 2 && shut(r[i]) == 0 {
+                if !last && count(r[i]) < 2 && shut(r[i]) == 0 && !timed.contains_key(&r[i]) {
                     continue;
                 }
                 let part = &r[start..=i];
@@ -498,7 +615,8 @@ fn drafts(o: &Osm, src: &[Src], land: Land, new_nodes: &[Node]) -> (Vec<Node>, H
                 let mut end = |id: i64, p: Node, first: bool| {
                     let block = shut(id);
                     let lonely = count(id) == 1 && (id == r[0] || id == r[r.len() - 1]);
-                    if block == 0 || lonely {
+                    let spec = timed.get(&id);
+                    if block == 0 && spec.is_none() || lonely {
                         return at(id, &mut nodes, &mut index, p);
                     }
                     nodes.push(p);
@@ -507,7 +625,7 @@ fn drafts(o: &Osm, src: &[Src], land: Land, new_nodes: &[Node]) -> (Vec<Node>, H
                     let mid = at(id, &mut nodes, &mut index, p);
                     // In the way's direction, else the piece blocks passage on one-ways.
                     let (from, to) = if first { (mid, copy) } else { (copy, mid) };
-                    d.push(new(from, to, vec![p, p], vec![0, 0], k, block));
+                    d.push(Draft { hours: spec.map_or(String::new(), |s| (*s).into()), ..new(from, to, vec![p, p], vec![0, 0], k, block) });
                     copy
                 };
                 let (a, b) = (end(part[0], pts[0], true), end(part[part.len() - 1], pts[pts.len() - 1], false));
@@ -526,7 +644,7 @@ fn drafts(o: &Osm, src: &[Src], land: Land, new_nodes: &[Node]) -> (Vec<Node>, H
                     from = to;
                 }
                 if last || junction(r[i]) || shut(r[i]) & !bit::CARS != 0 {
-                    let cars_only = |&id: &i64| shut(id) != 0 && shut(id) & !bit::CARS == 0;
+                    let cars_only = |&id: &i64| (shut(id) != 0 || timed.contains_key(&id)) && shut(id) & !bit::CARS == 0;
                     if r[zone.0..=i].iter().any(cars_only) || r[zone.0 + 1..i].iter().any(|&id| count(id) >= 2) {
                         let whole: Vec<Node> = r[zone.0..=i].iter().map(|&i| pos(i)).collect();
                         for e in d[zone.1..].iter_mut().filter(|e| e.block & !bit::CARS == 0) {
@@ -715,7 +833,7 @@ fn names(src: &[Src], d: &mut [Draft]) {
         .par_iter()
         .map(|e| {
             let foot = matches!(e.r.class, Class::Footway | Class::Path | Class::Cycleway);
-            if !e.name.is_empty() || !foot || e.r.flags & flag::CROSSING != 0 || e.block != 0 || src[e.src as usize].beach {
+            if !e.name.is_empty() || !foot || e.r.flags & flag::CROSSING != 0 || e.block != 0 || !e.hours.is_empty() || src[e.src as usize].beach {
                 return None;
             }
             let tagged = e.r.flags & flag::SIDEPATH != 0;
@@ -1079,6 +1197,91 @@ mod tests {
             k += 1;
         }
         assert!(seen.contains(&index[&3]));
+    }
+
+    /// Ways as (tags, nodes) through what is in `o`; the pieces with hours as (start, spec).
+    fn closing(o: &mut Osm, ways: &[(&[(&str, &str)], &[i64])]) -> Vec<(Node, String)> {
+        for (i, (t, refs)) in ways.iter().enumerate() {
+            o.ways.push(crate::osm::Way { id: i as i64 + 100, tags: tags(t), refs: refs.to_vec() });
+        }
+        let src = sources(o, Land::De);
+        let (mut nodes, index, mut d) = drafts(o, &src, Land::De, &[]);
+        d.iter_mut().for_each(|e| e.r = rules(src[e.src as usize].tags, Land::De, 0).unwrap());
+        let length: f64 = d.iter().map(|e| metres(&e.pts)).sum();
+        let d = borders(&mut nodes, d, &timed_areas(o), &|e| street(&src[e.src as usize], e.r.class, Land::De));
+        assert!((d.iter().map(|e| metres(&e.pts)).sum::<f64>() - length).abs() < 0.1);
+        // Nothing comes apart: every way still leads from its first to its last node, in this direction.
+        for (k, s) in src.iter().enumerate() {
+            let (mut at, end) = (index[&s.runs[0][0]], index[s.runs[0].last().unwrap()]);
+            while at != end {
+                at = d.iter().find(|e| e.src == k as u32 && e.a == at).unwrap().b;
+            }
+        }
+        d.into_iter().filter(|e| !e.hours.is_empty()).map(|e| (e.pts[0], e.hours)).collect()
+    }
+
+    /// A gate in the middle of a way gets a short piece on each side that carries the hours and lets everyone through.
+    #[test]
+    fn gates_with_hours() {
+        let at = |kind: &str| {
+            let mut o = Osm::default();
+            for (id, t) in [(1, &[][..]), (2, &[("barrier", kind), ("opening_hours", "09:00-21:00")]), (3, &[])] {
+                o.push_node(id, Node { lat: 535_500_000 + id as i32 * 1000, lon: 100_000_000 }, t);
+            }
+            closing(&mut o, &[(&[("highway", "footway")], &[1, 2, 3])])
+        };
+        let piece = (Node { lat: 535_502_000, lon: 100_000_000 }, "09:00-21:00".to_string());
+        assert_eq!(at("gate"), [piece.clone(), piece]);
+        assert_eq!(at("lift_gate"), []);
+    }
+
+    /// A park 200 m wide, closed at night: 1–4 are its corners, 5 lies on the southern edge.
+    #[test]
+    fn parks_with_hours() {
+        let p = |north: i32, east: i32| Node { lat: 535_500_000 + north * 90, lon: 100_000_000 + east * 151 };
+        let ring = [("leisure", "park"), ("opening_hours", "08:00-20:00")];
+        let run = |way: &[(&str, &str)], line: &[Node], gate: bool| {
+            let mut o = Osm::default();
+            for (i, n) in [p(0, 0), p(0, 200), p(200, 200), p(200, 0), p(0, 100)].iter().chain(line).enumerate() {
+                let own: &[_] = if gate && i == 4 { &[("barrier", "gate"), ("opening_hours", "05:00-23:00")] } else { &[] };
+                o.push_node(i as i64 + 1, *n, own);
+            }
+            let ids: Vec<i64> = [6, 5].into_iter().chain(7..6 + line.len() as i64).collect();
+            closing(&mut o, &[(&ring, &[1, 5, 2, 3, 4, 1]), (way, &ids)])
+        };
+        let path = [("highway", "footway")];
+        // From the street to a place inside: once, right behind the border. Once more on the way out.
+        let near = |n: &Node, north: i32, east: i32| dist(deg(*n), deg(p(north, east))) < 1.0;
+        let into = run(&path, &[p(-50, 100), p(100, 100)], false);
+        assert!(into.len() == 1 && near(&into[0].0, 3, 100) && into[0].1 == "08:00-20:00", "{into:?}");
+        let across = run(&path, &[p(-50, 100), p(250, 100)], false);
+        assert!(across.len() == 2 && near(&across[1].0, 197, 100), "{across:?}");
+        assert_eq!(run(&[("highway", "service")], &[p(-50, 100), p(100, 100)], false).len(), 1);
+        // Along the fence, on a street or on its sidewalk nothing closes.
+        assert_eq!(run(&path, &[p(-2, -50), p(2, 250)], false), []);
+        assert_eq!(run(&[("highway", "residential")], &[p(-50, 100), p(100, 100)], false), []);
+        assert_eq!(run(&[("highway", "footway"), ("footway", "sidewalk")], &[p(-50, 100), p(100, 100)], false), []);
+        // From a sidewalk that already lies on the park's area.
+        let mut o = Osm::default();
+        for (i, n) in [p(0, 0), p(0, 200), p(200, 200), p(200, 0), p(6, -50), p(6, 100), p(6, 250), p(100, 100)].into_iter().enumerate() {
+            o.push_node(i as i64 + 1, n, &[]);
+        }
+        let aside = closing(&mut o, &[(&ring, &[1, 2, 3, 4, 1]), (&[("highway", "footway"), ("footway", "sidewalk")], &[5, 6, 7]), (&path, &[8, 6])]);
+        assert!(aside.len() == 1 && near(&aside[0].0, 6, 100), "{aside:?}");
+        // The gate knows better than the park.
+        let gate = run(&path, &[p(-50, 100), p(100, 100)], true);
+        assert!(!gate.is_empty() && gate.iter().all(|g| near(&g.0, 0, 100) && g.1 == "05:00-23:00"), "{gate:?}");
+        // Of a park at the edge of the extract only a hole is left: that is not the park.
+        let mut o = Osm::default();
+        for (i, n) in [p(0, 0), p(0, 200), p(200, 200), p(200, 0)].into_iter().enumerate() {
+            o.push_node(i as i64 + 1, n, &[]);
+        }
+        o.ways.push(crate::osm::Way { id: 1, tags: vec![], refs: vec![1, 2, 3, 4, 1] });
+        let mut park = |ways: &[(i64, &str)]| {
+            o.rels = vec![crate::osm::Rel { id: 1, tags: tags(&ring), ways: ways.iter().map(|w| (w.0, w.1.into())).collect(), nodes: vec![] }];
+            timed_areas(&o).len()
+        };
+        assert_eq!((park(&[(1, "outer")]), park(&[(1, "inner"), (2, "outer")])), (1, 0));
     }
 
     #[test]

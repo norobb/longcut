@@ -2,6 +2,7 @@ package io.github.norobb.longcut.nav
 
 import android.content.Context
 import android.content.Intent
+import android.os.SystemClock
 import io.github.norobb.longcut.App
 import io.github.norobb.longcut.core.Camera
 import io.github.norobb.longcut.core.Fix
@@ -31,6 +32,10 @@ data class GuideState(
     val coasting: Boolean = false,
     /** Letzter Standort, ungeglättet: neben der Route zählt er, nicht der Punkt auf der Linie. */
     val fix: Fix? = null,
+    /** The last one exact enough to say where the car stands, see [io.github.norobb.longcut.nav.sure]. */
+    val sure: Fix? = null,
+    /** The car has let go of the phone, but was driven on since. */
+    val droveOn: Boolean = false,
     /** Blickrichtung für Kamera und Rückweg-Pfeil in Grad. */
     val heading: Double = 0.0,
     /** Nur im Auto und mit eingeschalteten Live-Daten. */
@@ -100,6 +105,13 @@ object Guide {
 
     fun stop(ctx: Context) = end(ctx, arrived = false)
 
+    /** The car lets go of the phone. Near the destination that is the arrival (true), elsewhere guidance goes on on the phone. */
+    fun carGone(ctx: Context): Boolean {
+        val there = !simulating && state.value?.let { parkedAt(it, SystemClock.elapsedRealtime()) } == true
+        if (there) end(ctx, arrived = true, at = state.value?.sure)
+        return there
+    }
+
     /** Antwort auf [GuideState.offer]. */
     fun answer(ctx: Context, take: Boolean) {
         ctx.startService(Intent(ctx, GuideService::class.java).setAction(if (take) GuideService.TAKE else GuideService.KEEP))
@@ -113,11 +125,11 @@ object Guide {
 
     fun voice(on: Boolean) { state.value = state.value?.copy(voice = on) }
 
-    internal fun end(ctx: Context, arrived: Boolean) {
+    internal fun end(ctx: Context, arrived: Boolean, at: Fix? = state.value?.fix) {
         val s = state.value ?: return
         val store = (ctx.applicationContext as App).store
         // The old spot is no use once one has driven off; the new one only counts where one really got to.
-        if (s.session.profile == Profile.CAR && !simulating && store.settings().autoPark && arrived) s.fix?.let { store.park(Parked(it.at, System.currentTimeMillis(), s.session.to?.name.orEmpty())) }
+        if (s.session.profile == Profile.CAR && !simulating && store.settings().autoPark && arrived) at?.takeUnless { leftBehind(store.parked(), s.session, it.at, driven = Seen.connected || s.droveOn) }?.let { store.park(Parked(it.at, System.currentTimeMillis(), s.session.to?.name.orEmpty())) }
         record(ctx, s.session, arrived, System.currentTimeMillis())?.let { finished.value = it }
         state.value = null
         ctx.stopService(Intent(ctx, GuideService::class.java))

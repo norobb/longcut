@@ -37,6 +37,7 @@
     <string name="walk_why_quiet">Tranquil, poc trànsit</string>
     <string name="walk_why_shade">A l’ombra</string>
     <string name="walk_why_lit">Camins il·luminats</string>
+    <string name="walk_why_lit_estimated">Camins il·luminats (estimació)</string>
     <string name="walk_delete">Esborra la sortida</string>
     <string name="walk_delete_title">Vols esborrar aquesta sortida?</string>
     <string name="walk_delete_text">S’eliminarà del mòbil per sempre. El que Longcut ha après de la teva resposta es queda.</string>

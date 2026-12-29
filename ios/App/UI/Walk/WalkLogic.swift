@@ -47,4 +47,4 @@ func months(_ walks: [Walk]) -> [(month: String, walks: [Walk])] {
 }
 
 /// The reasons a way is beautiful that have a sentence of their own.
-let WALK_WHY: Set<String> = ["sea", "promenade", "water", "historic", "view", "forest", "green", "quiet", "shade", "lit"]
+let WALK_WHY: Set<String> = ["sea", "promenade", "water", "historic", "view", "forest", "green", "quiet", "shade", "lit", "lit_estimated"]

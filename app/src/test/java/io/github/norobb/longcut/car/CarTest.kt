@@ -33,6 +33,7 @@ import io.github.norobb.longcut.R
 import io.github.norobb.longcut.core.CoreError
 import io.github.norobb.longcut.core.Err
 import io.github.norobb.longcut.core.Camera
+import io.github.norobb.longcut.core.Fix
 import io.github.norobb.longcut.core.Hit
 import io.github.norobb.longcut.core.Place
 import io.github.norobb.longcut.live.LiveEvent
@@ -43,11 +44,13 @@ import io.github.norobb.longcut.ui.place.Category
 import io.github.norobb.longcut.ui.text
 import io.github.norobb.longcut.core.Kind
 import io.github.norobb.longcut.core.LatLon
+import io.github.norobb.longcut.core.NavState
 import io.github.norobb.longcut.core.NavView
 import io.github.norobb.longcut.core.Profile
 import io.github.norobb.longcut.data.OnlineHit
 import io.github.norobb.longcut.data.Source
 import io.github.norobb.longcut.data.Spot
+import io.github.norobb.longcut.ui.search.Web
 import io.github.norobb.longcut.core.Route
 import io.github.norobb.longcut.core.Step
 import io.github.norobb.longcut.core.Turn
@@ -92,7 +95,8 @@ private val AVOID_FIRST = io.github.norobb.longcut.core.Avoid.entries.first()
 private class Trips(var at: LatLon? = HERE, var fail: Err? = null) : CarTrips {
     var region = true
     var web = emptyList<OnlineHit>()
-    override suspend fun online(text: String, local: List<Hit>) = web
+    var offline = false
+    override suspend fun online(text: String, local: List<Hit>) = Web(text, web, failed = offline)
     override suspend fun hasRegion() = region
     override suspend fun here() = at
     override suspend fun search(text: String, near: LatLon?): List<Hit> {
@@ -116,7 +120,8 @@ private class Pane(ctx: Context) : MapPane {
     var shown: GuideState? = null
     var preview = emptyList<Route>()
     var places = emptyList<io.github.norobb.longcut.map.Mark>()
-    override fun show(state: GuideState?, area: Rect, preview: List<Route>, places: List<io.github.norobb.longcut.map.Mark>) { shown = state; this.preview = preview; this.places = places }
+    var area = Rect()
+    override fun show(state: GuideState?, area: Rect, preview: List<Route>, places: List<io.github.norobb.longcut.map.Mark>) { shown = state; this.area = area; this.preview = preview; this.places = places }
     override fun centre() {}
     override fun style(dark: Boolean) { this.dark = dark }
     override fun scroll(dx: Float, dy: Float) {}
@@ -401,6 +406,8 @@ class CarTest {
         screens.push(CarRouteScreen(car, trips, PLACE))
         idle()
         assertEquals(text(R.string.err_outside), (template() as MessageTemplate).message.toString())
+        // Roads from the web are what helps there.
+        assertEquals(text(R.string.live_map), (template() as MessageTemplate).actions.single().title.toString())
         trips.fail = null
         trips.at = null
         screens.push(CarRouteScreen(car, trips, null, 30))
@@ -483,7 +490,15 @@ class CarTest {
     @Test fun `roundabouts with and without exit build`() {
         connect()
         maneuver(car, Step(0, 0.0, Turn.ROUNDABOUT))
-        maneuver(car, Step(0, 0.0, Turn.ROUNDABOUT, exit = 2))
+        val plain = maneuver(car, Step(0, 0.0, Turn.ROUNDABOUT, exit = 2))
+        assertEquals(listOf(Maneuver.TYPE_ROUNDABOUT_ENTER_AND_EXIT_CCW, 2), listOf(plain.type, plain.roundaboutExitNumber))
+        // With the angle the cluster can draw the way out instead of "straight on"; the road name is meant for it too.
+        val s = Step(0, 0.0, Turn.ROUNDABOUT, "Carrer de la Mar", exit = 3, angle = 270)
+        val m = maneuver(car, s)
+        assertEquals(listOf(Maneuver.TYPE_ROUNDABOUT_ENTER_AND_EXIT_CCW_WITH_ANGLE, 3, 270), listOf(m.type, m.roundaboutExitNumber, m.roundaboutExitAngle))
+        val session = io.github.norobb.longcut.data.Session(route(Kind.DIRECT, 10, listOf(s)), Profile.CAR, PLACE, null, 1)
+        val told = trip(car, GuideState(session, view = NavView(HERE, 0.0, step = 0, stepDistM = 0.0, leftM = 1500.0, leftS = 600.0)))!!
+        assertEquals("Carrer de la Mar", told.steps.single().road.toString())
         Turn.entries.forEach { maneuver(car, Step(0, 0.0, it)) }
     }
 
@@ -514,12 +529,81 @@ class CarTest {
         assertTrue(panes.all { it.closed })
     }
 
+    @Test fun `only what the car's controls never cover is free`() {
+        val full = Rect(0, 0, 800, 480)
+        val visible = Rect(300, 0, 800, 400)
+        assertEquals(full, freeArea(full, Rect(), Rect()))
+        assertEquals(visible, freeArea(full, visible, Rect()))
+        assertEquals(visible, freeArea(full, Rect(), visible))
+        assertEquals(Rect(300, 60, 740, 400), freeArea(full, visible, Rect(200, 60, 740, 420)))
+        // Two areas that do not meet cannot both hold; the visible one is left.
+        assertEquals(visible, freeArea(full, visible, Rect(0, 420, 800, 480)))
+        assertEquals(Rect(0, 0, 800, 480), full)
+    }
+
+    @Test fun `the map gets the car's areas and keeps them on a new surface of the same size`() {
+        connect()
+        val surface = Surface(SurfaceTexture(0))
+        val callback = car.getCarService(androidx.car.app.testing.TestAppManager::class.java).surfaceCallback as CarMapSurface
+        callback.onVisibleAreaChanged(Rect(0, 0, 800, 400))
+        callback.onSurfaceAvailable(SurfaceContainer(surface, 800, 480, 160))
+        idle()
+        assertEquals(Rect(0, 0, 800, 400), panes.last().area)
+        callback.onStableAreaChanged(Rect(0, 60, 740, 400))
+        assertEquals(Rect(0, 60, 740, 400), panes.last().area)
+        callback.onSurfaceAvailable(SurfaceContainer(surface, 800, 480, 160))
+        idle()
+        assertEquals(2, panes.size)
+        assertEquals(Rect(0, 60, 740, 400), panes.last().area)
+        callback.onSurfaceAvailable(SurfaceContainer(surface, 1280, 720, 200))
+        idle()
+        assertEquals(Rect(0, 0, 1280, 720), panes.last().area)
+    }
+
+    @Test fun `the limit sign keeps its size and says the rest in words`() {
+        val sign = LimitView(app).apply { size = 88 }
+        sign.show(io.github.norobb.longcut.nav.LimitSign(120, false))
+        assertEquals(View.VISIBLE, sign.visibility)
+        assertEquals("${text(R.string.drive_limit)} 120", sign.getChildAt(0).contentDescription)
+        assertEquals(View.GONE, sign.getChildAt(1).visibility)
+        sign.show(io.github.norobb.longcut.nav.LimitSign(120, true))
+        assertEquals(View.VISIBLE, sign.getChildAt(1).visibility)
+        assertEquals(88, sign.getChildAt(0).layoutParams.width)
+        sign.show(io.github.norobb.longcut.nav.LimitSign(255, false))
+        assertEquals(text(R.string.drive_no_limit), sign.getChildAt(0).contentDescription)
+        sign.show(null)
+        assertEquals(View.GONE, sign.visibility)
+    }
+
     @Test fun `disconnecting leaves guidance running on the phone`() {
         Guide.state.value = GuideState(io.github.norobb.longcut.data.Session(route(Kind.SCENIC, 18), app.store.settings().profile, PLACE, null, 1))
         connect()
         controller.moveToState(Lifecycle.State.DESTROYED)
         assertNotNull(Guide.state.value)
         assertEquals(1, car.getCarService(TestNavigationManager::class.java).navigationEndedCount)
+    }
+
+    @Test fun `letting go of the phone near the destination ends as arrived and saves the spot`() {
+        val before = app.store.settings()
+        app.store.save(before.copy(autoPark = true))
+        val here = listOf(PLACE.at[0] + 0.001, PLACE.at[1])
+        val state = NavState(m = 700.0, walkedM = 700.0)
+        val ride = io.github.norobb.longcut.data.Session(route(Kind.DIRECT, 10), Profile.CAR, PLACE, state, System.currentTimeMillis())
+        try {
+            connect()
+            Guide.state.value = GuideState(ride, NavView(here, 0.0, step = 0, stepDistM = 40.0, leftM = 120.0, leftS = 20.0, state = state),
+                // The garage only has a rough position of the network: the exact one before it counts.
+                fix = Fix(listOf(here[0] + 0.002, here[1]), 250.0, 2, elapsedMs = android.os.SystemClock.elapsedRealtime()),
+                sure = Fix(here, 5.0, 1, speed = 0.0, elapsedMs = android.os.SystemClock.elapsedRealtime()))
+            idle()
+            controller.moveToState(Lifecycle.State.DESTROYED)
+            assertNull(Guide.state.value)
+            assertEquals(true, Guide.finished.value?.arrived)
+            assertEquals(listOf(here, PLACE.name), app.store.parked()?.let { listOf(it.at, it.name) })
+        } finally {
+            app.store.save(before)
+            app.store.park(null)
+        }
     }
 
     @Test fun `without a region the start says so until one is there`() {
@@ -564,6 +648,15 @@ class CarTest {
         screens.push(CarSearchScreen(car, trips, "home"))
         idle()
         assertEquals(listOf(text(R.string.spot_home), web.name), names())
+        // No answer from the web is not "nothing found".
+        trips.web = emptyList()
+        trips.offline = true
+        screens.push(CarSearchScreen(car, trips, "nowhere"))
+        idle()
+        assertEquals(text(R.string.search_online_failed), (template() as SearchTemplate).itemList!!.noItemsMessage.toString())
+        screens.push(CarSearchScreen(car, trips, "home"))
+        idle()
+        assertEquals(listOf(text(R.string.spot_home), text(R.string.search_online_failed)), names())
     }
 
     @Test fun `favourites are kept, renamed, shown and found by name`() {

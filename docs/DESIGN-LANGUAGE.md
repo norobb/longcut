@@ -45,7 +45,7 @@ Route kinds differ by blaze shape first, colour second: **Scenic** = diamond, **
 - Never all caps, never letter-spaced labels, never italics for decoration.
 
 ## Shape and space
-- Plate: 6 dp corners, point depth = 0.28 × height. Sheets 20 dp on top. Fields and buttons 12 dp. Map controls 14 dp. No pills, no circles except the position dot and the compass.
+- Plate: 6 dp corners, point depth = 0.28 × height. Sheets 20 dp on top. Fields and buttons 12 dp. Map controls 14 dp. No pills, no circles except the position dot, the compass and the speed limit, which copies the real road sign: the same colours day and night, a thin edge against the map, and it never changes when one is too fast.
 - 4 dp grid. Screen margin 20 dp. Related 8, group 20, section 36.
 - Touch targets 56 dp in navigation, 48 dp elsewhere.
 - No shadows on ground. Plates and map controls carry one short, hard shadow (0/2/0, ink 18 %), like a sign on a post.

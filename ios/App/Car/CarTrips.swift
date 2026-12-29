@@ -7,8 +7,8 @@ import Foundation
     func search(_ q: String) async throws -> [Hit]
     /// Without `to` a round trip of `roundMin` minutes.
     func routes(from: LatLon, to: Hit?, roundMin: Int?) async throws -> [Route]
-    /// Web hits where the own maps lack something; empty if switched off or unreachable.
-    func online(_ q: String, _ local: [Hit]) async -> [OnlineHit]
+    /// Web hits where the own maps lack something; empty if switched off.
+    func online(_ q: String, _ local: [Hit]) async -> Web
 }
 
 @MainActor struct AppTrips: CarTrips {
@@ -24,11 +24,11 @@ import Foundation
         try await core.search(SearchReq(q: q, near: last(), limit: 6)).map { $0.named() }
     }
 
-    func online(_ q: String, _ local: [Hit]) async -> [OnlineHit] {
-        if !store.settings.onlineSearch || q.trimmingCharacters(in: .whitespaces).count < 3 || !needsOnline(q, local) { return [] }
+    func online(_ q: String, _ local: [Hit]) async -> Web {
+        if !store.settings.onlineSearch || !wantsOnline(q, local) { return Web(q: q) }
         // As on the phone: the text only leaves once typing rests.
-        do { try await Task.sleep(for: .milliseconds(450)) } catch { return [] }
-        return await askOnline(q, last(), appLanguage, local).hits
+        do { try await Task.sleep(for: .milliseconds(450)) } catch { return Web(q: q) }
+        return await askOnline(q, last(), appLanguage, local)
     }
 
     func routes(from: LatLon, to: Hit?, roundMin: Int?) async throws -> [Route] {
@@ -84,8 +84,8 @@ struct CarSection: Equatable {
     return sections
 }
 
-/// Empty field: saved places and recents. Typed: "home" or an own name finds the saved place, then the web, then the map.
-@MainActor func carFound(_ q: String, _ store: Store, hits: [Hit], web: [OnlineHit], limit: Int) -> [CarRow] {
+/// Empty field: saved places and recents. Typed: "home" or an own name finds the saved place, then the hits in the phone's order.
+@MainActor func carFound(_ q: String, _ store: Store, hits: [Hit], web: Web, limit: Int) -> [CarRow] {
     var found: [(Hit, String?)]
     if q.trimmingCharacters(in: .whitespaces).isEmpty {
         let saved = Spot.allCases.compactMap { store.spots[$0] } + store.favourites + store.recents()
@@ -95,8 +95,7 @@ struct CarSection: Equatable {
         for spot in Spot.allCases { names[spot] = "\(text(spot.label)) \(text(spot.words))" }
         let own = matchSpots(q, names).compactMap { store.spots[$0] } + matchFavourites(q, store.favourites)
         found = own.map { ($0, nil) }
-        found += web.map { ($0.hit, $0.source.title) }
-        found += hits.map { ($0, nil) }
+        found += ranked(q, hits, web).map { ($0.0, $0.1?.title) }
     }
     var seen = Set<LatLon>()
     let unique = found.filter { seen.insert($0.0.at).inserted }

@@ -36,6 +36,7 @@
     <string name="walk_why_quiet">Ruhig, wenig Verkehr</string>
     <string name="walk_why_shade">Im Schatten</string>
     <string name="walk_why_lit">Beleuchtete Wege</string>
+    <string name="walk_why_lit_estimated">Beleuchtete Wege (geschätzt)</string>
     <string name="walk_delete">Weg löschen</string>
     <string name="walk_delete_title">Diesen Weg löschen?</string>
     <string name="walk_delete_text">Er wird endgültig von diesem Handy entfernt. Was Longcut aus deiner Antwort gelernt hat, bleibt.</string>

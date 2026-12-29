@@ -37,6 +37,7 @@
     <string name="route_why_quiet">%1$s away from traffic</string>
     <string name="route_why_shade">%1$s in the shade</string>
     <string name="route_why_lit">%1$s lit at night</string>
+    <string name="route_why_lit_estimated">%1$s lit at night (estimated)</string>
     <string name="route_course">Scenery along the way</string>
     <string name="route_plain">plain</string>
     <string name="route_nice">pleasant</string>
@@ -50,12 +51,14 @@
     <string name="route_climb">%1$s uphill, %2$s downhill</string>
     <string name="route_warn_danger">Parts run along dangerous roads.</string>
     <string name="route_warn_dark">Parts are unlit and it will be dark.</string>
+    <string name="route_warn_dark_estimated">Parts are unlit (estimated) and it will be dark.</string>
     <string name="route_warn_stairs">Includes stairs.</string>
     <string name="route_warn_push">Riding is not allowed everywhere: you push in places.</string>
     <string name="route_warn_ferry">Includes a ferry.</string>
     <string name="route_warn_mountain">Includes mountain paths.</string>
     <string name="route_warn_far_snap">Start or destination is some way off the nearest path.</string>
     <string name="route_warn_late">You will not get there in time.</string>
+    <string name="route_warn_closed">Leads through a park or gate that is closed by then, according to OpenStreetMap.</string>
     <string name="route_duration">Duration</string>
     <string name="route_minutes_option">%1$d min</string>
     <string name="route_suggestion">Suggestion %1$d of %2$d</string>

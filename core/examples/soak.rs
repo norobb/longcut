@@ -1,4 +1,5 @@
-//! Endurance test on real regions: `soak <routes per profile> <graph.bin>…`, optional `SEED=n`, `SHOW=n` (examples per finding).
+//! Endurance test on real regions: `soak <routes per profile> <graph.bin>…`, optional `SEED=n`, `SHOW=n` (examples per finding), `HOUR=n` (of the day in
+//! Central Europe, 9 by default).
 //! Random trips are planned and then driven with poor GPS. Prints how often something was wrong, with a request to repeat it.
 
 use longcut_core::{api::*, cost, format::Graph, nav::Nav, route::{Region, deg}};
@@ -89,6 +90,7 @@ fn main() {
     let n: usize = args.first().and_then(|a| a.parse().ok()).expect("usage: soak <routes per profile> <graph.bin>…");
     let var = |k: &str, d: u64| std::env::var(k).ok().and_then(|v| v.parse().ok()).unwrap_or(d);
     let show = var("SHOW", 1) as usize;
+    let (time, tz_s) = (T0 + (var("HOUR", 9) as i64 - 9) * 3600, Some(3600));
     for file in &args[1..] {
         let region = Region::new(Graph::open(Path::new(file)).expect("region"), usize::MAX);
         println!("== {file}");
@@ -102,10 +104,10 @@ fn main() {
                 let (from, to) = (pick(), pick());
                 if !(lo..hi).contains(&cost::dist(from, to)) { continue; }
                 tries += 1;
-                let req = RouteReq { from, to, profile, time: T0, ..Default::default() };
+                let req = RouteReq { from, to, profile, time, tz_s, ..Default::default() };
                 // Own numbers per trip, so the trips stay the same whatever the routes are.
                 let mut noise = Rng(tries as u64 * 7919);
-                let json = || serde_json::json!({ "from": from, "to": to, "profile": profile, "time": T0 }).to_string();
+                let json = || serde_json::json!({ "from": from, "to": to, "profile": profile, "time": time, "tz_s": tz_s }).to_string();
                 let t = Instant::now();
                 let got = match region.route(&req) {
                     Ok(r) => r,
@@ -114,7 +116,7 @@ fn main() {
                 ms.push(t.elapsed().as_secs_f64() * 1000.0);
                 let mut got = got;
                 // Round trips are searched differently: one from every start, for an hour.
-                match region.round(&RoundReq { from, profile, time: T0, dur_s: 3600.0, ..Default::default() }) {
+                match region.round(&RoundReq { from, profile, time, tz_s, dur_s: 3600.0, ..Default::default() }) {
                     Ok(r) => {
                         for r in &r.routes { if !(0.6..1.4).contains(&(r.dur_s / 3600.0)) { found.add("Round: not about an hour".into(), || format!("{:.0} min {}", r.dur_s / 60.0, json()), show); } }
                         got.routes.extend(r.routes);
@@ -130,6 +132,7 @@ fn main() {
                         if r.dur_s > most + 2.0 { found.add(tag("over budget"), json, show); }
                         if r.dur_s < d - 2.0 { found.add(tag("faster than direct"), || format!("{:.0} < {d:.0} {}", r.dur_s, json()), show); }
                     }
+                    if r.warn.contains(&Warn::Closed) { found.add(tag("through something closed"), json, show); }
                     let sum: f64 = r.segs.iter().map(|s| s.dur_s as f64).sum();
                     if (sum - r.dur_s).abs() > 0.01 * r.dur_s + 1.0 { found.add(tag("sections do not add up to the time"), || format!("{sum:.0} / {:.0} {}", r.dur_s, json()), show); }
                     let mut cum = vec![0.0];

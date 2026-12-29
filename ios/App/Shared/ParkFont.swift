@@ -14,12 +14,12 @@ extension UIColor {
     }
 }
 
-/// National Park at its size for the standard text setting, not yet scaled.
-func parkFont(_ style: UIFont.TextStyle, _ weight: Int) -> UIFont {
+/// National Park at its size for the standard text setting, not yet scaled, or at a `size` of its own.
+func parkFont(_ style: UIFont.TextStyle, _ weight: Int, size: CGFloat? = nil) -> UIFont {
     let base = UIFont.preferredFont(forTextStyle: style, compatibleWith: UITraitCollection(preferredContentSizeCategory: .large)).pointSize
     let descriptor = UIFontDescriptor(fontAttributes: [
         .name: "NationalPark-Regular",
         UIFontDescriptor.AttributeName(rawValue: kCTFontVariationAttribute as String): [0x77676874: weight],  // 'wght'
     ])
-    return UIFont(descriptor: descriptor, size: base)
+    return UIFont(descriptor: descriptor, size: size ?? base)
 }

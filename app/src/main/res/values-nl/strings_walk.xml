@@ -37,6 +37,7 @@
     <string name="walk_why_quiet">Rustig, weinig verkeer</string>
     <string name="walk_why_shade">In de schaduw</string>
     <string name="walk_why_lit">Verlichte paden</string>
+    <string name="walk_why_lit_estimated">Verlichte paden (geschat)</string>
     <string name="walk_delete">Tocht wissen</string>
     <string name="walk_delete_title">Deze tocht wissen?</string>
     <string name="walk_delete_text">Hij verdwijnt voorgoed van deze telefoon. Wat Longcut van je antwoord leerde, blijft.</string>

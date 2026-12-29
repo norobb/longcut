@@ -27,7 +27,8 @@ const TURNS: [Turn; 16] = [
     Turn::Depart, Turn::Straight, Turn::SlightLeft, Turn::Left, Turn::SharpLeft, Turn::SlightRight, Turn::Right, Turn::SharpRight,
     Turn::UTurn, Turn::Roundabout, Turn::StepsUp, Turn::StepsDown, Turn::Push, Turn::Ride, Turn::Ferry, Turn::Arrive,
 ];
-const WARNS: [Warn; 8] = [Warn::Danger, Warn::Dark, Warn::Stairs, Warn::Push, Warn::Ferry, Warn::Mountain, Warn::FarSnap, Warn::Late];
+/// New ones only at the end: the position is the bit in the link.
+const WARNS: [Warn; 10] = [Warn::Danger, Warn::Dark, Warn::Stairs, Warn::Push, Warn::Ferry, Warn::Mountain, Warn::FarSnap, Warn::Late, Warn::Closed, Warn::DarkEstimated];
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 pub struct Trip {
@@ -220,7 +221,9 @@ pub fn encode(t: &Trip) -> Option<String> {
     o.num(KINDS.iter().position(|x| *x == r.kind)? as u64);
     o.text(&t.title);
     [r.dur_s, r.len_m, r.up_m, r.down_m, r.beauty].into_iter().for_each(|v| o.real(v));
-    o.num(WARNS.iter().enumerate().filter(|(_, w)| r.warn.contains(w)).map(|(i, _)| 1 << i).sum());
+    // Older readers do not know `DarkEstimated`; for them it is `Dark` as well.
+    let has = |w: &Warn| r.warn.contains(w) || *w == Warn::Dark && r.warn.contains(&Warn::DarkEstimated);
+    o.num(WARNS.iter().enumerate().filter(|(_, w)| has(w)).map(|(i, _)| 1 << i).sum());
 
     // Neighbours that look and ride alike become one; time is rounded on the running total.
     let mut segs: Vec<(u32, u64, f64, f64)> = vec![];
@@ -322,7 +325,10 @@ pub fn decode(code: &str) -> Option<Trip> {
     let title = r.text()?;
     let (dur_s, len_m, up_m, down_m, beauty) = (r.real()?, r.real()?, r.real()?, r.real()?, r.real()?.min(100.0));
     let bits = r.num()?;
-    let warn = WARNS.iter().enumerate().filter(|(i, _)| bits >> i & 1 == 1).map(|(_, w)| *w).collect();
+    let mut warn: Vec<Warn> = WARNS.iter().enumerate().filter(|(i, _)| bits >> i & 1 == 1).map(|(_, w)| *w).collect();
+    if warn.contains(&Warn::DarkEstimated) {
+        warn.retain(|w| *w != Warn::Dark);
+    }
 
     let mut last = [0; 2];
     let line = r.list(|r| r.point(&mut last))?;
@@ -361,7 +367,8 @@ pub fn decode(code: &str) -> Option<Trip> {
             let v = r.num()?;
             Some(Speed { m: at, kmh: (v >> 1).try_into().ok()?, assumed: v & 1 == 1 })
         })?;
-        Some(Step { i, m, turn, name, class, exit, exit_ref, destination, speeds })
+        // Not in the link: without them the exit number alone counts.
+        Some(Step { i, m, turn, name, class, exit, angle: 0, ring_m: 0.0, exit_ref, destination, speeds })
     })?;
     let why = r.list(|r| Some(Why { k: r.text()?, m: r.real()? }))?;
     let mut last = [0, 1].map(|k| (line[0][k] * SCALE).round() as i64);
@@ -413,7 +420,7 @@ pub fn crop(r: &Route, from_m: f64, to_m: f64) -> Option<Route> {
     let share = (b - a) / len;
     let dur_s = r.dur_s * if all > 0.0 { part / all } else { share };
 
-    let plain = |i: usize, m: f64, turn| Step { i: i as u32, m, turn, name: String::new(), class: 0, exit: 0, exit_ref: String::new(), destination: String::new(), speeds: vec![] };
+    let plain = |i: usize, m: f64, turn| Step { i: i as u32, m, turn, name: String::new(), class: 0, exit: 0, angle: 0, ring_m: 0.0, exit_ref: String::new(), destination: String::new(), speeds: vec![] };
     let mut steps = vec![];
     let mut start = plain(0, 0.0, Turn::Depart);
     for s in &r.steps {
@@ -449,7 +456,7 @@ mod tests {
     use proptest::prelude::*;
 
     fn step(i: u32, turn: Turn, name: &str) -> Step {
-        Step { i, m: 0.0, turn, name: name.into(), class: 3, exit: 0, exit_ref: String::new(), destination: String::new(), speeds: vec![] }
+        Step { i, m: 0.0, turn, name: name.into(), class: 3, exit: 0, angle: 0, ring_m: 0.0, exit_ref: String::new(), destination: String::new(), speeds: vec![] }
     }
 
     /// 1 km north in 10 pieces, 80 s each.
@@ -463,7 +470,7 @@ mod tests {
         let poi = |i: usize, name: &str| RoutePoi { at: line[i], m: cum[i], off_m: 12.0, kind: "beach".into(), name: name.into(), rank: 3 };
         let route = Route {
             kind: Kind::Scenic, dur_s: 800.0, len_m: cum[10], up_m: 20.0, down_m: 10.0, beauty: 60.0, segs, steps,
-            why: vec![Why { k: "sea".into(), m: 400.0 }], pois: vec![poi(1, "Home"), poi(6, "Platja 🏖")], warn: vec![Warn::Dark, Warn::Push], line,
+            why: vec![Why { k: "sea".into(), m: 400.0 }], pois: vec![poi(1, "Home"), poi(6, "Platja 🏖")], warn: vec![Warn::Dark, Warn::Push, Warn::Closed], line,
         };
         Trip { route, profile: Profile::Bike, title: "Zum Strand".into() }
     }
@@ -487,6 +494,23 @@ mod tests {
         assert_eq!(back.route.segs.iter().map(|s| (s.i, s.dur_s, s.push)).collect::<Vec<_>>(), [(0, 400.0, false), (2, 320.0, false), (4, 80.0, true)]);
         // Encoding what came out changes nothing any more.
         assert_eq!(encode(&back).unwrap(), code);
+    }
+
+    #[test]
+    fn an_estimate_survives_the_link() {
+        let mut t = trip();
+        t.route.warn = vec![Warn::Push, Warn::DarkEstimated];
+        t.route.why = vec![Why { k: "lit_estimated".into(), m: 400.0 }];
+        let back = decode(&encode(&t).unwrap()).unwrap().route;
+        assert_eq!((back.warn, back.why), (t.route.warn.clone(), t.route.why.clone()));
+        // What an older reader sees: the bits it knows, so still a warning.
+        let body = |t: &Trip| {
+            let b = from_text(&encode(t).unwrap()).unwrap();
+            miniz_oxide::inflate::decompress_to_vec(&b[1..b.len() - 2]).unwrap()
+        };
+        let new = body(&t);
+        t.route.warn = vec![Warn::Dark, Warn::Push, Warn::DarkEstimated];
+        assert_eq!(new, body(&t));
     }
 
     #[test]

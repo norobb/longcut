@@ -37,6 +37,7 @@
     <string name="walk_why_quiet">Calmo, pouco trânsito</string>
     <string name="walk_why_shade">À sombra</string>
     <string name="walk_why_lit">Caminhos iluminados</string>
+    <string name="walk_why_lit_estimated">Caminhos iluminados (estimativa)</string>
     <string name="walk_delete">Apagar passeio</string>
     <string name="walk_delete_title">Apagar este passeio?</string>
     <string name="walk_delete_text">Sai deste telemóvel para sempre. O que o Longcut aprendeu com a tua resposta fica.</string>

@@ -32,7 +32,7 @@
     <string name="search_missing">%1$s no está en este mapa</string>
     <string name="settings_internet">Internet</string>
     <string name="settings_online">Búsqueda en línea</string>
-    <string name="settings_online_hint">Si tus mapas no tienen resultado, el texto que escribes y la zona aproximada (unos 10 km) se envían a Photon y, en España, también a CartoCiudad. Con la búsqueda con IA, también se envían allí los textos que la IA saca del tuyo.</string>
+    <string name="settings_online_hint">El texto que escribes puede enviarse a Photon con la zona aproximada (unos 10 km): si tus mapas no tienen resultado y, si no, para buscar una población con ese nombre. En España, las direcciones se envían también a CartoCiudad. Con la búsqueda con IA, también se envían allí los textos que la IA saca del tuyo.</string>
     <string name="settings_places">Fotos y opiniones</string>
     <string name="settings_places_hint">Al abrir un lugar, su posición se envía a Wikimedia Commons y Mangrove.</string>
     <string name="place_outside">Fuera de tus regiones descargadas.</string>

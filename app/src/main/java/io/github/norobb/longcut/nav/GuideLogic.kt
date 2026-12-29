@@ -10,9 +10,12 @@ import io.github.norobb.longcut.core.Route
 import io.github.norobb.longcut.core.Seg
 import io.github.norobb.longcut.core.Step
 import io.github.norobb.longcut.core.Turn
+import io.github.norobb.longcut.core.Warn
 import io.github.norobb.longcut.core.Why
+import io.github.norobb.longcut.data.Parked
 import io.github.norobb.longcut.data.Session
 import io.github.norobb.longcut.map.cut
+import io.github.norobb.longcut.map.meters
 import io.github.norobb.longcut.map.nearest
 import io.github.norobb.longcut.map.pointAt
 import io.github.norobb.longcut.map.running
@@ -39,6 +42,46 @@ fun placeless(last: Fix, now: Long) = Fix(listOf(999.0, 999.0), 0.0, last.t + (n
 fun lastActive(s: Session) = maxOf(s.started, s.state?.lastT ?: 0)
 
 fun expired(s: Session, now: Long) = now - lastActive(s) > RESUME_MS
+
+/** As near as this, straight and along the way, letting go of the car means having parked. */
+private const val PARKED_M = 300.0
+private const val PARKED_LEFT_M = 1000.0
+/** Faster than this, in m/s, nobody has parked: only the connection is gone. */
+private const val PARKED_SPEED = 3.0
+/** Older than this, a position says nothing about standing: the garage has no GPS. */
+private const val PARKED_FIX_MS = 10_000L
+/** A position vaguer than this, in metres, says nothing about where the car stands: in the garage only the network has one. */
+private const val PARKED_ACC_M = 50.0
+
+/** [fix] if it is exact enough, else the [last] one that was. Without a measured speed the way since then gives it. */
+fun sure(fix: Fix, last: Fix?): Fix? {
+    if (!(fix.acc < PARKED_ACC_M)) return last
+    if (fix.speed != null || last == null) return fix
+    val s = (fix.elapsedMs - last.elapsedMs) / 1000.0
+    return if (s <= 0) last else fix.copy(speed = meters(last.at, fix.at) / s)
+}
+
+/** The car lets go here, [now] in `elapsedRealtime`: is that the end of the drive? */
+fun parkedAt(s: GuideState, now: Long): Boolean {
+    val fix = s.sure ?: return false
+    val view = s.view ?: return false
+    val end = s.session.route.line.lastOrNull() ?: return false
+    return s.session.profile == Profile.CAR && s.session.walkedM > 100 && view.leftM <= PARKED_LEFT_M && meters(fix.at, end) <= PARKED_M &&
+        ((fix.speed ?: 0.0) < PARKED_SPEED || now - fix.elapsedMs > PARKED_FIX_MS)
+}
+
+/** Whoever walks on from the car takes the guidance along, but not the car: from this far on it must have been driven again. */
+private const val ON_FOOT_M = 1000.0
+
+/** Faster than this, in m/s, nobody walks. */
+private const val DRIVEN_SPEED = 4.0
+
+/** Was the car driven on after it had let go: a stop on the way, or only the connection was lost? A single wild value does not count. */
+fun droveOn(before: Boolean, connected: Boolean, measured: Double?, smoothed: Double?) =
+    !connected && (before || minOf(measured ?: 0.0, smoothed ?: 0.0) > DRIVEN_SPEED)
+
+/** The spot saved when the car let go on this way still holds where one arrives [at], unless one has [driven] there. */
+fun leftBehind(p: Parked?, s: Session, at: LatLon, driven: Boolean) = !driven && p != null && p.time >= s.started && meters(p.at, at) < ON_FOOT_M
 
 /** Rundwege werden nie neu gerechnet: das Ziel wäre der Start und die Runde weg. A shared one only gets led back to. */
 fun mayReroute(kind: Kind, offRoute: Boolean, running: Boolean, now: Long, notBefore: Long, shared: Boolean = false) =
@@ -143,7 +186,8 @@ fun joined(done: Route?, next: Route): Route {
         beauty = if (time > 0) (done.beauty * done.durS + next.beauty * next.durS) / time else next.beauty,
         why = (done.why + next.why).groupBy { it.k }.map { (k, w) -> Why(k, w.sumOf { it.m }) }.sortedByDescending { it.m },
         pois = done.pois + next.pois.map { it.copy(m = it.m + done.lenM) },
-        warn = (done.warn + next.warn).distinct(),
+        // One part certainly dark: the estimate about the other adds nothing.
+        warn = (done.warn + next.warn).distinct().let { if (Warn.DARK in it) it - Warn.DARK_ESTIMATED else it },
         steps = next.steps,
     )
 }

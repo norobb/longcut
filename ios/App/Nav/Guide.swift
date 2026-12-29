@@ -14,6 +14,8 @@ struct GuideState: Equatable {
     var coasting = false
     /// The last position, unsmoothed: beside the route it counts, not the point on the line.
     var fix: Fix? = nil
+    /// The last one exact enough to say where the car stands, see `sure(_:_:)`.
+    var sure: Fix? = nil
     /// Where one looks, for the camera and the way-back arrow, in degrees.
     var heading = 0.0
     /// Only in the car and with live data on.
@@ -131,6 +133,11 @@ final class Guide {
     }
 
     func stop() { end(arrived: false) }
+
+    /// The car lets go of the phone. Near the destination that is the arrival, elsewhere guidance goes on on the phone.
+    func carGone() {
+        if let state, parkedAt(state, now()) { end(arrived: true) }
+    }
 
     /// Ends a guidance that was interrupted and is not running: "end" on a Live Activity left behind.
     func endInterrupted() {

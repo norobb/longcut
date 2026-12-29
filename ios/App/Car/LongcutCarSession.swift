@@ -11,9 +11,10 @@ import UIKit
         car = CarController(AppModel.shared, interfaceController, window, dark: templateApplicationScene.contentStyle == .dark)
     }
 
-    /// Guidance goes on on the phone, only the car is let go.
+    /// Guidance goes on on the phone, only the car is let go. Near the destination one has arrived.
     func templateApplicationScene(_ templateApplicationScene: CPTemplateApplicationScene,
                                   didDisconnect interfaceController: CPInterfaceController, from window: CPWindow) {
+        AppModel.shared.guide.carGone()
         car?.close()
         car = nil
     }

@@ -229,6 +229,15 @@ pub struct Sign {
     pub dest: u32,
 }
 
+/// Opening hours of a gate, park border or passage on an edge, sorted by `edge`.
+#[repr(C)]
+#[derive(Clone, Copy, Pod, Zeroable, Debug, Default, PartialEq)]
+pub struct Hours {
+    pub edge: u32,
+    /// OSM `opening_hours` in `strings`.
+    pub spec: u32,
+}
+
 #[repr(u8)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PoiKind {
@@ -300,8 +309,11 @@ enum Sec {
     Bans,
     Cameras,
     Signs,
+    Hours,
 }
-const SECS: usize = 11;
+const SECS: usize = 12;
+/// Sections every file of this version has. Later ones are optional: old apps skip them, old files lack them.
+const LEAST: usize = 11;
 const HEAD: usize = 8 + SECS * 16;
 
 /// Data in memory, the way the packer writes it and tests build it.
@@ -321,6 +333,7 @@ pub struct Raw {
     pub bans: Vec<Ban>,
     pub cameras: Vec<Camera>,
     pub signs: Vec<Sign>,
+    pub hours: Vec<Hours>,
 }
 
 impl Raw {
@@ -380,6 +393,7 @@ impl Raw {
             bytemuck::cast_slice(&self.bans),
             bytemuck::cast_slice(&self.cameras),
             bytemuck::cast_slice(&self.signs),
+            bytemuck::cast_slice(&self.hours),
         ];
         let mut out = MAGIC.to_vec();
         let mut at = HEAD;
@@ -506,13 +520,18 @@ impl Graph {
     fn from(data: Bytes) -> io::Result<Graph> {
         let bad = |m: &str| io::Error::new(io::ErrorKind::InvalidData, format!("region file: {m}"));
         let b = data.get();
-        if b.len() < HEAD || b[..8] != MAGIC {
+        if b.len() < 16 || b[..8] != MAGIC {
             return Err(bad("wrong header or other version"));
         }
+        let num = |at: usize| u64::from_le_bytes(b[at..at + 8].try_into().unwrap()) as usize;
+        // The first section follows the header directly, which tells how many there are.
+        let count = num(8).saturating_sub(8) / 16;
+        if count < LEAST || b.len() < 8 + count.min(SECS) * 16 {
+            return Err(bad("sections missing"));
+        }
         let mut secs = [(0, 0); SECS];
-        let sizes = [1, 8, 4, 8, size_of::<Edge>(), 8, 1, size_of::<Poi>(), size_of::<Ban>(), size_of::<Camera>(), size_of::<Sign>()];
-        for (i, s) in secs.iter_mut().enumerate() {
-            let num = |at: usize| u64::from_le_bytes(b[at..at + 8].try_into().unwrap()) as usize;
+        let sizes = [1, 8, 4, 8, size_of::<Edge>(), 8, 1, size_of::<Poi>(), size_of::<Ban>(), size_of::<Camera>(), size_of::<Sign>(), size_of::<Hours>()];
+        for (i, s) in secs.iter_mut().enumerate().take(count) {
             let (off, len) = (num(8 + i * 16), num(16 + i * 16));
             let end = off.checked_add(len).ok_or_else(|| bad("section too large"))?;
             if off % 8 != 0 || end > b.len() || len % sizes[i] != 0 {
@@ -543,6 +562,9 @@ impl Graph {
         }
         if !g.cameras().is_sorted_by_key(|c| c.lat) || g.signs().iter().any(|s| !half(s.half)) || !g.signs().is_sorted_by_key(|s| s.half) {
             return Err(bad("signs"));
+        }
+        if g.hours().iter().any(|h| h.edge as usize >= m - 1) || !g.hours().is_sorted_by_key(|h| h.edge) {
+            return Err(bad("opening hours"));
         }
         Ok(g)
     }
@@ -578,6 +600,9 @@ impl Graph {
     }
     pub fn signs(&self) -> &[Sign] {
         self.sec(Sec::Signs)
+    }
+    pub fn hours(&self) -> &[Hours] {
+        self.sec(Sec::Hours)
     }
     pub fn banned(&self, from: u32, to: u32) -> bool {
         self.bans().binary_search_by_key(&(from, to), |b| (b.from, b.to)).is_ok()
@@ -628,7 +653,24 @@ mod tests {
         r.bans.push(Ban { from: 0, via: 1, to: REV });
         r.cameras.push(Camera { lat: 2, lon: 3, dir: 90, speed: 50, kind: camera::RED_LIGHT });
         r.signs.push(Sign { half: 0, exit: name, dest: 0 });
+        r.hours.push(Hours { edge: 0, spec: name });
         r
+    }
+
+    /// The file as it was written before the last section existed.
+    #[test]
+    fn files_without_hours_still_open() {
+        let new = tiny().to_bytes();
+        let mut old = MAGIC.to_vec();
+        for i in 0..LEAST {
+            let at = 8 + i * 16;
+            let off = u64::from_le_bytes(new[at..at + 8].try_into().unwrap()) - 16;
+            old.extend(off.to_le_bytes());
+            old.extend(&new[at + 8..at + 16]);
+        }
+        old.extend(&new[HEAD..new.len() - size_of::<Hours>()]);
+        let g = Graph::from_bytes(&old).unwrap();
+        assert_eq!((g.string(g.edges()[0].name), g.signs().len(), g.hours().len()), ("Straße", 1, 0));
     }
 
     #[test]
@@ -651,6 +693,7 @@ mod tests {
         assert_eq!(g.string(9999), "");
         assert!(g.banned(0, REV) && !g.banned(REV, 0));
         assert_eq!((g.cameras()[0].speed, g.string(g.sign(0).unwrap().exit)), (50, "Straße"));
+        assert_eq!(g.hours().iter().map(|h| (h.edge, g.string(h.spec))).collect::<Vec<_>>(), [(0, "Straße")]);
     }
 
     #[test]

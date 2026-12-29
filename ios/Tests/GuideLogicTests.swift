@@ -109,6 +109,13 @@ final class GuideLogicTests: XCTestCase {
         XCTAssertEqual(all.segs.last!.i, walked.line.count)
         XCTAssertEqual(all.segs.reduce(0) { $0 + $1.lenM }, all.lenM, accuracy: 0.5)
         XCTAssertEqual(joined(nil, part(0, 1)), part(0, 1))
+        // Known to be dark outweighs the estimate, whichever comes first.
+        var dark = part(0, 1), guess = part(0, 1)
+        dark.warn = [.dark]
+        guess.warn = [.darkEstimated]
+        XCTAssertEqual(joined(dark, guess).warn, [.dark])
+        XCTAssertEqual(joined(guess, dark).warn, [.dark])
+        XCTAssertEqual(joined(guess, guess).warn, [.darkEstimated])
     }
 
     func testOnlyWhatLiesBehindCountsAsPassed() {
@@ -212,5 +219,40 @@ final class GuideLogicTests: XCTestCase {
         XCTAssertEqual(f.t, 1_007_000)
         XCTAssertTrue(f.at[0] > 90)
         XCTAssertNil(f.speed)
+    }
+
+    func testOnlyAnExactPositionSaysWhereTheCarStands() {
+        let last = Fix(at: east(1700), acc: 5, t: 1, speed: 8, elapsedMs: 50_000)
+        // Network and garage: vague, without a speed.
+        XCTAssertEqual(sure(Fix(at: east(1900), acc: 250, t: 2, elapsedMs: 55_000), last), last)
+        XCTAssertNil(sure(Fix(at: east(1900), acc: 250, t: 2, elapsedMs: 55_000), nil))
+        // No speed measured is not standing.
+        XCTAssertEqual(sure(Fix(at: east(1800), acc: 20, t: 2, elapsedMs: 55_000), last)?.speed ?? 0, 20, accuracy: 0.1)
+        XCTAssertEqual(sure(Fix(at: east(1700), acc: 20, t: 2, elapsedMs: 55_000), last)?.speed ?? -1, 0, accuracy: 0.1)
+    }
+
+    func testLettingGoOfTheCarNearTheDestinationIsArriving() {
+        // 2 km east; `m` along the way, `north` beside it.
+        func gone(_ m: Double, _ north: Double = 0, left: Double? = nil, speed: Double? = 0, age: Int = 1_000, walked: Double = 1500,
+                  profile: Profile = .car) -> Bool {
+            var line = route
+            line.line = straight
+            var view = NavView(at: east(m), bearing: 90, step: 0, stepDistM: 0, leftM: left ?? 2000 - m, leftS: 100)
+            view.state.walkedM = walked
+            let session = Session(route: line, profile: profile, state: view.state, started: 1)
+            return parkedAt(GuideState(session: session, view: view, sure: Fix(at: east(m, north), acc: 5, t: 1, speed: speed, elapsedMs: 50_000)), 50_000 + age)
+        }
+        XCTAssertTrue(gone(1800))
+        XCTAssertTrue(gone(1900, 200))
+        XCTAssertTrue(gone(1800, speed: nil))
+        XCTAssertFalse(gone(1600))
+        XCTAssertFalse(gone(1800, 280))
+        // Driving on: only the connection is gone. In the garage the last position is from the street.
+        XCTAssertFalse(gone(1800, speed: 8))
+        XCTAssertTrue(gone(1800, speed: 8, age: 11_000))
+        // Just set off on a round trip, or passing by the destination of a longer way.
+        XCTAssertFalse(gone(1990, walked: 20))
+        XCTAssertFalse(gone(1900, left: 5000))
+        XCTAssertFalse(gone(1800, profile: .foot))
     }
 }

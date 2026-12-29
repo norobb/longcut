@@ -41,7 +41,7 @@ fn route(pts: &[P], speed: f64) -> Route {
     for w in pts.windows(2) {
         m.push(m[m.len() - 1] + dist(w[0], w[1]));
     }
-    let step = |i: usize, turn| Step { i: i as u32, m: m[i], turn, name: String::new(), class: 1, exit: 0, exit_ref: String::new(), destination: String::new(), speeds: vec![] };
+    let step = |i: usize, turn| Step { i: i as u32, m: m[i], turn, name: String::new(), class: 1, exit: 0, angle: 0, ring_m: 0.0, exit_ref: String::new(), destination: String::new(), speeds: vec![] };
     let mut steps = vec![step(0, Turn::Depart)];
     for i in 1..pts.len() - 1 {
         let dir = |a: P, b: P| (b.0 - a.0).atan2(b.1 - a.1).to_degrees();
@@ -697,4 +697,116 @@ fn missed_turns_are_noticed_at_once() {
         late.extend((took[95] > most).then_some(what));
     }
     assert!(late.is_empty(), "{late:?}");
+}
+
+/// Whoever circles still needs the exit, not the turn after it.
+#[test]
+fn a_roundabout_stays_the_step_until_its_exit() {
+    let ring = (0..=4).map(|i| f64::to_radians(i as f64 * 45.0)).map(|a| (15.0 * a.sin(), 215.0 - 15.0 * a.cos()));
+    let pts: Vec<P> = [(0.0, 0.0)].into_iter().chain(ring).chain([(0.0, 600.0), (300.0, 600.0)]).collect();
+    let mut r = route(&pts, 7.0);
+    let at = |i: usize| pts[..=i].windows(2).map(|w| dist(w[0], w[1])).sum::<f64>();
+    let (enter, leave) = (at(1), at(5));
+    r.steps.retain(|s| ![2, 3, 4, 5].contains(&s.i));
+    (r.steps[1].turn, r.steps[1].exit, r.steps[1].ring_m) = (Turn::Roundabout, 2, (leave - enter) as f32);
+    assert_eq!(r.steps.iter().map(|s| s.turn).collect::<Vec<_>>(), [Turn::Depart, Turn::Roundabout, Turn::Right, Turn::Arrive]);
+    let mut inside = 0;
+    for seed in FIRST..FIRST + 50 {
+        let v = run(&mut car(r.clone()), &fixes(&walk(&pts, 7.0), 5.0, &mut Rng(seed)));
+        for v in v.iter().filter(|v| v.state.m > 20.0 && !v.state.arrived) {
+            let m = v.state.m;
+            // The step never goes back by more than the jitter.
+            if m < leave - 25.0 { assert_eq!(v.step, 1, "seed {seed} at {m:.0}") }
+            if m > leave { assert!(v.step >= 2, "seed {seed} at {m:.0}") }
+            if v.step == 1 && m > enter { inside += 1; assert_eq!(v.step_dist_m, 0.0) }
+        }
+        assert_eq!(calls(&v, 1).iter().filter(|c| c.0 == 2).count(), 1, "seed {seed}");
+    }
+    assert!(inside > 100, "{inside}");
+    // Joined to a way that leads there, the ring became an ordinary turn and is over once taken.
+    r.steps[1].turn = Turn::Right;
+    for v in run(&mut car(r.clone()), &fixes(&walk(&pts, 7.0), 5.0, &mut Rng(1))).iter().filter(|v| v.state.m > enter && !v.state.arrived) {
+        assert!(v.step >= 2, "at {:.0}", v.state.m);
+    }
+}
+
+/// 1 km by car, `stop` seconds where one ends up, then `on` along the rest.
+fn parks(profile: Profile, r: Route, way: &[P], stop: usize, on: &[P], seed: u64) -> Option<usize> {
+    let speed = if profile == Profile::Car { 8.0 } else { 1.35 };
+    let mut truth = walk(way, speed);
+    let there = truth.len();
+    truth.extend(stay(way[way.len() - 1], stop));
+    if !on.is_empty() {
+        truth.extend(walk(on, speed));
+    }
+    let v = run(&mut Nav::new(r, profile, None), &fixes(&truth, 6.0, &mut Rng(seed)));
+    v.iter().position(|v| v.state.arrived).map(|i| i.saturating_sub(there))
+}
+
+/// Nobody finds a parking space right at the destination: near it and standing for long is there too.
+#[test]
+fn a_parked_car_has_arrived() {
+    let pts = [(0.0, 0.0), (0.0, 1000.0)];
+    let r = || route(&pts, 8.0);
+    for seed in FIRST..FIRST + 50 {
+        for spot in [&[(0.0, 0.0), (0.0, 860.0)][..], &[(0.0, 0.0), (0.0, 920.0)], &[(0.0, 0.0), (0.0, 950.0), (60.0, 950.0)]] {
+            let after = parks(Profile::Car, r(), spot, 600, &[], seed);
+            assert!(after.is_some_and(|s| (90..240).contains(&s)), "{spot:?} seed {seed}: {after:?}");
+        }
+        // Too far away.
+        assert_eq!(parks(Profile::Car, r(), &[(0.0, 0.0), (0.0, 800.0)], 600, &[], seed), None, "seed {seed}");
+        // A red light 80 m before the destination, then on to it.
+        for red in [60, 90] {
+            let after = parks(Profile::Car, r(), &[(0.0, 0.0), (0.0, 920.0)], red, &[(0.0, 920.0), (0.0, 1000.0)], seed);
+            assert!(after.is_some_and(|s| s > red), "{red} s red, seed {seed}: {after:?}");
+        }
+        // On foot one sits down on a bench.
+        assert_eq!(parks(Profile::Foot, r(), &[(0.0, 0.0), (0.0, 920.0)], 600, &[], seed), None, "seed {seed}");
+        // A round trip begins where it ends: waiting there, or at a light on the first or last but one stretch, is not arriving.
+        let round = [(0.0, 0.0), (0.0, 130.0), (600.0, 130.0), (600.0, -400.0), (0.0, -400.0), (0.0, 0.0)];
+        for stop in [&[(0.0, 0.0), (0.0, 1.0)][..], &round[..2]] {
+            assert_eq!(parks(Profile::Car, route(&round, 8.0), stop, 600, &[], seed), None, "{stop:?} seed {seed}");
+        }
+    }
+}
+
+/// Parked beside the route: the app asks for a new one meanwhile, and the time standing goes on.
+#[test]
+fn a_new_route_does_not_unpark() {
+    let r = route(&[(0.0, 0.0), (0.0, 1000.0)], 8.0);
+    let spot = (0.0, 900.0);
+    let truth = [walk(&[(0.0, 0.0), spot], 8.0), stay(spot, 200)].concat();
+    let f = fixes(&truth, 6.0, &mut Rng(1));
+    let cut = truth.len() - 120;
+    let mut nav = Nav::new(r, Profile::Car, None);
+    let s = run(&mut nav, &f[..cut]).pop().unwrap().state;
+    assert!(!s.arrived && s.still_since.is_some());
+    // As `carried` in the apps does it, on a detour of 350 m.
+    let s = NavState { m: 0.0, mark_m: 0.0, peak_m: 0.0, off_since: None, said_step: 0, said_stage: 0, said_poi: 0, ..s };
+    let around = route(&[spot, (120.0, 900.0), (120.0, 1000.0), (0.0, 1000.0)], 8.0);
+    let v = run(&mut Nav::new(around, Profile::Car, Some(s)), &f[cut..]);
+    assert!(v.iter().position(|v| v.state.arrived).is_some_and(|i| i < 60));
+}
+
+/// Receivers without a speed: driving slowly is not standing, and a gap in between proves nothing.
+#[test]
+fn without_a_measured_speed_the_place_tells() {
+    let pts = [(0.0, 0.0), (0.0, 1000.0)];
+    let plain = |truth: &[P], seed| -> Vec<Fix> { fixes(truth, 5.0, &mut Rng(seed)).into_iter().map(|f| Fix { speed: None, bearing: None, ..f }).collect() };
+    for seed in FIRST..FIRST + 50 {
+        let truth = [walk(&[pts[0], (0.0, 880.0)], 8.0), stay((0.0, 880.0), 600)].concat();
+        assert_eq!(arrived(&run(&mut car(route(&pts, 8.0)), &plain(&truth, seed))), 1, "seed {seed}");
+        // In a queue at walking pace over the last 500 m.
+        let truth = [walk(&[pts[0], (0.0, 500.0)], 8.0), walk(&[(0.0, 500.0), pts[1]], 1.0)].concat();
+        let v = run(&mut car(route(&pts, 8.0)), &plain(&truth, seed));
+        let i = v.iter().position(|v| v.state.arrived).unwrap();
+        assert!(dist(truth[i], pts[1]) < 60.0, "seed {seed}: arrived {:.0} m before", dist(truth[i], pts[1]));
+    }
+    let mut truth = [walk(&[pts[0], (0.0, 880.0)], 8.0), stay((0.0, 880.0), 40)].concat();
+    let from = truth.len();
+    truth.extend(stay((0.0, 880.0), 130));
+    let mut f = fixes(&truth, 5.0, &mut Rng(1));
+    f.drain(from..from + 80);
+    let v = run(&mut car(route(&pts, 8.0)), &f);
+    assert_eq!(arrived(&v), 0);
 }

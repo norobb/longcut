@@ -8,7 +8,7 @@ The port of the Android app in `ios/`: SwiftUI, MapLibre Native iOS 7.1.0 and th
 
 Turn on **Live map and routes** in the welcome, in the hint on the home screen or in the settings. Tap the start field, choose an address or coordinates, then choose the destination. You can also start from your current location. The phone computes alternatives as soon as both points are set. Change either endpoint above the map to plan again. Use the map button at the bottom to download regions for offline use.
 
-In **Settings → Internet**, **Live map and routes** controls OpenFreeMap tiles and on-demand roads. While it is on, OpenFreeMap sees which map area you view and BRouter which road sections you load. **Online search** controls address lookup separately. A search that needs the web sends the query and, if available, a coarse location rounded to 0.1° to Photon. Spanish house numbers may also use CartoCiudad. Coordinate pairs can be resolved locally.
+In **Settings → Internet**, **Live map and routes** controls OpenFreeMap tiles and on-demand roads. While it is on, OpenFreeMap sees which map area you view and BRouter which road sections you load. **Online search** controls address lookup separately. A search the regions cannot answer sends the query and, if available, a coarse location rounded to 0.1° to Photon; any other text without digits goes there too, to look for a town of that name. Spanish house numbers may also use CartoCiudad. Coordinate pairs can be resolved locally.
 
 The app tries the installed routing graphs first. Outside their coverage, it reads fixed 1/32-degree road sections directly from BRouter over HTTPS. A manual start can preload one section. The requested byte ranges can reveal the approximate trip area. The phone checks the file version and checksums, joins the sections using the shared Rust decoder in `cells/` and runs Longcut's own router. There is no routing API. Guidance and rerouting use the same local engine.
 
@@ -46,6 +46,7 @@ Logic tests (`ios/Tests`) run there too, against the real core.
 | Guidance restarts when the system ends the app | Offered to go on at the next start | iOS does not restart apps |
 | Vibration with the screen off | Only in the foreground | Haptics limit of iOS |
 | `https://norobb.github.io/longcut/go` opens the app | Only `longcut:`, `geo:`, `google.navigation:` | Universal links need the paid developer account |
+| Links to Google Maps can open the app, or be shared with it | Paste them into the search | A universal link needs the site's consent, and Apple does not let a share extension open its app |
 | "Other app" asks which | Opens Apple Maps | No chooser |
 | Google sign-in through Play services | The system's sign-in window and Google's OAuth addresses, the refresh token in the Keychain | No SDK needed |
 | Key page hidden from screenshots | Not hidden | No `FLAG_SECURE` |

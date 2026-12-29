@@ -3,6 +3,7 @@ package io.github.norobb.longcut.gallery
 import android.content.res.Configuration
 import android.graphics.Rect
 import android.os.SystemClock
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -28,23 +29,23 @@ import kotlinx.coroutines.delay
 
 /**
  * The very map a car shows, on a screen of 160 dpi as cars have it, driven along the sample route with a fix a second.
- * [off] leaves the route after a while. No car and no Desktop Head Unit is needed to look at it.
+ * The free area is named before the first layout, as cars do, with bars around it. [off] leaves the route after a while. No car and no Desktop Head Unit is needed to look at it.
  */
 @Composable
-private fun CarMap(guided: Boolean, off: Boolean = false, kmh: Double = 45.0, dark: Boolean = false) {
+private fun CarMap(guided: Boolean, off: Boolean = false, kmh: Double = 45.0, limit: Int = 40, dark: Boolean = false) = BoxWithConstraints(Modifier.fillMaxSize()) {
     val phone = LocalContext.current
     val pane = remember {
         MapLibrePane(phone.createConfigurationContext(Configuration(phone.resources.configuration).apply { densityDpi = 160 })).apply { style(dark) }
     }
     DisposableEffect(pane) { onDispose { pane.close() } }
-    AndroidView({ pane.view }, Modifier.fillMaxSize())
+    val area = remember { Rect(constraints.maxWidth / 20, constraints.maxHeight / 10, constraints.maxWidth * 9 / 10, constraints.maxHeight * 5 / 6) }
+    AndroidView({ pane.show(null, area, emptyList()); pane.view }, Modifier.fillMaxSize())
     LaunchedEffect(pane) {
         val base = Fake.ROUTES.getValue("direct")
-        val route = base.copy(steps = base.steps.map { it.copy(speeds = listOf(Speed(it.m, 40))) })
+        val route = base.copy(steps = base.steps.map { it.copy(speeds = listOf(Speed(it.m, limit))) })
         val track = Track(route.line)
         val v = kmh / 3.6
         while (pane.view.width == 0) delay(50)
-        val area = Rect(0, 0, pane.view.width, pane.view.height)
         if (!guided) return@LaunchedEffect pane.show(null, area, listOf(base, Fake.ROUTES.getValue("scenic")))
         var m = 60.0
         while (true) {
@@ -72,6 +73,8 @@ private fun CarMap(guided: Boolean, off: Boolean = false, kmh: Double = 45.0, da
 
 val carShots: Shots = mapOf(
     "car-map" to { CarMap(guided = true) },
+    "car-map-120" to { CarMap(guided = true, kmh = 110.0, limit = 120) },
+    "car-map-free" to { CarMap(guided = true, kmh = 150.0, limit = 255) },
     "car-map-slow" to { CarMap(guided = true, kmh = 35.0, dark = true) },
     "car-map-off" to { CarMap(guided = true, off = true) },
     "car-map-routes" to { CarMap(guided = false) },

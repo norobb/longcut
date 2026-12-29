@@ -144,7 +144,7 @@ fun PlacePage(m: AppModel, id: String, hit: Hit? = null) {
             },
             google = {
                 val q = if (p!!.name.isEmpty()) "${p.at[0]},${p.at[1]}" else listOf(p.title(res), p.addr, p.area).filter { it.isNotEmpty() }.joinToString(", ")
-                open(ctx, Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/maps/search/?api=1&query=" + Uri.encode(q))))
+                open(ctx, inBrowser("https://www.google.com/maps/search/?api=1&query=" + Uri.encode(q)))
             },
             web = { open(ctx, Intent(Intent.ACTION_VIEW, Uri.parse(it))) },
         ),
@@ -154,6 +154,11 @@ fun PlacePage(m: AppModel, id: String, hit: Hit? = null) {
 private fun Hit.asPlace() = Place(id = "", name = name, kind = kind, area = area, at = at, distM = distM)
 
 private fun meters(a: List<Double>, b: List<Double>) = FloatArray(1).also { android.location.Location.distanceBetween(a[0], a[1], b[0], b[1], it) }[0].toDouble()
+
+/** For a map link: without the selector it could come straight back to this app. */
+internal fun inBrowser(url: String) = Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
+    selector = Intent(Intent.ACTION_VIEW, Uri.parse("https://")).addCategory(Intent.CATEGORY_BROWSABLE)
+}
 
 private fun open(ctx: Context, i: Intent) {
     try { ctx.startActivity(i) } catch (_: ActivityNotFoundException) { Toast.makeText(ctx, R.string.places_no_app, Toast.LENGTH_LONG).show() }

@@ -1,7 +1,7 @@
-// The "Regions" workflow without the build: which requests from ntfy.sh become maps, and how finished maps get
-// into the release without touching the others.
+// The "Regions" workflow without the build: which requests (the app's on ntfy.sh, the website's as GitHub issues)
+// become maps, and how finished maps get into the release without touching the others.
 //   node tools/requests.mjs collect           IDS / PLACE (manual run, IDS=old: what is due), else the requests; writes the job matrix
-//   node tools/requests.mjs publish <dir>     uploads every built region below <dir>; PLAN is what collect wrote
+//   node tools/requests.mjs publish <dir>     uploads every built region below <dir>, answers the issues; PLAN is what collect wrote
 // Both need gh (GH_TOKEN, GH_REPO). EVERYTHING in a request is written by strangers.
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -11,6 +11,8 @@ import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 export const TOPIC = 'longcut-map-requests';
+/** How the title of a request issue begins; also in regions.yml, web/go/logic.js and ISSUE_TEMPLATE/map.md. */
+export const PREFIX = 'Map request:';
 export const MAX_PER_RUN = 3;
 export const MAX_PER_DAY = 24;
 /** GitHub allows 1000 files in one release. */
@@ -61,6 +63,16 @@ export function parsePlace(text) {
   return request(numbers ? { at: [Number(numbers[1]), Number(numbers[2])] } : { q: text });
 }
 
+/** Open issues, newest first → the requests among them, oldest first. A title that names no place comes without `q` and `at`. */
+export const parseIssues = (issues) => issues
+  .filter((i) => i.title.toLowerCase().startsWith(PREFIX.toLowerCase()))
+  .map((i) => ({ id: `issue-${i.number}`, ...parsePlace(i.title.slice(PREFIX.length).trim()) }))
+  .reverse();
+
+/** The ids of ntfy have no hyphen. */
+const issueNo = (id) => /^issue-(\d+)$/.exec(id)?.[1];
+const settled = (v) => v.r !== 'failed' || v.tries >= MAX_TRIES;
+
 const kmPerLon = (lat) => KM_PER_DEG * Math.cos((lat * Math.PI) / 180);
 
 export function covered([lat, lon], boxes) {
@@ -85,9 +97,13 @@ export async function plan({ messages, boxes, state, now, assets, geocode }) {
   const items = [], outcomes = {}, towns = new Map();
   for (const m of messages) {
     const old = Object.hasOwn(state.seen, m.id) ? state.seen[m.id] : undefined;
-    if (old && (old.r !== 'failed' || old.tries >= MAX_TRIES)) continue;
+    if (old && settled(old)) {
+      // Still open: closing it did not work last time.
+      if (issueNo(m.id)) outcomes[m.id] = old.r;
+      continue;
+    }
     let at = m.at;
-    if (!at) {
+    if (!at && m.q) {
       if (items.length >= room) continue;
       const key = m.q.toLowerCase();
       if (!towns.has(key)) {
@@ -101,7 +117,7 @@ export async function plan({ messages, boxes, state, now, assets, geocode }) {
       at = towns.get(key);
     }
     const box = at && boxAround(at);
-    if (!box) outcomes[m.id] = 'failed';
+    if (!box) outcomes[m.id] = 'unknown';
     else if (covered(at, boxes)) outcomes[m.id] = 'covered';
     // The same place twice in one run: the next run finds it covered, or tries again.
     else if (!covered(at, items.map((i) => i.bbox)) && items.length < room) items.push({ request: m.id, bbox: box });
@@ -109,13 +125,25 @@ export async function plan({ messages, boxes, state, now, assets, geocode }) {
   return { items, outcomes };
 }
 
-/** `outcomes`: request id → built | covered | failed. Nothing a stranger typed is kept. */
+/** `outcomes`: request id → built | covered | unknown | failed. Nothing a stranger typed is kept. */
 export function record(state, outcomes, builds, now) {
   const seen = {};
   for (const [id, v] of Object.entries(state.seen)) if (now - v.t < KEEP_S) seen[id] = v;
   for (const [id, r] of Object.entries(outcomes)) seen[id] = { t: now, r, tries: (seen[id]?.tries ?? 0) + (r === 'failed') };
   return { seen, builds: [...state.builds.filter((t) => now - t < KEEP_S), ...Array(builds).fill(now)] };
 }
+
+/** [number, outcome] of every issue that is done; a failed one stays open while there are tries left. */
+export const answers = (outcomes, state) => Object.keys(outcomes)
+  .filter((id) => issueNo(id) && settled(state.seen[id]))
+  .map((id) => [issueNo(id), state.seen[id].r]);
+
+const ANSWERS = {
+  built: ['completed', 'The map is ready. You find it in the app under Regions; the web navigator does not get it.'],
+  covered: ['completed', 'There is already a map for this place. You find it in the app under Regions.'],
+  unknown: ['not planned', 'No town of this name was found. Please open a new request with another spelling and the country, like "Map request: Elche, Spain".'],
+  failed: ['not planned', `The map could not be built, after ${MAX_TRIES} tries. You can ask again in a few days.`],
+};
 
 /** Ids of the regions whose map data is too old, the oldest first. */
 export const due = (regions, now) => regions
@@ -229,7 +257,7 @@ async function collect() {
   const own = regionsJson();
   const taken = [...new Set([...catalog.regions.map((r) => r.id), ...Object.keys(own)])];
 
-  let items = [], outcomes = {};
+  let items = [], outcomes = {}, again = false;
   if (IDS.trim()) {
     const ids = IDS.trim() === 'old' ? due(catalog.regions, Date.now()) : [...new Set(IDS.trim().split(/\s+/))];
     items = ids.map((id) => {
@@ -245,17 +273,26 @@ async function collect() {
     if (!bbox) throw new Error('`place` is "lat,lon" or the name of a town');
     items = [{ id: '_new', bbox }];
   } else {
-    const messages = parseMessages(await fetchText(`https://ntfy.sh/${TOPIC}/json?poll=1&since=12h`));
+    const issues = parseIssues(JSON.parse(gh('issue', 'list', '--state', 'open', '--limit', '1000', '--json', 'number,title')));
+    let jsonl = '';
+    try {
+      jsonl = await fetchText(`https://ntfy.sh/${TOPIC}/json?poll=1&since=12h`);
+    } catch (e) {
+      // The issues must not wait for ntfy.sh.
+      console.log(`::warning::requests from the app wait: ${e.cause?.code ?? e.message}`);
+    }
+    const messages = [...parseMessages(jsonl), ...issues];
     const now = Math.floor(Date.now() / 1000);
     const planned = await plan({ messages, boxes: catalog.regions.map((r) => r.bbox), state, now, assets: names.length, geocode });
     items = planned.items.map((i) => ({ id: '_new', ...i }));
     outcomes = planned.outcomes;
+    again = issues.length > 0 && items.length > 0;
     console.log(`${messages.length} requests, ${items.length} to build, ${names.length} files in the release`);
   }
   items = items.map((i, n) => ({ key: n, ...i }));
   output('items', JSON.stringify(items));
   output('taken', taken.join(' '));
-  output('plan', JSON.stringify({ items, outcomes }));
+  output('plan', JSON.stringify({ items, outcomes, again }));
   output('publish', items.length > 0 || Object.keys(outcomes).length > 0);
 }
 
@@ -265,7 +302,7 @@ const built = (dir) => (existsSync(dir) ? readdirSync(dir, { recursive: true }) 
   .map((f) => ({ dir: join(dir, dirname(f)), key: Number(readFileSync(join(dir, dirname(f), 'key'), 'utf8')) }));
 
 function publish(dir) {
-  const { items, outcomes } = JSON.parse(process.env.PLAN);
+  const { items, outcomes, again } = JSON.parse(process.env.PLAN);
   const work = mkdtempSync(join(tmpdir(), 'publish-'));
   const failed = new Set(items.map((i) => i.key));
   const added = [];
@@ -311,10 +348,22 @@ function publish(dir) {
   } finally {
     for (const i of items) if (i.request) outcomes[i.request] = failed.has(i.key) ? 'failed' : 'built';
     if (Object.keys(outcomes).length) {
-      const state = assetNames().includes('requests.json') ? releaseJson('requests.json') : { seen: {}, builds: [] };
+      const old = assetNames().includes('requests.json') ? releaseJson('requests.json') : { seen: {}, builds: [] };
+      const state = record(old, outcomes, items.filter((i) => i.request).length, Math.floor(Date.now() / 1000));
       const file = join(work, 'requests.json');
-      writeFileSync(file, `${JSON.stringify(record(state, outcomes, items.filter((i) => i.request).length, Math.floor(Date.now() / 1000)))}\n`);
+      writeFileSync(file, `${JSON.stringify(state)}\n`);
       gh('release', 'upload', 'regions', file, '--clobber');
+      // Only once the builds are counted: the daily limit is what ends the chain of runs. Not after a failed
+      // build: an outage would use up all tries within minutes.
+      output('again', again && !failed.size);
+      for (const [number, r] of answers(outcomes, state)) {
+        const [reason, comment] = ANSWERS[r];
+        try {
+          gh('issue', 'close', number, '--reason', reason, '--comment', comment);
+        } catch {
+          console.log(`::warning::issue ${number} stays open, the next run closes it`);
+        }
+      }
     }
   }
   output('pages', added.some((id) => Object.hasOwn(regionsJson(), id)));

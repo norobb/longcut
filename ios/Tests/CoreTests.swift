@@ -87,4 +87,14 @@ final class CoreTests: XCTestCase {
             XCTAssertEqual(error.err, .outsideRegion)
         }
     }
+
+    func testARoundaboutStepDecodesWithAndWithoutItsAngle() throws {
+        let new: Step = try XCTUnwrap(Core.decode(Data(#"{"ok":{"i":3,"m":120.5,"turn":"roundabout","exit":2,"angle":180,"ring_m":36.5}}"#.utf8)))
+        XCTAssertEqual([new.exit, new.angle], [2, 180])
+        XCTAssertEqual(new.ringM, 36.5)
+        // Saved by an older version.
+        let old: Step = try XCTUnwrap(Core.decode(Data(#"{"ok":{"i":3,"m":120.5,"turn":"roundabout","exit":2}}"#.utf8)))
+        XCTAssertEqual(old.angle, 0)
+        XCTAssertEqual(old.ringM, 0)
+    }
 }

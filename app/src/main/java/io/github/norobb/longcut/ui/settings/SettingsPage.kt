@@ -40,6 +40,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import io.github.norobb.longcut.BuildConfig
 import io.github.norobb.longcut.CarInstall
 import io.github.norobb.longcut.CarStep
@@ -101,6 +102,9 @@ fun SettingsPage(m: AppModel, googleWindow: (PendingIntent) -> Unit) {
     val google = m.google
     LaunchedEffect(Unit) { google.load() }
     var carOpen by rememberSaveable { mutableStateOf(false) }
+    var links by remember { mutableStateOf(opensLinks(ctx)) }
+    var linksOpen by rememberSaveable { mutableStateOf(false) }
+    LifecycleResumeEffect(Unit) { links = opensLinks(ctx); onPauseOrDispose {} }
     if (!BuildConfig.PLAY) LaunchedEffect(Unit) {
         while (true) {
             delay(1_000)
@@ -127,11 +131,14 @@ fun SettingsPage(m: AppModel, googleWindow: (PendingIntent) -> Unit) {
         onEgg = { m.open(Page.Egg) },
         car = car?.let { it == CarStep.ON },
         onCar = { carOpen = true },
+        links = links,
+        onLinks = { linksOpen = true },
         google = GoogleUi(m.store.google(), google.noCalendar, google.busy, google.error),
         onGoogle = { google.signIn(googleWindow) },
         onGoogleOut = google::signOut,
     )
     car?.takeIf { carOpen }?.let { CarDialog(it, m.updater) { carOpen = false } }
+    if (linksOpen) LinksDialog { linksOpen = false }
     UpdateDialog(m.updater)
 }
 
@@ -163,6 +170,9 @@ fun SettingsContent(
     /** Whether Android Auto shows the app; null = no row. */
     car: Boolean? = null,
     onCar: () -> Unit = {},
+    /** Whether links to Google Maps open here; null = no row. */
+    links: Boolean? = null,
+    onLinks: () -> Unit = {},
     google: GoogleUi = GoogleUi(),
     onGoogle: () -> Unit = {},
     onGoogleOut: () -> Unit = {},
@@ -240,11 +250,20 @@ fun SettingsContent(
         item {
             SegmentedListItem(
                 onClick = onSaved,
-                shapes = ListItemDefaults.segmentedShapes(0, 1),
+                shapes = ListItemDefaults.segmentedShapes(0, if (links == null) 1 else 2),
                 colors = rowColors(),
                 leadingContent = { Icon(painterResource(R.drawable.ic_place), null) },
                 supportingContent = { Text(stringResource(R.string.saved_what)) },
             ) { Text(stringResource(R.string.car_saved)) }
+        }
+        if (links != null) item {
+            SegmentedListItem(
+                onClick = onLinks,
+                shapes = ListItemDefaults.segmentedShapes(1, 2),
+                colors = rowColors(),
+                leadingContent = { Icon(painterResource(R.drawable.ic_open), null) },
+                supportingContent = { Text(stringResource(if (links) R.string.links_on else R.string.links_off)) },
+            ) { Text(stringResource(R.string.links_title)) }
         }
 
         header { stringResource(R.string.google_title) }

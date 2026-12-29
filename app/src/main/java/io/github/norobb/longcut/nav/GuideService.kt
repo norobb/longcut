@@ -241,6 +241,8 @@ class GuideService : Service() {
                 session = old.session.copy(state = view.state, skippedM = old.session.skippedM + jump),
                 view = view,
                 fix = fix,
+                sure = sure(fix, old.sure),
+                droveOn = droveOn(old.droveOn, Seen.connected, fix.speed, view.state.speed),
                 heading = going(old.session.profile, fix, view.bearing.takeUnless { old.copy(view = view, fix = fix).apart }, old.heading.takeIf { old.view != null }),
                 seenAt = fix.elapsedMs,
                 coasting = false,

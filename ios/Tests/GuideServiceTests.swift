@@ -185,4 +185,22 @@ import XCTest
         XCTAssertEqual(guide.state?.coasting, false)
         XCTAssertEqual(guide.state?.weakGps, false)
     }
+
+    func testTheCarLettingGoEndsOnlyNearTheDestination() async throws {
+        let (core, files, route) = try await setUp()
+        let guide = guide(core, files)
+        guide.start(Session(route: route, profile: .car, started: clock.epoch))
+        for m in stride(from: 0.0, to: 300, by: 15) { go(guide, route, m, after: 1, speed: 15) }
+        go(guide, route, 300, after: 1, speed: 0)
+        guide.carGone()
+        XCTAssertNotNil(guide.state)
+        for m in stride(from: 300, to: route.lenM - 150, by: 15) { go(guide, route, m, after: 1, speed: 15) }
+        guide.carGone()
+        XCTAssertNotNil(guide.state, "still driving")
+        go(guide, route, route.lenM - 150, after: 1, speed: 0)
+        guide.carGone()
+        XCTAssertNil(guide.state)
+        XCTAssertEqual(guide.finished?.arrived, true)
+        XCTAssertFalse(phone.running)
+    }
 }

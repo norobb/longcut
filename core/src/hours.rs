@@ -3,7 +3,8 @@
 //!
 //! Times are local: Unix seconds plus the offset from the request, from here on in minutes since 1970.
 
-use crate::api::Open;
+use crate::api::{LatLon, Open};
+use crate::sun;
 
 const DAY: i64 = 1440;
 
@@ -240,8 +241,8 @@ fn holiday(day: i64, country: &str) -> bool {
 
 /// Opening intervals of one day in minutes since 1970; `None` = unknown.
 fn day(rules: &[Rule], day: i64, country: &str) -> Option<Vec<(i64, i64)>> {
-    // Without a holiday calendar a holiday rule cannot be applied.
-    if !matches!(country, "DE" | "ES") && rules.iter().any(|r| r.holiday && r.spans != [(0, DAY as u16)]) {
+    // Without a holiday calendar a holiday rule cannot be applied, unless it says the same for every day.
+    if !matches!(country, "DE" | "ES") && rules.iter().any(|r| r.holiday && r.days != 0x7f && r.spans != [(0, DAY as u16)]) {
         return None;
     }
     let (_, m, d) = civil(day);
@@ -274,14 +275,47 @@ fn day(rules: &[Rule], day: i64, country: &str) -> Option<Vec<(i64, i64)>> {
     Some(out.iter().map(|&(a, b)| (base + i64::from(a), base + i64::from(b))).collect())
 }
 
-/// State at time `unix` and next change as local time `YYYY-MM-DDThh:mm`.
-pub fn status(spec: &str, unix: i64, tz_s: i32, country: &str) -> (Open, Option<String>) {
+/// Word, altitude of the sun, rising.
+const SUN: [(&str, f64, bool); 4] = [("sunrise", sun::HORIZON, true), ("sunset", sun::HORIZON, false), ("dawn", -6.0, true), ("dusk", -6.0, false)];
+
+/// Rules with the sun's words as clock times of this day.
+fn by_sun(spec: &str, day: i64, tz_s: i32, at: LatLon) -> Option<Vec<Rule>> {
+    let mut s = spec.to_string();
+    for (word, alt, rising) in SUN.iter().filter(|w| spec.contains(w.0)) {
+        let midnight = day.saturating_mul(86400).saturating_sub(i64::from(tz_s));
+        // Evenings from noon on: a route asks this for every gate around.
+        let from = if *rising { midnight } else { midnight.saturating_add(43200) };
+        let m = (sun::next_crossing(from, at[0], at[1], *alt, *rising)? - midnight) / 60;
+        s = s.replace(word, &format!("{:02}:{:02}", m / 60, m % 60));
+    }
+    parse(&s)
+}
+
+/// State at time `unix` and next change as local time `YYYY-MM-DDThh:mm`; `at` is only needed for sunrise and sunset.
+pub fn status(spec: &str, unix: i64, tz_s: i32, country: &str, at: LatLon) -> (Open, Option<String>) {
+    look(spec, unix, tz_s, country, at, 8)
+}
+
+/// Certainly closed? Cheaper than `status`: only today and last night matter.
+pub fn closed(spec: &str, unix: i64, tz_s: i32, country: &str, at: LatLon) -> bool {
+    look(spec, unix, tz_s, country, at, 0).0 == Open::Closed
+}
+
+fn look(spec: &str, unix: i64, tz_s: i32, country: &str, at: LatLon, ahead: i64) -> (Open, Option<String>) {
     const UNKNOWN: (Open, Option<String>) = (Open::Unknown, None);
-    let Some(rules) = parse(spec) else { return UNKNOWN };
+    let spec = spec.to_ascii_lowercase();
+    let sunny = SUN.iter().any(|w| spec.contains(w.0));
+    let fixed = if sunny { None } else { parse(&spec) };
+    if fixed.is_none() && !sunny {
+        return UNKNOWN;
+    }
     let now = unix.saturating_add(i64::from(tz_s)).div_euclid(60);
     let today = now.div_euclid(DAY);
-    // Yesterday because of the nights, then a good week for the next change.
-    let days: Vec<_> = (today - 1..=today + 8).map(|d| day(&rules, d, country)).collect();
+    // Yesterday because of the nights, the days ahead for the next change.
+    let days: Vec<_> = (today - 1..=today + ahead).map(|d| match &fixed {
+        Some(rules) => day(rules, d, country),
+        None => day(&by_sun(&spec, d, tz_s, at)?, d, country),
+    }).collect();
     let mut spans: Vec<(i64, i64)> = days.iter().flatten().flatten().copied().collect();
     spans.sort_unstable();
     let mut merged: Vec<(i64, i64)> = vec![];
@@ -298,7 +332,7 @@ pub fn status(spec: &str, unix: i64, tz_s: i32, country: &str) -> (Open, Option<
         return UNKNOWN;
     }
     let change = match open {
-        Some(s) => Some(s.1).filter(|end| *end < (today + 8) * DAY),
+        Some(s) => Some(s.1).filter(|end| *end < (today + ahead) * DAY),
         None => merged.iter().map(|s| s.0).find(|start| *start > now),
     };
     // An unknown day in between (or right at the change) makes the time worthless.
@@ -322,11 +356,13 @@ mod tests {
     }
 
     fn check(spec: &str, t: i64, open: Open, next: &str) {
-        let got = status(spec, t, 0, "DE");
+        let got = status(spec, t, 0, "DE", HAMBURG);
         assert_eq!((got.0, got.1.as_deref().unwrap_or("")), (open, next), "{spec} @ {:?}", civil(t / 86400));
+        assert_eq!(closed(spec, t, 0, "DE", HAMBURG), open == C, "{spec} @ {:?}", civil(t / 86400));
     }
 
     use Open::{Closed as C, Open as O, Unknown as U};
+    const HAMBURG: LatLon = [53.55, 10.0];
 
     #[test]
     fn calendar() {
@@ -395,25 +431,41 @@ mod tests {
         // On the day before: the change behind the unknown day is not claimed.
         check("Mo-Sa 09:00-20:00", at(2026, 12, 24, 21, 0), C, "");
         // In a country without a calendar every holiday rule is unknown.
-        assert_eq!(status("Mo-Fr 09:00-17:00; PH off", at(2026, 7, 6, 12, 0), 0, "US").0, U);
+        assert_eq!(status("Mo-Fr 09:00-17:00; PH off", at(2026, 7, 6, 12, 0), 0, "US", HAMBURG).0, U);
+        // Where it says the same for all days, none is needed.
+        let park = |h| status("Mo-Su,PH 08:00-20:00", at(2026, 7, 14, h, 0), 0, "FR", HAMBURG).0;
+        assert_eq!((park(12), park(21)), (O, C));
     }
 
     #[test]
     fn offset_is_applied() {
         let utc = at(2026, 12, 14, 8, 30);
-        assert_eq!(status("Mo 09:00-10:00", utc, 0, "DE").0, C);
-        assert_eq!(status("Mo 09:00-10:00", utc, 3600, "DE"), (O, Some("2026-12-14T10:00".into())));
+        assert_eq!(status("Mo 09:00-10:00", utc, 0, "DE", HAMBURG).0, C);
+        assert_eq!(status("Mo 09:00-10:00", utc, 3600, "DE", HAMBURG), (O, Some("2026-12-14T10:00".into())));
+    }
+
+    /// Hamburg in mid-December, local time UTC+1: light from about 7:45 to 16:45, sun from 8:30 to 16:00.
+    #[test]
+    fn sun_times() {
+        let now = |spec: &str, h, m| status(spec, at(2026, 12, 14, h, m) - 3600, 3600, "DE", HAMBURG).0;
+        for (spec, open, close) in [("sunrise-sunset", (8, 30), (16, 4)), ("dawn-dusk", (7, 50), (16, 46)), ("Mo-Fr 08:00-Dusk; Sa,Su off", (8, 0), (16, 46))] {
+            assert_eq!((now(spec, open.0, open.1), now(spec, close.0, close.1 - 6), now(spec, close.0, close.1)), (O, O, C), "{spec}");
+            assert_eq!(now(spec, 7, 30), C, "{spec}");
+        }
+        // Midnight sun: nothing to go by.
+        assert_eq!(status("sunrise-sunset", at(2026, 6, 21, 12, 0), 0, "DE", [78.0, 15.0]).0, U);
+        assert_eq!(status("sunrise-sunset", i64::MAX, i32::MIN, "DE", HAMBURG).0, U);
     }
 
     #[test]
     fn anything_else_is_unknown() {
         for s in [
-            "", "Mo-Fr", "09:00+", "Mo-Fr 09:00-18:00+", "sunrise-sunset", "Mo-Fr 09:00-sunset", "\"nach Vereinbarung\"",
+            "", "Mo-Fr", "09:00+", "Mo-Fr 09:00-18:00+", "(sunrise+01:00)-sunset", "Mo-Fr 09:00-sunset+", "sunset", "09:00-sunset-00:30", "\"nach Vereinbarung\"",
             "Mo-Fr 09:00-18:00 \"Küche bis 17 Uhr\"", "Su[1] 10:00-12:00", "week 1-10 Mo 10:00-12:00", "2026 Mo 10:00-12:00",
             "Mo-Fr 09:00-18:00 || Sa 10:00-12:00", "SH off", "by appointment", "Mo-Fr 25:99-26:00", "24/8", "Mo-Fr 09-18",
             "Mo-Fr 09:00", "Mo- 09:00-18:00", "Apr- 09:00-18:00", ";;;", ",", "Mo-Fr 09:00-18:00,", "💥", "Mo 99999:00-1:00",
         ] {
-            let got = status(s, at(2026, 12, 14, 12, 0), 0, "DE");
+            let got = status(s, at(2026, 12, 14, 12, 0), 0, "DE", HAMBURG);
             if s == "Mo-Fr 09:00-18:00," {
                 assert_eq!(got.0, O, "trailing comma");
             } else {
@@ -421,6 +473,6 @@ mod tests {
             }
         }
         let long = "Mo 10:00-12:00;".repeat(5000);
-        status(&long, i64::MAX, i32::MIN, "DE");
+        status(&long, i64::MAX, i32::MIN, "DE", HAMBURG);
     }
 }

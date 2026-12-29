@@ -169,7 +169,9 @@ fn why(ctx: &Ctx, parts: &[Part], len: f64) -> Vec<Why> {
         v.push(("shade", sum(&|p| p.shade > 0.55), 1.4));
     }
     if ctx.night && ctx.profile != Profile::Car {
-        v.push(("lit", sum(&|p| p.e.has(flag::LIT)), 2.5));
+        let lit = sum(&|p| p.e.has(flag::LIT));
+        let guessed = sum(&|p| p.e.has(flag::LIT) && !p.e.has(flag::LIT_KNOWN) && !p.e.has(flag::FERRY));
+        v.push((if guessed > 0.1 * lit { "lit_estimated" } else { "lit" }, lit, 2.5));
     }
     v.retain(|w| w.1 >= 100.0 && w.1 >= 0.06 * len);
     v.sort_by(|a, b| (b.1 * b.2).total_cmp(&(a.1 * a.2)));
@@ -182,7 +184,10 @@ fn warnings(ctx: &Ctx, parts: &[Part]) -> Vec<Warn> {
     let mut v = vec![];
     let mut add = |yes: bool, w| if yes { v.push(w) };
     add(sum(&|p| ctx.danger(p.e, p.push)) > 20.0, Warn::Danger);
-    add(!car && ctx.night && sum(&|p| !p.e.has(flag::LIT)) > 150.0, Warn::Dark);
+    if !car && ctx.night && sum(&|p| !p.e.has(flag::LIT)) > 150.0 {
+        // Enough metres tagged as unlit stand on their own.
+        add(true, if sum(&|p| !p.e.has(flag::LIT) && p.e.has(flag::LIT_KNOWN)) > 150.0 { Warn::Dark } else { Warn::DarkEstimated });
+    }
     add(sum(&|p| p.e.has(flag::STEPS)) > 0.0, Warn::Stairs);
     add(sum(&|p| p.push) > 30.0, Warn::Push);
     add(sum(&|p| p.e.has(flag::FERRY)) > 0.0, Warn::Ferry);
@@ -258,11 +263,14 @@ fn steps(r: &Region, ctx: &Ctx, parts: &[Part], line: &[LatLon], at: &[f64]) -> 
     let step = |i: usize, turn: Turn, p: &Part, exit: u8| {
         let sign = r.g.sign(half(p)).filter(|_| ctx.profile == Profile::Car);
         let text = |at: Option<u32>| at.map_or(String::new(), |at| r.g.string(at).to_string());
-        Step { i: i as u32, m: at[i], turn, name: named(p), class: p.e.class, exit, exit_ref: text(sign.map(|s| s.exit)), destination: text(sign.map(|s| s.dest)), speeds: vec![] }
+        Step { i: i as u32, m: at[i], turn, name: named(p), class: p.e.class, exit, angle: 0, ring_m: 0.0, exit_ref: text(sign.map(|s| s.exit)), destination: text(sign.map(|s| s.dest)), speeds: vec![] }
     };
+    let enters = |a: &Part, b: &Part| ctx.profile != Profile::Foot && !b.push && b.e.has(flag::ROUNDABOUT) && !a.e.has(flag::ROUNDABOUT);
     let Some(first) = parts.first() else { return vec![] };
     let mut v = vec![step(0, Turn::Depart, first, 0)];
 
+    // Where the last turn was done.
+    let mut from = 0.0;
     let mut k = 1;
     while k < parts.len() {
         let (a, b) = (&parts[k - 1], &parts[k]);
@@ -279,11 +287,12 @@ fn steps(r: &Region, ctx: &Ctx, parts: &[Part], line: &[LatLon], at: &[f64]) -> 
             let link = bearing_deg(point_at(line, at, m), point_at(line, at, (m + 100.0).min(total)));
             let ahead = on.and_then(|h| r.heading(h.edge, false)).map_or_else(|| before(m), f64::from);
             v.push(step(b.i0, if angle(ahead, link) < 0.0 { Turn::SlightLeft } else { Turn::SlightRight }, b, 0));
+            from = m;
             k += 1;
             continue;
         }
         let special = special(a, b, ctx);
-        if ctx.profile != Profile::Foot && !b.push && b.e.has(flag::ROUNDABOUT) && !a.e.has(flag::ROUNDABOUT) {
+        if enters(a, b) {
             let mut exit = 0u8;
             let mut j = k;
             while j < parts.len() && parts[j].e.has(flag::ROUNDABOUT) {
@@ -297,13 +306,27 @@ fn steps(r: &Region, ctx: &Ctx, parts: &[Part], line: &[LatLon], at: &[f64]) -> 
                 j += 1;
             }
             if j < parts.len() {
-                v.push(step(b.i0, Turn::Roundabout, &parts[j], exit));
+                let end = at[parts[j].i0];
+                // Summed along the way: the directions at both ends cannot tell a very sharp first exit from turning back.
+                let ring = (b.i0 + 1..=parts[j].i0).filter(|i| at[*i] - at[i - 1] > 0.5).map(|i| bearing_deg(line[i - 1], line[i]));
+                // A turn or another ring close by is no part of this one.
+                let into = bearing_deg(point_at(line, at, if m - from > 1.0 { from.max(m - look) } else { (m - look).max(0.0) }), point_at(line, at, m));
+                let out = |to: f64| bearing_deg(point_at(line, at, end), point_at(line, at, to));
+                let stop = parts[j..].windows(2).map(|w| (w, at[w[1].i0])).take_while(|(_, p)| *p < end + look)
+                    .find(|(w, p)| p - end > 1.0 && (enters(&w[0], &w[1]) || decision(r, ctx, &w[0], &w[1]) && angle(out(*p), after(*p)).abs() >= 30.0))
+                    .map_or(total, |(_, p)| p);
+                let ways: Vec<f64> = std::iter::once(into).chain(ring).chain([out((end + look).min(stop))]).collect();
+                let turned: f64 = ways.windows(2).map(|w| angle(w[0], w[1])).sum();
+                let angle = (180.0 - turned).round().clamp(1.0, 360.0) as u16;
+                v.push(Step { angle, ring_m: (end - m) as f32, ..step(b.i0, Turn::Roundabout, &parts[j], exit) });
+                from = end;
             }
             k = j + 1;
             continue;
         }
         if let Some(turn) = special {
             v.push(step(b.i0, turn, b, 0));
+            from = m;
             k += 1;
             continue;
         }
@@ -313,11 +336,13 @@ fn steps(r: &Region, ctx: &Ctx, parts: &[Part], line: &[LatLon], at: &[f64]) -> 
         }
         // Join closely spaced bends (crossing a road with an offset) into one direction.
         let mut j = k;
-        while j + 1 < parts.len() && at[parts[j + 1].i0] - at[parts[k].i0] < look && self::special(&parts[j], &parts[j + 1], ctx).is_none() {
+        while j + 1 < parts.len() && at[parts[j + 1].i0] - at[parts[k].i0] < look && self::special(&parts[j], &parts[j + 1], ctx).is_none() && !enters(&parts[j], &parts[j + 1]) {
             j += 1;
         }
         let end = at[parts[j].i0];
-        let angle = angle(before(m), after(end));
+        // The bend into a roundabout belongs to the roundabout.
+        let stop = parts.get(j + 1).filter(|n| enters(&parts[j], n)).map_or(total, |n| at[n.i0]);
+        let angle = angle(before(m), bearing_deg(point_at(line, at, end), point_at(line, at, (end + look).min(stop))));
         let same = !named(a).is_empty() && a.e.name == parts[j].e.name;
         let turn = match angle.abs() {
             x if x < 30.0 => None,
@@ -333,11 +358,12 @@ fn steps(r: &Region, ctx: &Ctx, parts: &[Part], line: &[LatLon], at: &[f64]) -> 
         };
         if let Some(t) = turn.or_else(|| fork(r, ctx, a, b)) {
             v.push(step(b.i0, t, &parts[j], 0));
+            from = end;
         }
         k = j + 1;
     }
     let last = line.len() - 1;
-    v.push(Step { i: last as u32, m: total, turn: Turn::Arrive, name: String::new(), class: 0, exit: 0, exit_ref: String::new(), destination: String::new(), speeds: vec![] });
+    v.push(Step { i: last as u32, m: total, turn: Turn::Arrive, name: String::new(), class: 0, exit: 0, angle: 0, ring_m: 0.0, exit_ref: String::new(), destination: String::new(), speeds: vec![] });
     if ctx.profile == Profile::Car {
         limits(parts, at, &mut v);
     }

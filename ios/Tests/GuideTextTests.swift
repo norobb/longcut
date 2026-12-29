@@ -51,6 +51,24 @@ final class GuideTextTests: XCTestCase {
         XCTAssertEqual(speedSign(s)?.over, true)
     }
 
+    func testOnlyASignpostedLimitIsDrawnAsASign() {
+        var s = state()
+        s.session.profile = .car
+        s.fix = Fix(at: [38, 0], acc: 5, t: 0, speed: 10)
+        s.session.route.steps[0].speeds = [Speed(m: 0, kmh: 50, assumed: false)]
+        XCTAssertEqual(speedSign(s)?.disc, 50)
+        XCTAssertNil(speedSign(s)?.limit)
+        s.session.route.steps[0].speeds = [Speed(m: 0, kmh: 255, assumed: false)]
+        XCTAssertEqual(speedSign(s)?.disc, 255)
+        XCTAssertEqual(limitWords(255), text("drive_no_limit"))
+        s.session.route.steps[0].speeds = [Speed(m: 0, kmh: 50, assumed: true)]
+        XCTAssertNil(speedSign(s)?.disc)
+        XCTAssertEqual(speedSign(s)?.limit, text("drive_limit_assumed") + " \(shown(50))")
+        s.session.route.steps[0].speeds = [Speed(m: 0, kmh: 255, assumed: true)]
+        XCTAssertNil(speedSign(s)?.disc)
+        XCTAssertEqual(speedSign(s)?.limit, text("drive_no_limit"))
+    }
+
     func testTheLiveActivitySaysWhatTheNotificationSaid() {
         var s = state()
         let note = guideNote(s, now: 0)

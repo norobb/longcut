@@ -104,7 +104,7 @@ It is noon at Grand Central. You are going to The Met. Open a sign.
 
 <br>
 
-Still 60 minutes, but another line. 3.0 km of it is lit, and the router says that parts are not. It knows where the sun is.
+Still 60 minutes, but another line. 3.0 km of it is lit, and the router estimates that parts are not. It knows where the sun is.
 
 </details>
 </details>
@@ -155,6 +155,7 @@ All numbers come from the routes the website ships ([`routes.json`](web/data/new
 | **Why scenic** | Reasons come from the route data: water, trees, old streets, views, quiet. |
 | **Round trips** | Out and back again in 30, 60 or 90 minutes. |
 | **Time of day** | Sun position, computed offline: shade in summer, sunsets at viewpoints, lit streets at night. |
+| **Closed parks and gates** | Where the map knows the opening hours of a park, cemetery or gate, the route goes around it while it is closed. If the start or destination lies inside, a note says so. |
 | **Four ways to travel** | Foot, bike, e-scooter, car. The scooter is pushed where riding it is banned and walking is allowed. |
 | **Guidance** | Turns on screen, by voice (everything, warnings only or off) and by vibration. The map is tilted with buildings standing up or flat, turns with you or stays north up. Swipe the sign to look at the turns ahead, take another way or add a stop without ending the guidance. |
 | **Android Auto** | The whole screen is map at first; search, destinations, places nearby and settings are one tap away. Signposted speed limits, fuel, chargers, parking and food along the route, other ways while driving. |
@@ -164,6 +165,7 @@ All numbers come from the routes the website ships ([`routes.json`](web/data/new
 | **Trip links** | Share a way as a link. Whoever opens it is guided along exactly the same route, turn for turn, in the app or [in the browser](https://norobb.github.io/longcut/go/). |
 | **Search** | Places, addresses, shops with opening hours, coordinates. Offline first. Restaurants, fuel and more right in the part of the map you look at. Home, work, school and places saved under your own names. An address from your contacts, without access to the address book. If you sign in with Google, the next events in your calendar that have an address. |
 | **Places from other apps** | KML, KMZ, GPX, GeoJSON and CSV files, Google Takeout among them, read on the phone. Out again as GPX. |
+| **Google Maps links** | Share a link with Longcut or paste it into the search, short ones too. On Android, Longcut can also [open them itself](#google-maps-links). |
 | **Offline** | Regions carry map, relief, routing graph and search index. |
 
 <details open>
@@ -206,7 +208,7 @@ All numbers come from the routes the website ships ([`routes.json`](web/data/new
 
 16 regions and those people asked for, downloaded inside the app from the [`regions` release](https://github.com/norobb/longcut/releases/tag/regions). Each file is checked against its SHA-256 before it is used.[^sizes]
 
-Is your area missing? Ask for it on the regions page of the app, or under the region list of the web navigator: no account needed. It is usually in the app's region list in about half an hour, sometimes longer. Requested regions are for the app; the web navigator does not get them.
+Is your area missing? Ask for it on the regions page of the app, no account needed. Or under the region list of the web navigator, which opens a public GitHub issue for you to send with your GitHub account. The map is usually in the app's region list in about half an hour, sometimes longer. Requested regions are for the app; the web navigator does not get them.
 
 | Region | Country | Size |
 |---|:-:|--:|
@@ -937,16 +939,18 @@ No account needed, no tracker, no server of ours. Signing in with Google is opti
 
 | Feature | Out of the box | Talks to | What goes out |
 |---|:-:|---|---|
-| Online search, when the region has nothing fitting, and for the AI search | on | [Photon](https://photon.komoot.io) | What you typed or the AI made of it, the app language, your position or the named town rounded to 0.1° |
-| Spanish house numbers, part of online search | on | [CartoCiudad](https://www.cartociudad.es) | What you typed, sometimes with the town |
+| Online search: when the region has nothing fitting, for a town of the name typed, and for the AI search | on | [Photon](https://photon.komoot.io) | What you typed or the AI made of it, the app language, your position or the named town rounded to 0.1° |
+| Spanish house numbers, part of online search | on | [CartoCiudad](https://www.cartociudad.es) | The address you typed, sometimes with the town |
 | Photos and reviews, when a place page opens | on | [Wikimedia Commons](https://commons.wikimedia.org), [Mangrove](https://mangrove.reviews) | The place's coordinates |
 | Update check for the app and for your regions, at most daily at start; downloads on Wi-Fi | on | GitHub | Ordinary requests, among them for the regions you have |
 | Trip link | when you share it | Whoever you send it to | The route, its name and the way of travelling, start and end cut off if you like. It sits behind the `#`, which browsers do not send to the server |
 | Report a problem | when you send it | [ntfy.sh](https://ntfy.sh), from where [a workflow](.github/workflows/reports.yml) makes a public issue within a few hours; or GitHub, in your browser | What you wrote, app version, phone model, Android version, regions, the crash report if attached. Public, also while it waits on ntfy.sh. Shown to you first |
 | Region list and downloads | on request | GitHub | An ordinary request |
-| Ask for a missing map, in the app or the web navigator | when you send it | [ntfy.sh](https://ntfy.sh), from where a workflow on GitHub builds the map and adds it | The town you typed, or the place rounded to 0.01° (about 1 km; app only). No name. Public there |
+| Ask for a missing map, in the app | when you send it | [ntfy.sh](https://ntfy.sh), from where a workflow on GitHub builds the map and adds it | The town you typed, or the place rounded to 0.01° (about 1 km). No name. Public there |
+| Ask for a missing map, in the web navigator | when you send it | GitHub, in your browser, where the same workflow reads it | The town you typed, in a public issue under your GitHub account |
 | Natural voice | on request | GitHub (sherpa-onnx release) | An ordinary request |
 | Reviews on Google Maps | on tap | Google, in your browser | The place's name and address |
+| Short Google Maps link (`maps.app.goo.gl`, `goo.gl/maps`) | when you open, share or paste one | Google | The link and an ordinary request with the app's name and version. The Google page itself is not loaded. A link without a position becomes a search text and goes the way of the online search |
 | Streamed map (Live map and routes) | off | [OpenFreeMap](https://openfreemap.org) | Which map tiles you look at |
 | On-demand roads outside installed regions (Live map and routes) | off | [BRouter](https://brouter.de) | Byte ranges for road sections near a chosen start and along the trip. These reveal the approximate area |
 | Satellite view | off | EOX, USGS, IGN (France and Spain), PDOK, GUGiK, ČÚZK, Hamburg LGV | Which map tiles you look at |
@@ -962,7 +966,20 @@ An address picked from your contacts is looked up on the phone only; it goes to 
 
 If you sign in with Google, the phone keeps your name, e-mail address and the address of your picture. Events are held in memory only, never written down, and their titles go nowhere. The address of an event is treated like one from your contacts. Access tokens are not saved by the app; on the iPhone, the token that renews them is in the Keychain. Signing out deletes all of it and takes the permission back at Google; without a connection that last part fails, then remove Longcut under [your Google account's connections](https://myaccount.google.com/connections).
 
-Each of the features that is on can be switched off in the settings. The voice of your phone and its location service follow the phone's own rules. The website loads everything from GitHub Pages and contacts nobody else, except ntfy.sh when you ask for a map in the navigator.
+Each of the features that is on can be switched off in the settings. The voice of your phone and its location service follow the phone's own rules. The website loads everything from GitHub Pages and contacts nobody else. If you ask for a map in the navigator, it opens GitHub in a new tab.
+
+## Google Maps links
+
+Sharing always works: share the link, choose **Show on the map**. Or copy it and paste it into the search; that is the way on the iPhone. A link that names its place exactly opens as a point on the map, any other one, among them most of those shared from the Google Maps app, becomes a search for the name and address in it.
+
+To have a tapped link open in Longcut, on Android 12 or newer, go to **Settings → Saved places → Open Google Maps links**. It takes two steps, because Android gives these links to Google Maps as long as that app wants them:
+
+1. In the link settings of Google Maps, turn off **Open supported links**, or choose **In your browser** there (Android 15).
+2. In those of Longcut, tap **Add link** and tick all.
+
+Android 10 and 11 ask which app to use when you tap such a link, and also for Longcut's own trip links.
+
+This covers `maps.app.goo.gl`, `goo.gl/maps` and the map pages of google.com, google.de and google.es. Not caught: links that an app shows in its own browser, apps that call Google Maps directly, links wrapped in another address, and other countries' Google addresses. Whether a given app, such as Gemini, is among them has not been tested. Share or paste the link there. Lists and links that only hold Google's own number of a place cannot be read; Longcut offers to open them in the browser.
 
 ## Limits and untested
 

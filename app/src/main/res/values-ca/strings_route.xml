@@ -38,6 +38,7 @@
     <string name="route_why_quiet">%1$s lluny del trànsit</string>
     <string name="route_why_shade">%1$s a l’ombra</string>
     <string name="route_why_lit">%1$s amb llum de nit</string>
+    <string name="route_why_lit_estimated">%1$s amb llum de nit (estimació)</string>
     <string name="route_course">El paisatge pel camí</string>
     <string name="route_plain">normal</string>
     <string name="route_nice">agradable</string>
@@ -51,12 +52,14 @@
     <string name="route_climb">%1$s de pujada, %2$s de baixada</string>
     <string name="route_warn_danger">Hi ha trams al costat de carreteres perilloses.</string>
     <string name="route_warn_dark">Hi ha trams sense llum i serà fosc.</string>
+    <string name="route_warn_dark_estimated">Hi ha trams sense llum (estimació) i serà fosc.</string>
     <string name="route_warn_stairs">Té escales.</string>
     <string name="route_warn_push">No es pot circular per tot arreu: en alguns llocs hauràs d’empènyer.</string>
     <string name="route_warn_ferry">Inclou un ferri.</string>
     <string name="route_warn_mountain">Inclou camins de muntanya.</string>
     <string name="route_warn_far_snap">La sortida o la destinació queda lluny del camí més proper.</string>
     <string name="route_warn_late">No hi arribaràs a temps.</string>
+    <string name="route_warn_closed">Passa per un parc o una porta que a aquella hora és tancada segons OpenStreetMap.</string>
     <string name="route_duration">Durada</string>
     <string name="route_minutes_option">%1$d min</string>
     <string name="route_suggestion">Proposta %1$d de %2$d</string>

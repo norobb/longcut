@@ -31,11 +31,11 @@
     <string name="settings_regions_none">Nog niets gedownload</string>
     <string name="settings_language">App-taal</string>
     <string name="settings_privacy">Privacy</string>
-    <string name="settings_privacy_text">Kaarten, routes en begeleiding draaien op je telefoon. Longcut gaat online om regio\'s te downloaden, voor online zoeken, foto\'s, beoordelingen, satellietbeelden en updates, en voor diensten die je met een sleutel instelt. Staat ‘Livekaart en routes’ aan, dan ziet OpenFreeMap welk deel van de kaart je bekijkt en krijgt BRouter (brouter.de) verzoeken om wegdelen langs je route. Inloggen met Google is niet verplicht: Longcut vraagt Google dan om je naam, je e-mailadres, je foto en de komende afspraken in je eigen agenda. De afspraken worden niet opgeslagen. Alles kan uit blijven. Een melding gaat alleen weg als je hem verstuurt.</string>
+    <string name="settings_privacy_text">Kaarten, routes en begeleiding draaien op je telefoon. Longcut gaat online om regio\'s te downloaden, voor online zoeken, foto\'s, beoordelingen, satellietbeelden en updates, en voor diensten die je met een sleutel instelt. Staat ‘Livekaart en routes’ aan, dan ziet OpenFreeMap welk deel van de kaart je bekijkt en krijgt BRouter (brouter.de) verzoeken om wegdelen langs je route. Inloggen met Google is niet verplicht: Longcut vraagt Google dan om je naam, je e-mailadres, je foto en de komende afspraken in je eigen agenda. De afspraken worden niet opgeslagen. Alles kan uit blijven. Als je een korte Google Maps-link opent, deelt of plakt, vraagt Longcut aan Google waar die heen leidt. Een melding gaat alleen weg als je hem verstuurt.</string>
     <string name="settings_about">Over</string>
     <string name="settings_sources">Bronnen en licenties</string>
     <string name="settings_version">Versie</string>
-    <string name="settings_privacy_text_play">Kaarten, routes en begeleiding draaien op je telefoon. Longcut gaat online om regio’s te downloaden, voor online zoeken, foto’s, beoordelingen en satellietbeelden, en voor diensten die je met een sleutel instelt. Staat ‘Livekaart en routes’ aan, dan ziet OpenFreeMap welk deel van de kaart je bekijkt en krijgt BRouter (brouter.de) verzoeken om wegdelen langs je route. Inloggen met Google is niet verplicht: Longcut vraagt Google dan om je naam, je e-mailadres, je foto en de komende afspraken in je eigen agenda. De afspraken worden niet opgeslagen. Alles kan uit blijven. Een melding gaat alleen weg als je hem verstuurt.</string>
+    <string name="settings_privacy_text_play">Kaarten, routes en begeleiding draaien op je telefoon. Longcut gaat online om regio’s te downloaden, voor online zoeken, foto’s, beoordelingen en satellietbeelden, en voor diensten die je met een sleutel instelt. Staat ‘Livekaart en routes’ aan, dan ziet OpenFreeMap welk deel van de kaart je bekijkt en krijgt BRouter (brouter.de) verzoeken om wegdelen langs je route. Inloggen met Google is niet verplicht: Longcut vraagt Google dan om je naam, je e-mailadres, je foto en de komende afspraken in je eigen agenda. De afspraken worden niet opgeslagen. Alles kan uit blijven. Als je een korte Google Maps-link opent, deelt of plakt, vraagt Longcut aan Google waar die heen leidt. Een melding gaat alleen weg als je hem verstuurt.</string>
     <string name="car_on">De auto toont Longcut</string>
     <string name="car_off">De auto toont Longcut nog niet</string>
     <string name="car_on_long">Je auto kan Longcut tonen.</string>
@@ -51,4 +51,9 @@
     <string name="car_guiding">Beëindig eerst de navigatie.</string>
     <string name="car_failed">Dat is niet gelukt. Probeer het opnieuw.</string>
     <string name="car_note">De auto toont alleen apps die uit de Play Store lijken te komen. Een update behoudt dit als Shizuku draait; anders daarna opnieuw doen.</string>
+    <string name="links_title">Google Maps-links openen</string>
+    <string name="links_on">Ze openen in Longcut</string>
+    <string name="links_off">Ze openen nog niet in Longcut</string>
+    <string name="links_how">1. Zet in Google Maps ‘Ondersteunde links openen’ uit, of kies daar ‘In je browser’.\n2. Tik bij Longcut op ‘Link toevoegen’ en vink alles aan.\n\nDe links openen dan niet meer in Google Maps. Sommige apps openen Google Maps rechtstreeks of tonen links in hun eigen browser: deel de link dan met Longcut of plak hem in het zoekveld.</string>
+    <string name="links_browser">In browser openen</string>
 </resources>

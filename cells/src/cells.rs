@@ -1,7 +1,7 @@
 //! Join cells using stable IDs. A native region and the global fallback never
 //! share an ID space, so every corridor uses exactly one source.
 use crate::{access::Land, rd5};
-use longcut_core::format::{Ban, Edge, Graph, Node, Poi, REV, Raw, Sign};
+use longcut_core::format::{Ban, Edge, Graph, Hours, Node, Poi, REV, Raw, Sign};
 use std::collections::HashMap;
 
 fn take<'a>(data: &mut &'a [u8], n: usize) -> Result<&'a [u8], ()> {
@@ -60,6 +60,11 @@ impl Native {
                     let dest = text(&mut data, r)?;
                     r.signs.push(Sign { half, exit, dest });
                 }
+                5 => {
+                    let edge = read(&mut data)?;
+                    let spec = text(&mut data, r)?;
+                    r.hours.push(Hours { edge, spec });
+                }
                 _ => return Err(()),
             }
         }
@@ -82,6 +87,12 @@ impl Native {
             true
         });
         r.signs.sort_unstable_by_key(|s| s.half);
+        r.hours.retain_mut(|h| {
+            let Some(&i) = self.edges.get(&h.edge) else { return false };
+            h.edge = i;
+            true
+        });
+        r.hours.sort_unstable_by_key(|h| h.edge);
         r.pois.sort_unstable_by_key(|p| p.lat);
     }
 }
@@ -166,4 +177,39 @@ pub fn build(mut data: &[u8]) -> Result<Graph, ()> {
         prune(&mut raw, mode);
     }
     Graph::from_bytes(&raw.to_bytes()).map_err(|_| ())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use bytemuck::bytes_of;
+
+    /// Edges get new numbers when cells are joined; the opening hours have to follow them.
+    #[test]
+    fn hours_stay_at_their_edge() {
+        let mut cell = vec![];
+        for (id, a, b) in [(70u32, 7u32, 8u32), (90, 8, 9)] {
+            cell.push(1);
+            cell.extend(id.to_le_bytes());
+            for n in [a, b] {
+                cell.extend(bytes_of(&Node { lat: n as i32, lon: 0 }));
+            }
+            cell.extend(bytes_of(&Edge { a, b, len_dm: id, ..Edge::default() }));
+            cell.extend([0; 6]); // No name, no points in between.
+        }
+        // The second belongs to an edge in a cell that is not there.
+        for id in [90u32, 1] {
+            cell.push(5);
+            cell.extend(id.to_le_bytes());
+            cell.extend([5, 0]);
+            cell.extend(b"08-20");
+        }
+        let mut packet = b"\x01DE\x00".to_vec();
+        packet.extend([0; 8]);
+        packet.extend((cell.len() as u32).to_le_bytes());
+        packet.extend(&cell);
+        let g = build(&packet).unwrap();
+        let hours: Vec<_> = g.hours().iter().map(|h| (g.edges()[h.edge as usize].len_dm, g.string(h.spec))).collect();
+        assert_eq!(hours, [(90, "08-20")]);
+    }
 }

@@ -52,7 +52,7 @@ import io.github.norobb.longcut.ui.home.contains
 import io.github.norobb.longcut.ui.place.Category
 import io.github.norobb.longcut.ui.place.around
 import io.github.norobb.longcut.ui.place.inBox
-import io.github.norobb.longcut.ui.place.zoneFor
+import io.github.norobb.longcut.ui.place.zoneAt
 import java.time.ZoneId
 import java.io.File
 import kotlinx.coroutines.Dispatchers
@@ -317,10 +317,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     fun parking() { parkedHit()?.let(::showPoint) ?: here?.let { drop(it.at) } }
 
     /** Zeitzone am Punkt `at`; ohne passende Region gilt die Zone des Geräts. */
-    fun zone(at: LatLon): ZoneId {
-        val r = regions?.firstOrNull { at[0] in it.bbox[0]..it.bbox[2] && at[1] in it.bbox[1]..it.bbox[3] }
-        return zoneFor(r?.country.orEmpty(), at[1], ZoneId.systemDefault())
-    }
+    fun zone(at: LatLon): ZoneId = regions.orEmpty().zoneAt(at)
 
     /** A received trip that waits for the answer whether it may replace the running guidance. */
     var incoming by mutableStateOf<SharedTrip?>(null)

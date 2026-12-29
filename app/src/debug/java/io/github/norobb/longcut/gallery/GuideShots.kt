@@ -61,8 +61,8 @@ private fun Guided(
 }
 
 /** Beispielroute mit Limit und Wegweiser, wie sie der Kern fürs Auto liefert. */
-private fun GuideState.car() = copy(
-    session = session.copy(route = session.route.copy(steps = session.route.steps.map { it.copy(speeds = listOf(Speed(it.m, 50)), destination = "Xàbia;Puerto") })),
+private fun GuideState.car(limit: Int = 50, assumed: Boolean = false) = copy(
+    session = session.copy(route = session.route.copy(steps = session.route.steps.map { it.copy(speeds = listOf(Speed(it.m, limit, assumed)), destination = "Xàbia;Puerto") })),
 )
 
 val guideShots: Shots = mapOf(
@@ -82,6 +82,9 @@ val guideShots: Shots = mapOf(
     // Auto: Tempo und Limit, Blitzer voraus, Vorschlag bei Stau.
     "guide-camera" to { Guided(640.0, speed = 16.0, profile = Profile.CAR) { s -> s.car().copy(alert = CameraAlert(CameraPoint("a", 820.0, 30, CameraKind.Fixed, CameraDirection.Both), 180.0, AlertStage.Early, true, false)) } },
     "guide-offer" to { Guided(420.0, speed = 8.0, profile = Profile.CAR) { s -> s.car().copy(offer = Offer(480, false)) } },
+    "guide-limit" to { Guided(420.0, speed = 36.0, following = false, profile = Profile.CAR) { it.car(120) } },
+    "guide-limit-none" to { Guided(420.0, speed = 36.0, profile = Profile.CAR) { it.car(255) } },
+    "guide-limit-assumed" to { Guided(420.0, speed = 13.0, profile = Profile.CAR) { it.car(assumed = true) } },
     "guide-look" to { Guided(420.0, following = false, look2 = 3) },
     "guide-end" to { Guided(1500.0, armed = true) },
 )

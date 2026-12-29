@@ -50,7 +50,7 @@
     <string name="voice_auto">Głos systemowy: automatyczny</string>
     <string name="voice_nth">Głos systemowy %1$d z %2$d</string>
     <string name="voice_next_hint">Dotknij, by wybrać następny głos, i posłuchaj.</string>
-    <string name="shared_unknown">Ten tekst nie mówi, gdzie jest miejsce. Krótkie linki Google też nie: udostępnij pełny link lub współrzędne.</string>
+    <string name="shared_unknown">Tu nie jest napisane, gdzie jest to miejsce. Udostępnij samo miejsce lub współrzędne.</string>
     <string name="shared_here">Pokaż na mapie</string>
     <string name="widget_places_name">Dokąd?</string>
     <string name="widget_places_description">Najbardziej prawdopodobne cele, jednym dotknięciem.</string>
