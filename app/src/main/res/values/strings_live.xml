@@ -1,6 +1,6 @@
 <resources>
     <string name="live_map">Live map and routes</string>
-    <string name="live_hint">OpenFreeMap sees the area you view. BRouter sees which road sections you load. Your phone calculates the routes. Download a region for offline use.</string>
+    <string name="live_hint">OpenFreeMap sees the area you view. BRouter sees which road sections you load. Your phone calculates the routes. Download a region for offline use. For opening hours, Overpass (OpenStreetMap) sees roughly where your destination is and, on foot or by bike, your way. If none are found there, Longcut opens the website of your destination.</string>
     <string name="offline_maps">Offline maps</string>
     <string name="err_roads">Couldn’t load the roads. Check your connection or use an offline map.</string>
 </resources>

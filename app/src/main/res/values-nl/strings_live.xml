@@ -1,6 +1,6 @@
 <resources>
     <string name="live_map">Livekaart en routes</string>
-    <string name="live_hint">OpenFreeMap ziet het gebied dat je bekijkt en BRouter de wegdelen die je laadt. Je telefoon berekent de routes. Download een regio voor offline gebruik.</string>
+    <string name="live_hint">OpenFreeMap ziet het gebied dat je bekijkt en BRouter de wegdelen die je laadt. Je telefoon berekent de routes. Download een regio voor offline gebruik. Voor openingstijden ziet Overpass (OpenStreetMap) ongeveer waar je bestemming is en, te voet of op de fiets, je route. Staan die er niet, dan haalt Longcut de website van je bestemming op.</string>
     <string name="offline_maps">Offline kaarten</string>
     <string name="err_roads">De wegen konden niet worden geladen. Controleer je verbinding of gebruik een offline kaart.</string>
 </resources>

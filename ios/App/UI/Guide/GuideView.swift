@@ -159,6 +159,9 @@ struct GuideView: View {
             if state.weakGps {
                 note { strip("ic_gps", text("guide_weak_gps")) }
             }
+            if let closing = state.closing {
+                note { strip("ic_clock", closing) }
+            }
             if !land { warnings }
         }
         .padding(.horizontal, 12)

@@ -7,7 +7,7 @@ use crate::route::Region;
 use crate::cost::dist;
 use crate::search::{Search, coordinate};
 use crate::share::{self, ShareReq, Trip};
-use crate::sun;
+use crate::{hours, sun};
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use serde_json::{Value, json};
 use std::{io, path::PathBuf};
@@ -230,6 +230,16 @@ impl Engine {
                     let p = l.search.as_ref()?.place(entry, r.time, r.tz_s, &l.region.g.meta.country)?;
                     Some(Place { id: r.id.clone(), ..p })
                 }))
+            }
+            // For a place no downloaded map knows: whoever asks brings its `opening_hours` along.
+            "hours" => {
+                #[derive(Deserialize)]
+                struct Asked { spec: String, time: i64, tz_s: i32, #[serde(default)] country: String, at: LatLon }
+                let a: Asked = arg(c.p)?;
+                valid(a.at)?;
+                clock(Some(a.time), a.tz_s)?;
+                let (open, next) = hours::status(&a.spec, a.time, a.tz_s, &a.country, a.at);
+                ok(json!({ "open": open, "next": next }))
             }
             "reverse" => {
                 let a: At = arg(c.p)?;

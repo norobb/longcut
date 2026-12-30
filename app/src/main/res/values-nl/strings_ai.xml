@@ -13,8 +13,8 @@
     <string name="ai_anthropic_cost">Bekijk eerst de prijzen van Anthropic. We vonden geen gratis niveau.</string>
     <string name="ai_own">Je eigen server</string>
     <string name="ai_own_cost">Elke server met een OpenAI-compatibele interface. Kosten zijn wat je server kost.</string>
-    <string name="ai_tomtom">TomTom-verkeer</string>
-    <string name="ai_tomtom_cost">Gratis aanvragen per maand zonder creditcard, 20.000 voor verkeersdata. Met de sleutel toont Longcut verkeer waar TomTom het heeft. Zet live verkeer aan onder Autorijden. Stand december 2026.</string>
+    <string name="ai_tomtom">TomTom</string>
+    <string name="ai_tomtom_cost">Gratis aanvragen per maand zonder creditcard, 20.000 voor verkeersdata. Met de sleutel toont Longcut verkeer waar TomTom het heeft. Zet live verkeer aan onder Autorijden. Stand december 2026. Voor openingstijden zijn 2.500 zoekopdrachten per maand gratis.</string>
     <string name="ai_open_page">Officiële pagina openen</string>
     <string name="ai_address">Serveradres</string>
     <string name="ai_address_hint">Met https, of http://127.0.0.1 op deze telefoon. Eindigt meestal op /v1.</string>
@@ -31,7 +31,7 @@
     <string name="ai_delete">Sleutel wissen</string>
     <string name="ai_replaces">Longcut gebruikt één AI-dienst tegelijk. Hier bewaren vervangt de andere.</string>
     <string name="ai_openrouter_sends">Verzonden: bij een wens je tekst en de namen en soorten bezienswaardigheden rond de start; bij een beschrijving lengte, duur, stijging, schoonheidsscore, wat langs de weg ligt en namen van plekken eraan. Bij zoeken met AI je tekst en de namen van je regio’s en van de plaats waar je bent. Bij een wens over een geplande weg namen en soorten plekken eraan. Geen coördinaten of straten. Volgens OpenRouter worden invoer standaard niet gelogd; wat de aanbieder van een gratis model ermee doet, bepaalt die zelf.</string>
-    <string name="ai_tomtom_sends">De test stuurt de sleutel en een vast punt in Dénia naar TomTom, niet je locatie. Met live verkeer krijgt TomTom het gebied rond je route als je rijdt.</string>
+    <string name="ai_tomtom_sends">De test stuurt de sleutel en een vast punt in Dénia naar TomTom, niet je locatie. Met live verkeer krijgt TomTom het gebied rond je route als je rijdt. Met live kaart en routes aan krijgt TomTom ook de naam en de ongeveer-positie van een bestemming zonder openingstijden elders.</string>
     <string name="ai_err_address">Dit adres werkt niet. Gebruik https.</string>
     <string name="ai_err_net">De dienst antwoordde niet. Controleer je verbinding en probeer het opnieuw.</string>
     <string name="ai_err_busy">De dienst is overbelast of te traag. Probeer het opnieuw of kies een ander model.</string>
@@ -105,6 +105,7 @@
     </string-array>
     <string-array name="ai_tomtom_steps">
         <item>Open de pagina hieronder en maak een TomTom-account.</item>
+        <item>Voer geen betaalmethode in en koop niets bij. Dan kost het nooit geld: boven de gratis limiet weigert TomTom aanvragen.</item>
         <item>Onder ‘API &amp; SDK Keys’ staat al een ‘My first API key’. Kopieer die.</item>
         <item>Kom terug, tik op Plakken, dan Testen en Bewaren. Testen kost één aanvraag van je tegoed.</item>
     </string-array>

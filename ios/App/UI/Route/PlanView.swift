@@ -9,8 +9,8 @@ struct PlanView: View {
     /// The wish field is open: the header gets more room.
     @State private var wishing = false
     @State private var sunset: Int? = nil
-    /// Local time the destination opens again, if it is surely closed on arrival.
-    @State private var closed: String? = nil
+    /// Set if the destination is shut on arrival, or shuts soon after.
+    @State private var closed: Closing? = nil
     @State private var naming = false
     @State private var sharing = false
     @State private var headerHeight: CGFloat = 0
@@ -39,8 +39,8 @@ struct PlanView: View {
         }
         .task(id: arrival) {
             closed = nil
-            guard let to = plan.to, let id = to.id, let route = plan.route else { return }
-            closed = await model.closedAtArrival(id, route.durS, at: to.at)
+            guard let to = plan.to, let route = plan.route else { return }
+            closed = await model.closingAtArrival(to, route.durS)
         }
         .modifier(FavouriteDialog(model: model, hit: plan.to, open: $naming))
         .sheet(isPresented: $sharing) { shareSheet }
@@ -58,7 +58,7 @@ struct PlanView: View {
     }
 
     /// What the note about closing depends on.
-    private var arrival: String { "\(plan.to?.id ?? "") \(plan.route?.durS ?? 0)" }
+    private var arrival: String { "\(plan.to?.name ?? "") \(plan.to?.at ?? []) \(plan.route?.durS ?? 0)" }
 
     // MARK: Portrait
 
@@ -285,7 +285,7 @@ struct PlanView: View {
     private var asked: some View {
         VStack(alignment: .leading, spacing: 16) {
             if plan.status == .ready && plan.roundMin == nil {
-                if let closed { Text(closedText(closed)).park(.headline, 700).foregroundStyle(Sign.rowan.color) }
+                if let closed { Text(closingText(closed)).park(.headline, 700).foregroundStyle(Sign.rowan.color) }
                 RouteChoice(model: model, plan: plan)
             }
             AvoidRow(avoid: model.store.settings.avoid, profile: model.profile) { model.toggleAvoid($0) }

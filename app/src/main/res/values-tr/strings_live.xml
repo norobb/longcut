@@ -1,6 +1,6 @@
 <resources>
     <string name="live_map">Canlı harita ve rotalar</string>
-    <string name="live_hint">OpenFreeMap görüntülediğin alanı, BRouter ise yüklediğin yol kesimlerini görür. Rotaları telefonun hesaplar. Çevrimdışı kullanım için bir bölge indir.</string>
+    <string name="live_hint">OpenFreeMap görüntülediğin alanı, BRouter ise yüklediğin yol kesimlerini görür. Rotaları telefonun hesaplar. Çevrimdışı kullanım için bir bölge indir. Açılış saatleri için Overpass (OpenStreetMap), hedefin yaklaşık yerini ve yaya ya da bisikletle yolunu görür. Orada yoksa Longcut hedefinin web sitesini açıp okur.</string>
     <string name="offline_maps">Çevrimdışı haritalar</string>
     <string name="err_roads">Yollar yüklenemedi. Bağlantını kontrol et veya çevrimdışı bir harita kullan.</string>
 </resources>

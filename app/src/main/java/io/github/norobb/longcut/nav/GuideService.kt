@@ -22,6 +22,9 @@ import androidx.car.app.notification.CarAppExtender
 import androidx.car.app.notification.CarPendingIntent
 import io.github.norobb.longcut.App
 import io.github.norobb.longcut.R
+import io.github.norobb.longcut.TOMTOM_FILE
+import io.github.norobb.longcut.data.KeyVault
+import java.io.File
 import io.github.norobb.longcut.car.LongcutCarService
 import io.github.norobb.longcut.core.CoreError
 import io.github.norobb.longcut.core.Fix
@@ -40,7 +43,13 @@ import io.github.norobb.longcut.core.Route
 import io.github.norobb.longcut.live.AlertStage
 import io.github.norobb.longcut.live.CameraAlerts
 import io.github.norobb.longcut.live.withListed
+import io.github.norobb.longcut.core.Hit
 import io.github.norobb.longcut.data.Session
+import io.github.norobb.longcut.data.closingAt
+import io.github.norobb.longcut.data.hoursOf
+import io.github.norobb.longcut.ui.place.localTime
+import io.github.norobb.longcut.ui.place.time
+import io.github.norobb.longcut.ui.place.zoneAt
 import io.github.norobb.longcut.map.nearest
 import io.github.norobb.longcut.data.fixes
 import io.github.norobb.longcut.ui.clock
@@ -268,6 +277,42 @@ class GuideService : Service() {
         }
         reroute(fix)
         traffic()
+        arrival()
+    }
+
+    private var lastArrival = 0L
+    /** What was last known about the destination at arrival: nothing, closing soon, shut; and for which one. */
+    private var told = 0
+    private var toldFor: Hit? = null
+
+    /** Once a minute: a jam or a break may make one arrive after the destination has closed. */
+    private fun arrival() {
+        val s = Guide.state.value ?: return
+        val to = s.session.to ?: return
+        val view = s.view ?: return
+        val now = SystemClock.elapsedRealtime()
+        if (now - lastArrival < 60_000 && to == toldFor) return
+        if (to != toldFor) told = 0
+        lastArrival = now
+        toldFor = to
+        val left = view.leftS + ahead(s.traffic, s.session.route.line, view.state.m).delayS
+        scope.launch(job!!) {
+            val key = KeyVault(File(filesDir, TOMTOM_FILE)).loadText().orEmpty()
+            val hours = hoursOf(app.core, to, regions, app.store.settings().onlineMap, key) ?: return@launch
+            val at = System.currentTimeMillis() / 1000 + left.toLong()
+            val zone = regions.zoneAt(to.at)
+            val closing = closingAt(app.core, hours, to.at, at, zone)
+            val level = if (closing == null) 0 else if (closing.shut) 2 else 1
+            val worse = level > told
+            told = level
+            if (closing == null || !worse) return@launch
+            val words = if (closing.shut) getString(R.string.places_closed_arrival) else
+                // As the hours are meant: in the time of the place.
+                getString(R.string.places_closes_soon, localTime(closing.next)?.let { time(it.toLocalTime(), resources.configuration.locales[0]) }.orEmpty())
+            Toast.makeText(this@GuideService, words, Toast.LENGTH_LONG).show()
+            announcer.buzz(Buzz.ALERT)
+            if (Guide.state.value?.voice == true) announcer.say(words, urgent = false)
+        }
     }
 
     private fun reroute(fix: Fix) {

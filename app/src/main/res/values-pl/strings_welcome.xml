@@ -15,7 +15,7 @@
     <string name="welcome_permission_title">Longcut może iść z tobą?</string>
     <string name="welcome_permission_body">Możesz odmówić obu i nadal planować trasy.</string>
     <string name="welcome_location">Lokalizacja</string>
-    <string name="welcome_location_why">By planować od miejsca, gdzie jesteś, i cię prowadzić. Dokładna lokalizacja zostaje na telefonie. Po włączeniu opcji „Mapa i trasy online” OpenFreeMap widzi, jaki obszar mapy oglądasz, a BRouter (brouter.de) otrzymuje zapytania o odcinki dróg wzdłuż twojej trasy.</string>
+    <string name="welcome_location_why">By planować od miejsca, gdzie jesteś, i cię prowadzić. Dokładna lokalizacja zostaje na telefonie. Po włączeniu opcji „Mapa i trasy online” OpenFreeMap widzi, jaki obszar mapy oglądasz, a BRouter (brouter.de) otrzymuje zapytania o odcinki dróg wzdłuż twojej trasy. Aby sprawdzić godziny otwarcia, Overpass (OpenStreetMap) widzi w przybliżeniu, gdzie jest cel, a pieszo lub rowerem także trasę. Jeśli ich tam nie ma, Longcut pobiera stronę internetową celu.</string>
     <string name="welcome_location_allow">Zezwól na lokalizację</string>
     <string name="welcome_location_denied">Bez zgody. Wybierz start samodzielnie albo zezwól później w ustawieniach Androida. Prowadzenie wymaga dokładnej lokalizacji.</string>
     <string name="welcome_notify">Powiadomienia</string>

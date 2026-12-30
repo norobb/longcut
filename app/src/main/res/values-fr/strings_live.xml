@@ -1,6 +1,6 @@
 <resources>
     <string name="live_map">Carte et itinéraires en ligne</string>
-    <string name="live_hint">OpenFreeMap voit la zone consultée et BRouter les tronçons chargés. Ton téléphone calcule les itinéraires. Télécharge une région pour une utilisation hors ligne.</string>
+    <string name="live_hint">OpenFreeMap voit la zone consultée et BRouter les tronçons chargés. Ton téléphone calcule les itinéraires. Télécharge une région pour une utilisation hors ligne. Pour les horaires, Overpass (OpenStreetMap) voit à peu près où se trouve ta destination et, à pied ou à vélo, ton trajet. S’il n’y en a pas, Longcut consulte le site web de ta destination.</string>
     <string name="offline_maps">Cartes hors ligne</string>
     <string name="err_roads">Impossible de charger les routes. Vérifie ta connexion ou utilise une carte hors ligne.</string>
 </resources>

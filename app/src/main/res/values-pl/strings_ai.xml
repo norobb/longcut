@@ -13,8 +13,8 @@
     <string name="ai_anthropic_cost">Najpierw sprawdź ceny Anthropic. Nie znaleźliśmy darmowego poziomu.</string>
     <string name="ai_own">Własny serwer</string>
     <string name="ai_own_cost">Dowolny serwer z interfejsem zgodnym z OpenAI. Koszt to tyle, ile kosztuje serwer.</string>
-    <string name="ai_tomtom">Ruch TomTom</string>
-    <string name="ai_tomtom_cost">Darmowe zapytania co miesiąc bez karty, 20 000 na dane o ruchu. Z kluczem Longcut pokazuje ruch wszędzie, gdzie ma go TomTom. Włącz ruch na żywo w Jeździe autem. Stan na grudzień 2026.</string>
+    <string name="ai_tomtom">TomTom</string>
+    <string name="ai_tomtom_cost">Darmowe zapytania co miesiąc bez karty, 20 000 na dane o ruchu. Z kluczem Longcut pokazuje ruch wszędzie, gdzie ma go TomTom. Włącz ruch na żywo w Jeździe autem. Stan na grudzień 2026. Dla godzin otwarcia 2500 wyszukiwań miesięcznie jest bezpłatnych.</string>
     <string name="ai_open_page">Otwórz oficjalną stronę</string>
     <string name="ai_address">Adres serwera</string>
     <string name="ai_address_hint">Z https albo http://127.0.0.1 na tym telefonie. Zwykle kończy się na /v1.</string>
@@ -31,7 +31,7 @@
     <string name="ai_delete">Usuń klucz</string>
     <string name="ai_replaces">Longcut używa jednej usługi AI naraz. Zapis tutaj zastępuje drugą.</string>
     <string name="ai_openrouter_sends">Wysyłane: przy życzeniu twój tekst oraz nazwy i rodzaje ciekawych miejsc wokół startu; przy opisie długość, czas, przewyższenie, ocena urody, co jest wzdłuż drogi i nazwy miejsc przy niej. Przy wyszukiwaniu z AI twój tekst oraz nazwy twoich regionów i miejscowości, w której jesteś. Przy życzeniu dotyczącym zaplanowanej drogi nazwy i rodzaje miejsc wzdłuż niej. Bez współrzędnych i ulic. OpenRouter podaje, że domyślnie nie zapisuje zapytań; co zrobi z nimi dostawca darmowego modelu, zależy od niego.</string>
-    <string name="ai_tomtom_sends">Sprawdzenie wysyła do TomTom klucz i stały punkt w Dénii, nie twoją lokalizację. Przy ruchu na żywo TomTom dostaje okolicę trasy, gdy jedziesz.</string>
+    <string name="ai_tomtom_sends">Sprawdzenie wysyła do TomTom klucz i stały punkt w Dénii, nie twoją lokalizację. Przy ruchu na żywo TomTom dostaje okolicę trasy, gdy jedziesz. Przy włączonej mapie i trasach online TomTom otrzymuje też nazwę i przybliżone położenie celu bez godzin otwarcia w innych źródłach.</string>
     <string name="ai_err_address">Ten adres nie działa. Użyj https.</string>
     <string name="ai_err_net">Usługa nie odpowiada. Sprawdź połączenie i spróbuj ponownie.</string>
     <string name="ai_err_busy">Usługa jest przeciążona lub zbyt wolna. Spróbuj ponownie albo wybierz inny model.</string>
@@ -105,6 +105,7 @@
     </string-array>
     <string-array name="ai_tomtom_steps">
         <item>Otwórz stronę poniżej i załóż konto TomTom.</item>
+        <item>Nie podawaj metody płatności i niczego nie dokupuj. Wtedy nigdy nie zapłacisz: powyżej darmowego limitu TomTom odrzuca zapytania.</item>
         <item>W „API &amp; SDK Keys” jest już „My first API key”. Skopiuj go.</item>
         <item>Wróć tutaj, stuknij Wklej, potem Sprawdź i Zapisz. Sprawdzenie zużywa jedno zapytanie z limitu.</item>
     </string-array>

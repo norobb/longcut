@@ -13,8 +13,8 @@
     <string name="ai_anthropic_cost">Önce Anthropic fiyatlarına bak. Ücretsiz bir seviye bulamadık.</string>
     <string name="ai_own">Kendi sunucun</string>
     <string name="ai_own_cost">OpenAI uyumlu arayüzü olan herhangi bir sunucu. Maliyeti sunucunun maliyetidir.</string>
-    <string name="ai_tomtom">TomTom trafik</string>
-    <string name="ai_tomtom_cost">Kredi kartsız aylık ücretsiz istek, trafik verisi için 20.000. Anahtarla Longcut, TomTom’da trafik olan her yerde gösterir. Canlı trafiği Sürüş altında aç. Aralık 2026 itibarıyla.</string>
+    <string name="ai_tomtom">TomTom</string>
+    <string name="ai_tomtom_cost">Kredi kartsız aylık ücretsiz istek, trafik verisi için 20.000. Anahtarla Longcut, TomTom’da trafik olan her yerde gösterir. Canlı trafiği Sürüş altında aç. Aralık 2026 itibarıyla. Açılış saatleri için ayda 2.500 arama ücretsizdir.</string>
     <string name="ai_open_page">Resmi sayfayı aç</string>
     <string name="ai_address">Sunucu adresi</string>
     <string name="ai_address_hint">https ile ya da bu telefonda http://127.0.0.1. Genelde /v1 ile biter.</string>
@@ -31,7 +31,7 @@
     <string name="ai_delete">Anahtarı sil</string>
     <string name="ai_replaces">Longcut aynı anda tek bir yapay zekâ hizmeti kullanır. Burada kaydedersen diğerinin yerine geçer.</string>
     <string name="ai_openrouter_sends">Gönderilen: bir istekte metniniz ile başlangıç çevresindeki görülecek yerlerin adı ve türü; bir açıklamada uzunluk, süre, tırmanış, güzellik puanı, yol boyunca neler olduğu ve yol üstündeki yer adları. Yapay zekâ aramasında metniniz, bölgelerinizin ve bulunduğunuz yerleşimin adı. Planlanmış bir yol için bir istekte, yol boyundaki yerlerin adı ve türü. Koordinat ve sokak gitmez. OpenRouter varsayılan olarak istemleri kaydetmediğini belirtiyor; ücretsiz bir modeli barındıranın bunlarla ne yaptığı ona kalmıştır.</string>
-    <string name="ai_tomtom_sends">Sınama TomTom’a anahtarı ve Dénia’daki sabit bir test noktasını gönderir, konumunu değil. Canlı trafik açıkken sürerken TomTom rotanın çevresini alır.</string>
+    <string name="ai_tomtom_sends">Sınama TomTom’a anahtarı ve Dénia’daki sabit bir test noktasını gönderir, konumunu değil. Canlı trafik açıkken sürerken TomTom rotanın çevresini alır. Canlı harita ve rotalar açıkken TomTom, başka yerde açılış saati olmayan hedefin adını ve yaklaşık konumunu da alır.</string>
     <string name="ai_err_address">Bu adres çalışmıyor. https kullan.</string>
     <string name="ai_err_net">Hizmet yanıt vermedi. Bağlantını kontrol edip tekrar dene.</string>
     <string name="ai_err_busy">Hizmet aşırı yüklü ya da çok yavaş. Tekrar dene ya da başka bir model seç.</string>
@@ -105,6 +105,7 @@
     </string-array>
     <string-array name="ai_tomtom_steps">
         <item>Aşağıdaki sayfayı aç ve TomTom hesabı oluştur.</item>
+        <item>Ödeme yöntemi ekleme ve hiçbir şey satın alma. Böylece asla para ödemezsin: ücretsiz sınırın üstünde TomTom istekleri reddeder.</item>
         <item>“API &amp; SDK Keys” altında zaten bir “My first API key” var. Onu kopyala.</item>
         <item>Buraya dön, Yapıştır’a, sonra Sına ve Kaydet’e dokun. Sınama kotandan bir istek harcar.</item>
     </string-array>

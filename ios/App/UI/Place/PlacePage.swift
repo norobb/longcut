@@ -9,6 +9,8 @@ private struct PlaceUi {
     var week: [Day] = []
     /// Wall clock at the place.
     var now = 0
+    /// Who the hours are from, where not OpenStreetMap.
+    var source: String? = nil
 }
 
 private struct PlaceKey: Equatable {
@@ -48,6 +50,7 @@ struct PlacePage: View {
         }
         .task(id: PlaceKey(id: id, regions: model.metas.map(\.id))) { await load() }
         .task(id: MediaKey(at: ui.place?.at, wanted: model.store.settings.onlinePlaces)) { await loadMedia() }
+        .task(id: MediaKey(at: lacking?.at, wanted: model.store.settings.onlineMap)) { await loadHours() }
         .modifier(FavouriteDialog(model: model, hit: ui.place?.hit, open: $naming))
         .alert(text("places_no_app"), isPresented: $noApp) {
             Button(text("close"), role: .cancel) {}
@@ -81,6 +84,34 @@ struct PlacePage: View {
         } catch {
             ui = PlaceUi(loading: false)
         }
+    }
+
+    /// A place whose hours the map lacks.
+    private var lacking: Place? {
+        guard let p = ui.place, p.openingHours.isEmpty, !p.name.isEmpty,
+              !p.hoursIrrelevant || !p.website.isEmpty || id.isEmpty else { return nil }
+        return p
+    }
+
+    /// Hours from the place's website or TomTom; outside every region from OpenStreetMap too.
+    private func loadHours() async {
+        guard let bare = lacking else { return }
+        let to = Hit(name: bare.name, kind: bare.kind, at: bare.at, id: bare.id.isEmpty ? nil : bare.id, countryCode: hit?.countryCode)
+        guard let found = await model.hoursElsewhere(to, website: bare.website) else { return }
+        let zone = model.zone(bare.at), now = Int(Date().timeIntervalSince1970), local = wall(now, zone)
+        let there = ui.place?.distM
+        func at(_ time: Int, _ tzS: Int) async throws -> Place? {
+            let s = try await model.status(found, at: bare.at, time: time, tzS: tzS)
+            var p = bare
+            p.openingHours = found.spec
+            p.open = s.open
+            p.next = s.next
+            p.distM = there
+            return p
+        }
+        guard let here = try? await at(now, zone.offset(at: now)),
+              let days = try? await week(local / 86400, zone, at), !Task.isCancelled else { return }
+        ui = PlaceUi(loading: false, place: here, week: days, now: local, source: found.source == OSM ? nil : found.source)
     }
 
     private func loadMedia() async {
@@ -138,6 +169,13 @@ struct PlacePage: View {
         fill(text("place_reviews_google")) {
             let q = p.name.isEmpty ? "\(p.at[0]),\(p.at[1])" : [p.title, p.addr, p.area].filter { !$0.isEmpty }.joined(separator: ", ")
             open("https://www.google.com/maps/search/?api=1&query=" + enc(q))
+        }
+        if !p.name.isEmpty {
+            // More reviews than any free source hands to apps: the sites themselves, opened on a tap.
+            PageHeader(title: text("places_elsewhere"))
+            ForEach(searches(p.name, p.area, p.at, Locale.current.language.languageCode?.identifier ?? "en"), id: \.self) { found in
+                fill(found.site) { open(found.url) }
+            }
         }
     }
 
@@ -208,6 +246,9 @@ struct PlacePage: View {
             .padding(.horizontal, 16)
             .padding(.vertical, 8)
         }
+        if let source = ui.source {
+            Text(text("places_hours_source", source)).park(.subheadline).foregroundStyle(Sign.post.color).padding(.horizontal, 16).padding(.vertical, 4)
+        }
     }
 
     private func dayRow(_ day: Day) -> some View {
@@ -223,4 +264,15 @@ struct PlacePage: View {
         .padding(.vertical, 6)
         .accessibilityElement(children: .combine)
     }
+}
+
+struct SearchSite: Hashable { let site, url: String }
+
+func searches(_ name: String, _ area: String, _ at: LatLon, _ language: String) -> [SearchSite] {
+    let near = area.isEmpty ? "\(at[0]),\(at[1])" : area
+    return [
+        SearchSite(site: "Tripadvisor", url: "https://www.tripadvisor.com/Search?q=" + enc("\(name) \(area)".trimmingCharacters(in: .whitespaces))),
+        SearchSite(site: "Yelp", url: "https://www.yelp.com/search?find_desc=\(enc(name))&find_loc=\(enc(near))"),
+        SearchSite(site: "Wikipedia", url: "https://\(language.count == 2 ? language : "en").wikipedia.org/w/index.php?search=" + enc(name)),
+    ]
 }

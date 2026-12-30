@@ -440,6 +440,7 @@ version = "1.0.0"
 dependencies = [
  "bytemuck",
  "longcut-core",
+ "serde_json",
 ]
 
 [[package]]

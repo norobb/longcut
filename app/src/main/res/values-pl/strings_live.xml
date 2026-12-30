@@ -1,6 +1,6 @@
 <resources>
     <string name="live_map">Mapa i trasy online</string>
-    <string name="live_hint">OpenFreeMap widzi przeglądany obszar, a BRouter pobierane odcinki dróg. Telefon oblicza trasy. Pobierz region, aby korzystać z niego offline.</string>
+    <string name="live_hint">OpenFreeMap widzi przeglądany obszar, a BRouter pobierane odcinki dróg. Telefon oblicza trasy. Pobierz region, aby korzystać z niego offline. Aby sprawdzić godziny otwarcia, Overpass (OpenStreetMap) widzi w przybliżeniu, gdzie jest cel, a pieszo lub rowerem także trasę. Jeśli ich tam nie ma, Longcut pobiera stronę internetową celu.</string>
     <string name="offline_maps">Mapy offline</string>
     <string name="err_roads">Nie udało się wczytać dróg. Sprawdź połączenie lub użyj mapy offline.</string>
 </resources>

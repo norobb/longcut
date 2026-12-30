@@ -1,9 +1,12 @@
 //! Join cells using stable IDs. A native region and the global fallback never
 //! share an ID space, so every corridor uses exactly one source.
 use crate::{access::Land, rd5};
-use longcut_core::format::{Ban, Edge, Graph, Hours, Node, Poi, REV, Raw, Sign};
+use longcut_core::api::LatLon;
+use longcut_core::format::{Ban, Class, Edge, Graph, Hours, Node, Poi, REV, Raw, Sign, flag};
+use longcut_core::route::{deg, project};
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicUsize, Ordering};
+use serde_json::Value;
 
 fn take<'a>(data: &mut &'a [u8], n: usize) -> Result<&'a [u8], ()> {
     let (a, b) = data.split_at_checked(n).ok_or(())?;
@@ -168,6 +171,78 @@ fn shared<S: Send, T: Send>(n: usize, states: &mut [S], work: impl Fn(usize, &mu
 }
 
 const FAR: u32 = 1 << 31;
+/// As `y`: this section holds no roads but gates and parks with opening hours, an Overpass answer (`out geom`).
+const HOURS: u32 = u32::MAX;
+
+/// What the packer bakes into a region, laid over roads from the net: a gate closes the way it stands on,
+/// a park the paths within it. Streets stay open. An answer that cannot be read closes nothing.
+fn timed(raw: &mut Raw, data: &[u8]) {
+    let Ok(answer) = serde_json::from_slice::<Value>(data) else { return };
+    let point = |p: &Value| Some([p["lat"].as_f64()?, p["lon"].as_f64()?]);
+    let line = |p: &Value| p.as_array().into_iter().flatten().filter_map(point).collect::<Vec<LatLon>>();
+    let around = |points: &[LatLon]| points.iter().fold([90., 180., -90., -180.], |b: [f64; 4], p| [b[0].min(p[0]), b[1].min(p[1]), b[2].max(p[0]), b[3].max(p[1])]);
+    let apart = |a: &[f64; 4], b: &[f64; 4]| a[0] > b[2] || b[0] > a[2] || a[1] > b[3] || b[1] > a[3];
+    // Gates as points, parks as outlines; a relation's members only close a ring together, which even-odd allows.
+    let (mut gates, mut parks) = (vec![], vec![]);
+    for x in answer["elements"].as_array().into_iter().flatten() {
+        let Some(spec) = x["tags"]["opening_hours"].as_str().filter(|h| *h != "24/7") else { continue };
+        let rings: Vec<Vec<LatLon>> = match x["type"].as_str() {
+            Some("node") => {
+                gates.extend(point(x).map(|p| (p, spec)));
+                continue;
+            }
+            Some("way") => vec![line(&x["geometry"])],
+            _ => x["members"].as_array().into_iter().flatten().map(|m| line(&m["geometry"])).collect(),
+        };
+        let all: Vec<LatLon> = rings.iter().flatten().copied().collect();
+        parks.push((around(&all), rings, spec));
+    }
+    if gates.is_empty() && parks.is_empty() {
+        return;
+    }
+    let inside = |rings: &[Vec<LatLon>], p: LatLon| {
+        let crosses = |w: &&[LatLon]| (w[0][0] > p[0]) != (w[1][0] > p[0]) && w[0][1] + (p[0] - w[0][0]) / (w[1][0] - w[0][0]) * (w[1][1] - w[0][1]) > p[1];
+        rings.iter().flat_map(|r| r.windows(2)).filter(crosses).count() % 2 == 1
+    };
+    let mut found = vec![];
+    for i in 0..raw.edges.len().saturating_sub(1) {
+        let e = raw.edges[i];
+        let via = &raw.geom[e.geom as usize..raw.edges[i + 1].geom as usize];
+        let points: Vec<LatLon> = [raw.nodes[e.a as usize]].iter().chain(via).chain([&raw.nodes[e.b as usize]]).map(|&n| deg(n)).collect();
+        let near = around(&points);
+        let near = [near[0] - 1e-4, near[1] - 1e-4, near[2] + 1e-4, near[3] + 1e-4];
+        for &(at, spec) in &gates {
+            if !apart(&near, &[at[0], at[1], at[0], at[1]]) && points.windows(2).any(|w| project(at, w[0], w[1]).1 < 2.0) {
+                found.push((i as u32, spec));
+            }
+        }
+        let class = Class::from_u8(e.class);
+        use Class::*;
+        if e.has(flag::FERRY) || matches!(class, LivingStreet | Residential | Unclassified | Tertiary | Secondary | Primary | Trunk | Motorway) {
+            continue;
+        }
+        for (b, rings, spec) in &parks {
+            // Every few metres, clear of the fence: a path along the outside is not in the park.
+            let within = |p: LatLon| inside(rings, p) && rings.iter().flat_map(|r| r.windows(2)).all(|w| project(p, w[0], w[1]).1 > 3.0);
+            let through = !apart(&near, b)
+                && points.windows(2).any(|w| {
+                    let n = (project(w[0], w[1], w[1]).1 / 5.0).ceil().max(1.0) as usize;
+                    (0..n).any(|k| {
+                        let t = (k as f64 + 0.5) / n as f64;
+                        within([w[0][0] + (w[1][0] - w[0][0]) * t, w[0][1] + (w[1][1] - w[0][1]) * t])
+                    })
+                });
+            if through {
+                found.push((i as u32, spec));
+            }
+        }
+    }
+    for (edge, spec) in found {
+        let spec = raw.add_string(spec);
+        raw.hours.push(Hours { edge, spec });
+    }
+    raw.hours.sort_unstable_by_key(|h| h.edge);
+}
 
 pub fn build(mut data: &[u8]) -> Result<Graph, ()> {
     let native = read::<u8>(&mut data)? == 1;
@@ -180,6 +255,7 @@ pub fn build(mut data: &[u8]) -> Result<Graph, ()> {
     let mut local = Native::default();
     let mut world = rd5::Roads::default();
     let mut sections = vec![];
+    let mut hours: &[u8] = &[];
     while !data.is_empty() {
         let x: u32 = read(&mut data)?;
         let y: u32 = read(&mut data)?;
@@ -187,7 +263,9 @@ pub fn build(mut data: &[u8]) -> Result<Graph, ()> {
         let (x, far) = (x & !FAR, x & FAR != 0);
         let len: u32 = read(&mut data)?;
         let cell = take(&mut data, len as usize)?;
-        if !cell.is_empty() {
+        if y == HOURS {
+            hours = cell;
+        } else if !cell.is_empty() {
             sections.push((x, y, far, cell));
         }
     }
@@ -226,6 +304,7 @@ pub fn build(mut data: &[u8]) -> Result<Graph, ()> {
     }
     raw.bans.sort_unstable_by_key(|b| (b.from, b.to));
     raw.link();
+    timed(&mut raw, hours);
     if !native {
         prune(&mut raw, mode);
     }
@@ -264,6 +343,36 @@ mod tests {
         let g = build(&packet).unwrap();
         let hours: Vec<_> = g.hours().iter().map(|h| (g.edges()[h.edge as usize].len_dm, g.string(h.spec))).collect();
         assert_eq!(hours, [(90, "08-20")]);
+    }
+
+    /// A gate on a path and a park around one close them; the street through that park stays open.
+    #[test]
+    fn hours_from_the_net_close_gates_and_parks() {
+        let mut cell = vec![];
+        // Eastwards along the equator, a path to 111 m, a path to 222 m, a street beside it.
+        for (id, a, b, class) in [(1u32, 0u32, 1u32, 0u8), (2, 1, 2, 0), (3, 1, 2, 8)] {
+            cell.push(1);
+            cell.extend(id.to_le_bytes());
+            for n in [a, b] {
+                cell.extend(bytes_of(&Node { lat: 0, lon: n as i32 * 10_000 }));
+            }
+            cell.extend(bytes_of(&Edge { a, b, len_dm: id, class, ..Edge::default() }));
+            cell.extend([0; 6]);
+        }
+        let hours = br#"{"elements":[
+            {"type":"node","lat":0.0,"lon":0.0005,"tags":{"opening_hours":"08:00-20:00"}},
+            {"type":"way","tags":{"opening_hours":"09:00-18:00"},"geometry":[{"lat":-0.0002,"lon":0.0012},{"lat":-0.0002,"lon":0.0018},{"lat":0.0002,"lon":0.0018},{"lat":0.0002,"lon":0.0012},{"lat":-0.0002,"lon":0.0012}]}]}"#;
+        let mut packet = b"\x01DE\x00".to_vec();
+        for (y, data) in [(0u32, &cell[..]), (HOURS, &hours[..])] {
+            packet.extend(0u32.to_le_bytes());
+            packet.extend(y.to_le_bytes());
+            packet.extend((data.len() as u32).to_le_bytes());
+            packet.extend(data);
+        }
+        let g = build(&packet).unwrap();
+        let mut got: Vec<_> = g.hours().iter().map(|h| (g.edges()[h.edge as usize].len_dm, g.string(h.spec))).collect();
+        got.sort_unstable();
+        assert_eq!(got, [(1, "08:00-20:00"), (2, "09:00-18:00")]);
     }
 
     /// Two stretches of road with a hole between them: the gap says where on the line.

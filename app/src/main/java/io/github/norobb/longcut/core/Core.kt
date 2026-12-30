@@ -3,6 +3,7 @@ package io.github.norobb.longcut.core
 import io.github.norobb.longcut.data.RoadCell
 import io.github.norobb.longcut.data.RoadStore
 import io.github.norobb.longcut.data.around
+import io.github.norobb.longcut.data.hoursSection
 import io.github.norobb.longcut.data.widen
 import io.github.norobb.longcut.map.meters
 import io.github.norobb.longcut.ui.place.offsetAt
@@ -40,6 +41,11 @@ class Core(root: File) {
     suspend fun search(r: SearchReq) = call("search", enc(SearchReq.serializer(), r), ListSerializer(Hit.serializer()))
     suspend fun places(r: PlacesReq) = call("places", enc(PlacesReq.serializer(), r), ListSerializer(Place.serializer()))
     suspend fun place(r: PlaceReq) = call("place", enc(PlaceReq.serializer(), r), Place.serializer().nullable)
+    suspend fun hours(spec: String, time: Long, tzS: Int, country: String, at: LatLon) = call(
+        "hours",
+        JsonObject(place(at) + mapOf("spec" to JsonPrimitive(spec), "time" to JsonPrimitive(time), "tz_s" to JsonPrimitive(tzS), "country" to JsonPrimitive(country))),
+        Status.serializer(),
+    )
     suspend fun reverse(at: LatLon) = call("reverse", place(at), Hit.serializer().nullable)
     suspend fun sun(at: LatLon, time: Long) = call("sun", JsonObject(place(at) + ("time" to JsonPrimitive(time))), Sun.serializer())
     suspend fun navStart(route: Route, profile: Profile, state: NavState?) = call(
@@ -120,7 +126,9 @@ class Core(root: File) {
                         val ids = RoadCell.corridor(points, radius, wide)
                         // A broad strip with every small road outgrows a phone: the way over land keeps only the big ones far off.
                         if (radius == null && ids.size > THIN_FROM) break
-                        val packet = roads.packet(ids, profile, country, progress = { report(it * 0.95f) })
+                        var packet = roads.packet(ids, profile, country, progress = { report(it * 0.95f) })
+                        // Gates and parks close for whoever walks or rides there.
+                        if (profile != Profile.CAR) packet += hoursSection(ids, points.map(RoadCell::containing))
                         report(COMPUTING)
                         // Never swap the graph under another caller. Navigation keeps its own installed engine.
                         return@withContext lock.withLock {
@@ -188,9 +196,10 @@ class Core(root: File) {
             val ids = around(legs, wide)
             // A short way fits whole.
             val thin = ids.size > THIN_FROM
-            val packet = roads.packet(ids, profile, country, have, { report(0.2f + 0.75f * it) }) { id ->
+            var packet = roads.packet(ids, profile, country, have, { report(0.2f + 0.75f * it) }) { id ->
                 thin && full.none { maxOf(abs(it.x - id.x), abs(it.y - id.y)) <= 5 }
             }
+            if (profile != Profile.CAR) packet += hoursSection(ids, full)
             report(COMPUTING)
             val found = lock.withLock {
                 currentCoroutineContext().ensureActive()

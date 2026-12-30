@@ -35,6 +35,9 @@
     <string name="places_on_day">%1$s alle %2$s</string>
     <string name="places_closed_arrival">Chiuso quando arrivi.</string>
     <string name="places_closed_arrival_opens">Chiuso quando arrivi. Apre %s.</string>
+    <string name="places_closes_soon">Chiude poco dopo il tuo arrivo: %s.</string>
+    <string name="places_hours_source">Fonte: %s</string>
+    <string name="places_elsewhere">Recensioni e altro sul web</string>
     <string name="places_route">Portami lì</string>
     <string name="places_away">a %s da qui</string>
     <string name="places_call">Chiama %s</string>

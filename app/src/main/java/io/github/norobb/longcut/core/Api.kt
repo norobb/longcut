@@ -282,6 +282,9 @@ data class PlacesReq(
 )
 
 @Serializable
+data class Status(val open: Open, val next: String? = null)
+
+@Serializable
 data class PlaceReq(val id: String, val time: Long? = null, @SerialName("tz_s") val tzS: Int = 0)
 
 @Serializable

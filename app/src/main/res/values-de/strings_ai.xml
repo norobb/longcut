@@ -12,8 +12,8 @@
     <string name="ai_anthropic_cost">Sieh dir zuerst Anthropics Preise an. Eine Gratis-Stufe haben wir nicht gefunden.</string>
     <string name="ai_own">Eigener Server</string>
     <string name="ai_own_cost">Jeder Server mit OpenAI-kompatibler Schnittstelle. Er kostet, was dein Server kostet.</string>
-    <string name="ai_tomtom">TomTom Verkehr</string>
-    <string name="ai_tomtom_cost">Monatliches Freikontingent ohne Kreditkarte, 20.000 Abrufe für Verkehrsdaten. Mit dem Schlüssel zeigt Longcut Verkehr überall, wo TomTom ihn kennt. Schalte dafür unter Fahren den Live-Verkehr ein. Stand Dezember 2026.</string>
+    <string name="ai_tomtom">TomTom</string>
+    <string name="ai_tomtom_cost">Monatliches Freikontingent ohne Kreditkarte, 20.000 Abrufe für Verkehrsdaten. Mit dem Schlüssel zeigt Longcut Verkehr überall, wo TomTom ihn kennt. Schalte dafür unter Fahren den Live-Verkehr ein. Stand Dezember 2026. Für Öffnungszeiten sind 2.500 Suchen im Monat frei.</string>
     <string name="ai_open_page">Amtliche Seite öffnen</string>
     <string name="ai_address">Adresse des Servers</string>
     <string name="ai_address_hint">Mit https, oder http://127.0.0.1 auf diesem Handy. Endet meist auf /v1.</string>
@@ -30,7 +30,7 @@
     <string name="ai_delete">Schlüssel löschen</string>
     <string name="ai_replaces">Longcut nutzt immer nur einen KI-Dienst. Speichern hier ersetzt den anderen.</string>
     <string name="ai_openrouter_sends">Gesendet wird: bei einem Wunsch dein Text sowie Namen und Art von Sehenswertem rund um den Start; bei einer Beschreibung Länge, Dauer, Höhenmeter, Schönheitswert, was den Weg säumt und Namen von Orten daran. Bei der KI-Suche dein Text sowie die Namen deiner Regionen und des Orts, in dem du bist. Bei einem Wunsch zu einem geplanten Weg Namen und Art von Orten daran. Keine Koordinaten oder Straßen. Laut OpenRouter werden Eingaben standardmäßig nicht protokolliert; was der Anbieter eines Gratis-Modells damit macht, entscheidet er selbst.</string>
-    <string name="ai_tomtom_sends">Beim Prüfen gehen der Schlüssel und ein fester Testpunkt in Dénia an TomTom, nicht dein Standort. Mit Live-Verkehr geht beim Fahren die Gegend um deine Route an TomTom.</string>
+    <string name="ai_tomtom_sends">Beim Prüfen gehen der Schlüssel und ein fester Testpunkt in Dénia an TomTom, nicht dein Standort. Mit Live-Verkehr geht beim Fahren die Gegend um deine Route an TomTom. Ist „Live-Karte und Routen“ an, erhält TomTom außerdem Name und ungefähre Lage eines Ziels, das anderswo keine Öffnungszeiten hat.</string>
     <string name="ai_err_address">Diese Adresse geht nicht. Nimm https.</string>
     <string name="ai_err_net">Der Dienst hat nicht geantwortet. Prüfe die Verbindung und versuch es noch einmal.</string>
     <string name="ai_err_busy">Der Dienst ist überlastet oder zu langsam. Versuch es noch einmal oder wähle ein anderes Modell.</string>
@@ -104,6 +104,7 @@
     </string-array>
     <string-array name="ai_tomtom_steps">
         <item>Öffne die Seite unten und leg ein TomTom-Konto an.</item>
+        <item>Hinterlege keine Zahlungsart und buche nichts dazu. Dann kostet es nie Geld: Über dem Freikontingent lehnt TomTom Anfragen ab.</item>
         <item>Unter „API &amp; SDK Keys“ liegt schon ein „My first API key“. Kopiere ihn.</item>
         <item>Komm zurück, tippe auf Einfügen, dann Prüfen und Speichern. Das Prüfen verbraucht einen Abruf.</item>
     </string-array>

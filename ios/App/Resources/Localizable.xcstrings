@@ -4102,61 +4102,61 @@
     "ca": {
      "stringUnit": {
       "state": "translated",
-      "value": "Trànsit TomTom"
+      "value": "TomTom"
      }
     },
     "de": {
      "stringUnit": {
       "state": "translated",
-      "value": "TomTom Verkehr"
+      "value": "TomTom"
      }
     },
     "en": {
      "stringUnit": {
       "state": "translated",
-      "value": "TomTom traffic"
+      "value": "TomTom"
      }
     },
     "es": {
      "stringUnit": {
       "state": "translated",
-      "value": "Tráfico de TomTom"
+      "value": "TomTom"
      }
     },
     "fr": {
      "stringUnit": {
       "state": "translated",
-      "value": "Trafic TomTom"
+      "value": "TomTom"
      }
     },
     "it": {
      "stringUnit": {
       "state": "translated",
-      "value": "Traffico TomTom"
+      "value": "TomTom"
      }
     },
     "nl": {
      "stringUnit": {
       "state": "translated",
-      "value": "TomTom-verkeer"
+      "value": "TomTom"
      }
     },
     "pl": {
      "stringUnit": {
       "state": "translated",
-      "value": "Ruch TomTom"
+      "value": "TomTom"
      }
     },
     "pt": {
      "stringUnit": {
       "state": "translated",
-      "value": "Trânsito TomTom"
+      "value": "TomTom"
      }
     },
     "tr": {
      "stringUnit": {
       "state": "translated",
-      "value": "TomTom trafik"
+      "value": "TomTom"
      }
     }
    }
@@ -4167,61 +4167,61 @@
     "ca": {
      "stringUnit": {
       "state": "translated",
-      "value": "Peticions mensuals gratuïtes sense targeta, 20.000 per a dades de trànsit. Amb la clau, Longcut mostra el trànsit on TomTom en té. Activa el trànsit en directe a Conducció. A desembre de 2026."
+      "value": "Peticions mensuals gratuïtes sense targeta, 20.000 per a dades de trànsit. Amb la clau, Longcut mostra el trànsit on TomTom en té. Activa el trànsit en directe a Conducció. A desembre de 2026. Per als horaris, 2.500 cerques al mes són gratuïtes."
      }
     },
     "de": {
      "stringUnit": {
       "state": "translated",
-      "value": "Monatliches Freikontingent ohne Kreditkarte, 20.000 Abrufe für Verkehrsdaten. Mit dem Schlüssel zeigt Longcut Verkehr überall, wo TomTom ihn kennt. Schalte dafür unter Fahren den Live-Verkehr ein. Stand Dezember 2026."
+      "value": "Monatliches Freikontingent ohne Kreditkarte, 20.000 Abrufe für Verkehrsdaten. Mit dem Schlüssel zeigt Longcut Verkehr überall, wo TomTom ihn kennt. Schalte dafür unter Fahren den Live-Verkehr ein. Stand Dezember 2026. Für Öffnungszeiten sind 2.500 Suchen im Monat frei."
      }
     },
     "en": {
      "stringUnit": {
       "state": "translated",
-      "value": "Free monthly requests without a credit card, 20,000 for traffic data. With the key, Longcut shows traffic wherever TomTom has it. Switch on live traffic under Driving. As of December 2026."
+      "value": "Free monthly requests without a credit card, 20,000 for traffic data. With the key, Longcut shows traffic wherever TomTom has it. Switch on live traffic under Driving. As of December 2026. For opening hours, 2,500 searches a month are free."
      }
     },
     "es": {
      "stringUnit": {
       "state": "translated",
-      "value": "Peticiones gratis cada mes sin tarjeta, 20.000 para datos de tráfico. Con la clave, Longcut muestra el tráfico donde TomTom lo tiene. Activa el tráfico en directo en Conducir. A fecha de diciembre de 2026."
+      "value": "Peticiones gratis cada mes sin tarjeta, 20.000 para datos de tráfico. Con la clave, Longcut muestra el tráfico donde TomTom lo tiene. Activa el tráfico en directo en Conducir. A fecha de diciembre de 2026. Para los horarios hay 2.500 búsquedas gratis al mes."
      }
     },
     "fr": {
      "stringUnit": {
       "state": "translated",
-      "value": "Requêtes gratuites chaque mois sans carte bancaire, 20 000 pour le trafic. Avec la clé, Longcut affiche le trafic partout où TomTom en a. Active le trafic en direct sous Conduite. En date de décembre 2026."
+      "value": "Requêtes gratuites chaque mois sans carte bancaire, 20 000 pour le trafic. Avec la clé, Longcut affiche le trafic partout où TomTom en a. Active le trafic en direct sous Conduite. En date de décembre 2026. Pour les horaires, 2 500 recherches par mois sont gratuites."
      }
     },
     "it": {
      "stringUnit": {
       "state": "translated",
-      "value": "Richieste gratis ogni mese senza carta di credito, 20.000 per il traffico. Con la chiave, Longcut mostra il traffico dove TomTom ce l’ha. Attiva il traffico in diretta in Guida in auto. A dicembre 2026."
+      "value": "Richieste gratis ogni mese senza carta di credito, 20.000 per il traffico. Con la chiave, Longcut mostra il traffico dove TomTom ce l’ha. Attiva il traffico in diretta in Guida in auto. A dicembre 2026. Per gli orari sono gratuite 2.500 ricerche al mese."
      }
     },
     "nl": {
      "stringUnit": {
       "state": "translated",
-      "value": "Gratis aanvragen per maand zonder creditcard, 20.000 voor verkeersdata. Met de sleutel toont Longcut verkeer waar TomTom het heeft. Zet live verkeer aan onder Autorijden. Stand december 2026."
+      "value": "Gratis aanvragen per maand zonder creditcard, 20.000 voor verkeersdata. Met de sleutel toont Longcut verkeer waar TomTom het heeft. Zet live verkeer aan onder Autorijden. Stand december 2026. Voor openingstijden zijn 2.500 zoekopdrachten per maand gratis."
      }
     },
     "pl": {
      "stringUnit": {
       "state": "translated",
-      "value": "Darmowe zapytania co miesiąc bez karty, 20 000 na dane o ruchu. Z kluczem Longcut pokazuje ruch wszędzie, gdzie ma go TomTom. Włącz ruch na żywo w Jeździe autem. Stan na grudzień 2026."
+      "value": "Darmowe zapytania co miesiąc bez karty, 20 000 na dane o ruchu. Z kluczem Longcut pokazuje ruch wszędzie, gdzie ma go TomTom. Włącz ruch na żywo w Jeździe autem. Stan na grudzień 2026. Dla godzin otwarcia 2500 wyszukiwań miesięcznie jest bezpłatnych."
      }
     },
     "pt": {
      "stringUnit": {
       "state": "translated",
-      "value": "Pedidos mensais gratuitos sem cartão de crédito, 20 000 para o trânsito. Com a chave, o Longcut mostra o trânsito onde a TomTom o tiver. Ativa o trânsito em direto em Condução. Em dezembro de 2026."
+      "value": "Pedidos mensais gratuitos sem cartão de crédito, 20 000 para o trânsito. Com a chave, o Longcut mostra o trânsito onde a TomTom o tiver. Ativa o trânsito em direto em Condução. Em dezembro de 2026. Para os horários, 2500 pesquisas por mês são gratuitas."
      }
     },
     "tr": {
      "stringUnit": {
       "state": "translated",
-      "value": "Kredi kartsız aylık ücretsiz istek, trafik verisi için 20.000. Anahtarla Longcut, TomTom’da trafik olan her yerde gösterir. Canlı trafiği Sürüş altında aç. Aralık 2026 itibarıyla."
+      "value": "Kredi kartsız aylık ücretsiz istek, trafik verisi için 20.000. Anahtarla Longcut, TomTom’da trafik olan her yerde gösterir. Canlı trafiği Sürüş altında aç. Aralık 2026 itibarıyla. Açılış saatleri için ayda 2.500 arama ücretsizdir."
      }
     }
    }
@@ -4232,61 +4232,61 @@
     "ca": {
      "stringUnit": {
       "state": "translated",
-      "value": "La prova envia a TomTom la clau i un punt fix de Dénia, no la teva ubicació. Amb el trànsit en directe, TomTom rep la zona de la ruta quan condueixes."
+      "value": "La prova envia a TomTom la clau i un punt fix de Dénia, no la teva ubicació. Amb el trànsit en directe, TomTom rep la zona de la ruta quan condueixes. Amb el mapa i les rutes en línia, TomTom també rep el nom i la posició aproximada d’una destinació sense horaris en altres fonts."
      }
     },
     "de": {
      "stringUnit": {
       "state": "translated",
-      "value": "Beim Prüfen gehen der Schlüssel und ein fester Testpunkt in Dénia an TomTom, nicht dein Standort. Mit Live-Verkehr geht beim Fahren die Gegend um deine Route an TomTom."
+      "value": "Beim Prüfen gehen der Schlüssel und ein fester Testpunkt in Dénia an TomTom, nicht dein Standort. Mit Live-Verkehr geht beim Fahren die Gegend um deine Route an TomTom. Ist „Live-Karte und Routen“ an, erhält TomTom außerdem Name und ungefähre Lage eines Ziels, das anderswo keine Öffnungszeiten hat."
      }
     },
     "en": {
      "stringUnit": {
       "state": "translated",
-      "value": "Checking sends the key and a fixed test point in Dénia to TomTom, not your location. With live traffic on, TomTom receives the area around your route when you drive."
+      "value": "Checking sends the key and a fixed test point in Dénia to TomTom, not your location. With live traffic on, TomTom receives the area around your route when you drive. With live map and routes on, TomTom also receives the name and rough position of a destination that has no opening hours elsewhere."
      }
     },
     "es": {
      "stringUnit": {
       "state": "translated",
-      "value": "Al comprobar se envían a TomTom la clave y un punto de prueba fijo en Dénia, no tu ubicación. Con el tráfico en directo, TomTom recibe la zona de tu ruta al conducir."
+      "value": "Al comprobar se envían a TomTom la clave y un punto de prueba fijo en Dénia, no tu ubicación. Con el tráfico en directo, TomTom recibe la zona de tu ruta al conducir. Con el mapa y las rutas en línea, TomTom recibe además el nombre y la posición aproximada de un destino sin horarios en otras fuentes."
      }
     },
     "fr": {
      "stringUnit": {
       "state": "translated",
-      "value": "Le test envoie à TomTom la clé et un point fixe à Dénia, pas ta position. Avec le trafic en direct, TomTom reçoit la zone autour de ton trajet quand tu conduis."
+      "value": "Le test envoie à TomTom la clé et un point fixe à Dénia, pas ta position. Avec le trafic en direct, TomTom reçoit la zone autour de ton trajet quand tu conduis. Avec la carte et les itinéraires en ligne, TomTom reçoit aussi le nom et la position approximative d’une destination sans horaires ailleurs."
      }
     },
     "it": {
      "stringUnit": {
       "state": "translated",
-      "value": "La verifica manda a TomTom la chiave e un punto fisso a Dénia, non la tua posizione. Col traffico in diretta, mentre guidi TomTom riceve la zona attorno al percorso."
+      "value": "La verifica manda a TomTom la chiave e un punto fisso a Dénia, non la tua posizione. Col traffico in diretta, mentre guidi TomTom riceve la zona attorno al percorso. Con mappa e percorsi online, TomTom riceve anche il nome e la posizione approssimativa di una destinazione senza orari altrove."
      }
     },
     "nl": {
      "stringUnit": {
       "state": "translated",
-      "value": "De test stuurt de sleutel en een vast punt in Dénia naar TomTom, niet je locatie. Met live verkeer krijgt TomTom het gebied rond je route als je rijdt."
+      "value": "De test stuurt de sleutel en een vast punt in Dénia naar TomTom, niet je locatie. Met live verkeer krijgt TomTom het gebied rond je route als je rijdt. Met live kaart en routes aan krijgt TomTom ook de naam en de ongeveer-positie van een bestemming zonder openingstijden elders."
      }
     },
     "pl": {
      "stringUnit": {
       "state": "translated",
-      "value": "Sprawdzenie wysyła do TomTom klucz i stały punkt w Dénii, nie twoją lokalizację. Przy ruchu na żywo TomTom dostaje okolicę trasy, gdy jedziesz."
+      "value": "Sprawdzenie wysyła do TomTom klucz i stały punkt w Dénii, nie twoją lokalizację. Przy ruchu na żywo TomTom dostaje okolicę trasy, gdy jedziesz. Przy włączonej mapie i trasach online TomTom otrzymuje też nazwę i przybliżone położenie celu bez godzin otwarcia w innych źródłach."
      }
     },
     "pt": {
      "stringUnit": {
       "state": "translated",
-      "value": "O teste envia à TomTom a chave e um ponto fixo em Dénia, não a tua localização. Com o trânsito em direto, a TomTom recebe a zona à volta do percurso quando conduzes."
+      "value": "O teste envia à TomTom a chave e um ponto fixo em Dénia, não a tua localização. Com o trânsito em direto, a TomTom recebe a zona à volta do percurso quando conduzes. Com o mapa e os percursos online, a TomTom recebe também o nome e a posição aproximada de um destino sem horários noutras fontes."
      }
     },
     "tr": {
      "stringUnit": {
       "state": "translated",
-      "value": "Sınama TomTom’a anahtarı ve Dénia’daki sabit bir test noktasını gönderir, konumunu değil. Canlı trafik açıkken sürerken TomTom rotanın çevresini alır."
+      "value": "Sınama TomTom’a anahtarı ve Dénia’daki sabit bir test noktasını gönderir, konumunu değil. Canlı trafik açıkken sürerken TomTom rotanın çevresini alır. Canlı harita ve rotalar açıkken TomTom, başka yerde açılış saati olmayan hedefin adını ve yaklaşık konumunu da alır."
      }
     }
    }
@@ -4362,6 +4362,71 @@
     "ca": {
      "stringUnit": {
       "state": "translated",
+      "value": "No introdueixis cap mètode de pagament ni compris res. Així mai no costarà diners: passat el límit gratuït, TomTom rebutja les consultes."
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Hinterlege keine Zahlungsart und buche nichts dazu. Dann kostet es nie Geld: Über dem Freikontingent lehnt TomTom Anfragen ab."
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Do not enter a payment method and do not buy anything. Then it can never cost money: above the free limit TomTom refuses requests."
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "No añadas ningún método de pago ni compres nada. Así nunca costará dinero: por encima del límite gratuito, TomTom rechaza las consultas."
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "N’ajoute aucun moyen de paiement et n’achète rien. Cela ne coûtera jamais rien : au-delà de la limite gratuite, TomTom refuse les requêtes."
+     }
+    },
+    "it": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Non inserire un metodo di pagamento e non acquistare nulla. Così non costerà mai nulla: oltre il limite gratuito TomTom rifiuta le richieste."
+     }
+    },
+    "nl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Voer geen betaalmethode in en koop niets bij. Dan kost het nooit geld: boven de gratis limiet weigert TomTom aanvragen."
+     }
+    },
+    "pl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Nie podawaj metody płatności i niczego nie dokupuj. Wtedy nigdy nie zapłacisz: powyżej darmowego limitu TomTom odrzuca zapytania."
+     }
+    },
+    "pt": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Não indiques um método de pagamento nem compres nada. Assim nunca custará dinheiro: acima do limite gratuito, a TomTom recusa os pedidos."
+     }
+    },
+    "tr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Ödeme yöntemi ekleme ve hiçbir şey satın alma. Böylece asla para ödemezsin: ücretsiz sınırın üstünde TomTom istekleri reddeder."
+     }
+    }
+   }
+  },
+  "ai_tomtom_steps_2": {
+   "extractionState": "manual",
+   "localizations": {
+    "ca": {
+     "stringUnit": {
+      "state": "translated",
       "value": "A “API & SDK Keys” ja hi ha una “My first API key”. Copia-la."
      }
     },
@@ -4421,7 +4486,7 @@
     }
    }
   },
-  "ai_tomtom_steps_2": {
+  "ai_tomtom_steps_3": {
    "extractionState": "manual",
    "localizations": {
     "ca": {
@@ -23526,61 +23591,61 @@
     "ca": {
      "stringUnit": {
       "state": "translated",
-      "value": "OpenFreeMap veu la zona que consultes i BRouter els trams que carregues. El telèfon calcula les rutes. Baixa una regió per fer-la servir sense connexió."
+      "value": "OpenFreeMap veu la zona que consultes i BRouter els trams que carregues. El telèfon calcula les rutes. Baixa una regió per fer-la servir sense connexió. Per als horaris, Overpass (OpenStreetMap) veu aproximadament on és la destinació i, a peu o en bici, el teu camí. Si no n’hi ha, Longcut consulta el web de la destinació."
      }
     },
     "de": {
      "stringUnit": {
       "state": "translated",
-      "value": "OpenFreeMap sieht den Kartenausschnitt, BRouter die geladenen Straßenabschnitte. Dein Telefon berechnet die Routen. Für die Offline-Nutzung kannst du eine Region herunterladen."
+      "value": "OpenFreeMap sieht den Kartenausschnitt, BRouter die geladenen Straßenabschnitte. Dein Telefon berechnet die Routen. Für die Offline-Nutzung kannst du eine Region herunterladen. Für Öffnungszeiten sieht Overpass (OpenStreetMap) ungefähr, wo dein Ziel liegt und, zu Fuß oder mit dem Rad, dein Weg. Steht dort nichts, ruft Longcut die Website deines Ziels ab."
      }
     },
     "en": {
      "stringUnit": {
       "state": "translated",
-      "value": "OpenFreeMap sees the area you view. BRouter sees which road sections you load. Your phone calculates the routes. Download a region for offline use."
+      "value": "OpenFreeMap sees the area you view. BRouter sees which road sections you load. Your phone calculates the routes. Download a region for offline use. For opening hours, Overpass (OpenStreetMap) sees roughly where your destination is and, on foot or by bike, your way. If none are found there, Longcut opens the website of your destination."
      }
     },
     "es": {
      "stringUnit": {
       "state": "translated",
-      "value": "OpenFreeMap ve la zona que consultas y BRouter los tramos que descargas. Tu teléfono calcula las rutas. Descarga una región para usarla sin conexión."
+      "value": "OpenFreeMap ve la zona que consultas y BRouter los tramos que descargas. Tu teléfono calcula las rutas. Descarga una región para usarla sin conexión. Para los horarios, Overpass (OpenStreetMap) ve aproximadamente dónde está tu destino y, a pie o en bici, tu camino. Si no hay ninguno, Longcut consulta la web de tu destino."
      }
     },
     "fr": {
      "stringUnit": {
       "state": "translated",
-      "value": "OpenFreeMap voit la zone consultée et BRouter les tronçons chargés. Ton téléphone calcule les itinéraires. Télécharge une région pour une utilisation hors ligne."
+      "value": "OpenFreeMap voit la zone consultée et BRouter les tronçons chargés. Ton téléphone calcule les itinéraires. Télécharge une région pour une utilisation hors ligne. Pour les horaires, Overpass (OpenStreetMap) voit à peu près où se trouve ta destination et, à pied ou à vélo, ton trajet. S’il n’y en a pas, Longcut consulte le site web de ta destination."
      }
     },
     "it": {
      "stringUnit": {
       "state": "translated",
-      "value": "OpenFreeMap vede la zona che guardi e BRouter i tratti di strada scaricati. Il telefono calcola i percorsi. Scarica una regione per usarla offline."
+      "value": "OpenFreeMap vede la zona che guardi e BRouter i tratti di strada scaricati. Il telefono calcola i percorsi. Scarica una regione per usarla offline. Per gli orari, Overpass (OpenStreetMap) vede all’incirca dove si trova la destinazione e, a piedi o in bici, il tuo percorso. Se non ce ne sono, Longcut consulta il sito web della destinazione."
      }
     },
     "nl": {
      "stringUnit": {
       "state": "translated",
-      "value": "OpenFreeMap ziet het gebied dat je bekijkt en BRouter de wegdelen die je laadt. Je telefoon berekent de routes. Download een regio voor offline gebruik."
+      "value": "OpenFreeMap ziet het gebied dat je bekijkt en BRouter de wegdelen die je laadt. Je telefoon berekent de routes. Download een regio voor offline gebruik. Voor openingstijden ziet Overpass (OpenStreetMap) ongeveer waar je bestemming is en, te voet of op de fiets, je route. Staan die er niet, dan haalt Longcut de website van je bestemming op."
      }
     },
     "pl": {
      "stringUnit": {
       "state": "translated",
-      "value": "OpenFreeMap widzi przeglądany obszar, a BRouter pobierane odcinki dróg. Telefon oblicza trasy. Pobierz region, aby korzystać z niego offline."
+      "value": "OpenFreeMap widzi przeglądany obszar, a BRouter pobierane odcinki dróg. Telefon oblicza trasy. Pobierz region, aby korzystać z niego offline. Aby sprawdzić godziny otwarcia, Overpass (OpenStreetMap) widzi w przybliżeniu, gdzie jest cel, a pieszo lub rowerem także trasę. Jeśli ich tam nie ma, Longcut pobiera stronę internetową celu."
      }
     },
     "pt": {
      "stringUnit": {
       "state": "translated",
-      "value": "O OpenFreeMap vê a área que consultas e o BRouter os troços que descarregas. O telemóvel calcula as rotas. Descarrega uma região para a usar offline."
+      "value": "O OpenFreeMap vê a área que consultas e o BRouter os troços que descarregas. O telemóvel calcula as rotas. Descarrega uma região para a usar offline. Para os horários, o Overpass (OpenStreetMap) vê aproximadamente onde fica o destino e, a pé ou de bicicleta, o teu caminho. Se não houver, o Longcut consulta o site do destino."
      }
     },
     "tr": {
      "stringUnit": {
       "state": "translated",
-      "value": "OpenFreeMap görüntülediğin alanı, BRouter ise yüklediğin yol kesimlerini görür. Rotaları telefonun hesaplar. Çevrimdışı kullanım için bir bölge indir."
+      "value": "OpenFreeMap görüntülediğin alanı, BRouter ise yüklediğin yol kesimlerini görür. Rotaları telefonun hesaplar. Çevrimdışı kullanım için bir bölge indir. Açılış saatleri için Overpass (OpenStreetMap), hedefin yaklaşık yerini ve yaya ya da bisikletle yolunu görür. Orada yoksa Longcut hedefinin web sitesini açıp okur."
      }
     }
    }
@@ -27682,6 +27747,71 @@
     }
    }
   },
+  "places_closes_soon": {
+   "extractionState": "manual",
+   "localizations": {
+    "ca": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Tanca poc després que hi arribis: %1$@."
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Schließt kurz nach deiner Ankunft: %1$@."
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Closes shortly after you get there: %1$@."
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Cierra poco después de que llegues: %1$@."
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Ferme peu après ton arrivée : %1$@."
+     }
+    },
+    "it": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Chiude poco dopo il tuo arrivo: %1$@."
+     }
+    },
+    "nl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Sluit kort nadat je aankomt: %1$@."
+     }
+    },
+    "pl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Zamykają krótko po twoim przyjściu: %1$@."
+     }
+    },
+    "pt": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Fecha pouco depois de lá chegares: %1$@."
+     }
+    },
+    "tr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Sen vardıktan kısa süre sonra kapanıyor: %1$@."
+     }
+    }
+   }
+  },
   "places_day_unknown": {
    "extractionState": "manual",
    "localizations": {
@@ -27743,6 +27873,71 @@
      "stringUnit": {
       "state": "translated",
       "value": "Bilinmiyor"
+     }
+    }
+   }
+  },
+  "places_elsewhere": {
+   "extractionState": "manual",
+   "localizations": {
+    "ca": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Ressenyes i més al web"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Rezensionen und mehr im Web"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Reviews and more on the web"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Reseñas y más en la web"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Avis et plus sur le web"
+     }
+    },
+    "it": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Recensioni e altro sul web"
+     }
+    },
+    "nl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Recensies en meer op het web"
+     }
+    },
+    "pl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Opinie i więcej w sieci"
+     }
+    },
+    "pt": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Avaliações e mais na Web"
+     }
+    },
+    "tr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "İnternette yorumlar ve daha fazlası"
      }
     }
    }
@@ -28133,6 +28328,71 @@
      "stringUnit": {
       "state": "translated",
       "value": "OpenStreetMap’te yazıldığı gibi:"
+     }
+    }
+   }
+  },
+  "places_hours_source": {
+   "extractionState": "manual",
+   "localizations": {
+    "ca": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Font: %1$@"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Quelle: %1$@"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Source: %1$@"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Fuente: %1$@"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Source : %1$@"
+     }
+    },
+    "it": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Fonte: %1$@"
+     }
+    },
+    "nl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Bron: %1$@"
+     }
+    },
+    "pl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Źródło: %1$@"
+     }
+    },
+    "pt": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Fonte: %1$@"
+     }
+    },
+    "tr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Kaynak: %1$@"
      }
     }
    }
@@ -59471,61 +59731,61 @@
     "ca": {
      "stringUnit": {
       "state": "translated",
-      "value": "Per sortir des d’on ets i guiar-te. La ubicació exacta es queda al mòbil. Amb “Mapa i rutes en línia” activat, OpenFreeMap veu quina zona del mapa mires i BRouter (brouter.de) rep sol·licituds de trams de carretera al llarg del teu recorregut."
+      "value": "Per sortir des d’on ets i guiar-te. La ubicació exacta es queda al mòbil. Amb “Mapa i rutes en línia” activat, OpenFreeMap veu quina zona del mapa mires i BRouter (brouter.de) rep sol·licituds de trams de carretera al llarg del teu recorregut. Per als horaris, Overpass (OpenStreetMap) veu aproximadament on és la destinació i, a peu o en bici, el teu camí. Si no n’hi ha, Longcut consulta el web de la destinació."
      }
     },
     "de": {
      "stringUnit": {
       "state": "translated",
-      "value": "Um von dir aus zu planen und dich zu führen. Dein genauer Standort bleibt auf dem Handy. Ist „Live-Karte und Routen“ an, sieht OpenFreeMap, welchen Kartenausschnitt du ansiehst, und BRouter (brouter.de) erhält Anfragen für Straßenabschnitte entlang deiner Strecke."
+      "value": "Um von dir aus zu planen und dich zu führen. Dein genauer Standort bleibt auf dem Handy. Ist „Live-Karte und Routen“ an, sieht OpenFreeMap, welchen Kartenausschnitt du ansiehst, und BRouter (brouter.de) erhält Anfragen für Straßenabschnitte entlang deiner Strecke. Für Öffnungszeiten sieht Overpass (OpenStreetMap) ungefähr, wo dein Ziel liegt und, zu Fuß oder mit dem Rad, dein Weg. Steht dort nichts, ruft Longcut die Website deines Ziels ab."
      }
     },
     "en": {
      "stringUnit": {
       "state": "translated",
-      "value": "To plan from where you are and to guide you. Your exact location stays on your phone. With Live map and routes on, OpenFreeMap sees which map area you view, and BRouter (brouter.de) receives requests for road sections along your trip."
+      "value": "To plan from where you are and to guide you. Your exact location stays on your phone. With Live map and routes on, OpenFreeMap sees which map area you view, and BRouter (brouter.de) receives requests for road sections along your trip. For opening hours, Overpass (OpenStreetMap) sees roughly where your destination is and, on foot or by bike, your way. If none are found there, Longcut opens the website of your destination."
      }
     },
     "es": {
      "stringUnit": {
       "state": "translated",
-      "value": "Para planear desde donde estás y guiarte. Tu ubicación exacta no sale del móvil. Con «Mapa y rutas en línea» activado, OpenFreeMap ve qué zona del mapa miras y BRouter (brouter.de) recibe solicitudes de tramos de carretera a lo largo de tu recorrido."
+      "value": "Para planear desde donde estás y guiarte. Tu ubicación exacta no sale del móvil. Con «Mapa y rutas en línea» activado, OpenFreeMap ve qué zona del mapa miras y BRouter (brouter.de) recibe solicitudes de tramos de carretera a lo largo de tu recorrido. Para los horarios, Overpass (OpenStreetMap) ve aproximadamente dónde está tu destino y, a pie o en bici, tu camino. Si no hay ninguno, Longcut consulta la web de tu destino."
      }
     },
     "fr": {
      "stringUnit": {
       "state": "translated",
-      "value": "Pour partir d’où tu es et te guider. Ta position exacte reste sur ton téléphone. Si « Carte et itinéraires en ligne » est activé, OpenFreeMap voit la zone de la carte que tu regardes et BRouter (brouter.de) reçoit des demandes de tronçons de route le long de ton trajet."
+      "value": "Pour partir d’où tu es et te guider. Ta position exacte reste sur ton téléphone. Si « Carte et itinéraires en ligne » est activé, OpenFreeMap voit la zone de la carte que tu regardes et BRouter (brouter.de) reçoit des demandes de tronçons de route le long de ton trajet. Pour les horaires, Overpass (OpenStreetMap) voit à peu près où se trouve ta destination et, à pied ou à vélo, ton trajet. S’il n’y en a pas, Longcut consulte le site web de ta destination."
      }
     },
     "it": {
      "stringUnit": {
       "state": "translated",
-      "value": "Per partire da dove sei e guidarti. La posizione esatta resta sul telefono. Con “Mappa e percorsi online” attivo, OpenFreeMap vede quale zona della mappa guardi e BRouter (brouter.de) riceve richieste di tratti di strada lungo il tuo percorso."
+      "value": "Per partire da dove sei e guidarti. La posizione esatta resta sul telefono. Con “Mappa e percorsi online” attivo, OpenFreeMap vede quale zona della mappa guardi e BRouter (brouter.de) riceve richieste di tratti di strada lungo il tuo percorso. Per gli orari, Overpass (OpenStreetMap) vede all’incirca dove si trova la destinazione e, a piedi o in bici, il tuo percorso. Se non ce ne sono, Longcut consulta il sito web della destinazione."
      }
     },
     "nl": {
      "stringUnit": {
       "state": "translated",
-      "value": "Om te plannen vanaf waar je bent en je te leiden. Je exacte locatie blijft op je telefoon. Staat ‘Livekaart en routes’ aan, dan ziet OpenFreeMap welk deel van de kaart je bekijkt en krijgt BRouter (brouter.de) verzoeken om wegdelen langs je route."
+      "value": "Om te plannen vanaf waar je bent en je te leiden. Je exacte locatie blijft op je telefoon. Staat ‘Livekaart en routes’ aan, dan ziet OpenFreeMap welk deel van de kaart je bekijkt en krijgt BRouter (brouter.de) verzoeken om wegdelen langs je route. Voor openingstijden ziet Overpass (OpenStreetMap) ongeveer waar je bestemming is en, te voet of op de fiets, je route. Staan die er niet, dan haalt Longcut de website van je bestemming op."
      }
     },
     "pl": {
      "stringUnit": {
       "state": "translated",
-      "value": "By planować od miejsca, gdzie jesteś, i cię prowadzić. Dokładna lokalizacja zostaje na telefonie. Po włączeniu opcji „Mapa i trasy online” OpenFreeMap widzi, jaki obszar mapy oglądasz, a BRouter (brouter.de) otrzymuje zapytania o odcinki dróg wzdłuż twojej trasy."
+      "value": "By planować od miejsca, gdzie jesteś, i cię prowadzić. Dokładna lokalizacja zostaje na telefonie. Po włączeniu opcji „Mapa i trasy online” OpenFreeMap widzi, jaki obszar mapy oglądasz, a BRouter (brouter.de) otrzymuje zapytania o odcinki dróg wzdłuż twojej trasy. Aby sprawdzić godziny otwarcia, Overpass (OpenStreetMap) widzi w przybliżeniu, gdzie jest cel, a pieszo lub rowerem także trasę. Jeśli ich tam nie ma, Longcut pobiera stronę internetową celu."
      }
     },
     "pt": {
      "stringUnit": {
       "state": "translated",
-      "value": "Para partir de onde estás e te guiar. A localização exata fica no telemóvel. Com “Mapa e rotas online” ligado, o OpenFreeMap vê que zona do mapa consultas e o BRouter (brouter.de) recebe pedidos de troços de estrada ao longo do teu trajeto."
+      "value": "Para partir de onde estás e te guiar. A localização exata fica no telemóvel. Com “Mapa e rotas online” ligado, o OpenFreeMap vê que zona do mapa consultas e o BRouter (brouter.de) recebe pedidos de troços de estrada ao longo do teu trajeto. Para os horários, o Overpass (OpenStreetMap) vê aproximadamente onde fica o destino e, a pé ou de bicicleta, o teu caminho. Se não houver, o Longcut consulta o site do destino."
      }
     },
     "tr": {
      "stringUnit": {
       "state": "translated",
-      "value": "Bulunduğun yerden planlamak ve yönlendirmek için. Tam konumun telefonda kalır. “Canlı harita ve rotalar” açıkken OpenFreeMap hangi harita alanına baktığını görür, BRouter (brouter.de) ise yolculuğun boyunca uzanan yol kesimleri için istek alır."
+      "value": "Bulunduğun yerden planlamak ve yönlendirmek için. Tam konumun telefonda kalır. “Canlı harita ve rotalar” açıkken OpenFreeMap hangi harita alanına baktığını görür, BRouter (brouter.de) ise yolculuğun boyunca uzanan yol kesimleri için istek alır. Açılış saatleri için Overpass (OpenStreetMap), hedefin yaklaşık yerini ve yaya ya da bisikletle yolunu görür. Orada yoksa Longcut hedefinin web sitesini açıp okur."
      }
     }
    }

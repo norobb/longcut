@@ -303,6 +303,20 @@ With **Live map and routes** on (off on new installs; existing installs keep the
 
 After a wrong turn on such a trip the app does not plan all of it again: it leads you back to the planned way about 10 km further on. More than 20 km off it, or with less than 50 km left, it plans anew.
 
+**Opening hours** count here too. On foot, by bike or e-scooter, gates, parks and cemeteries with hours in OpenStreetMap close the way like in a downloaded region (on long trips only near your stops). The route page says when your destination is shut on arrival or shuts within half an hour of it, and guidance warns you when a jam or a break gets you there too late. Outside your regions the hours come from [Overpass](https://overpass-api.de). The destination needs the same name as the place you picked.
+
+Where OpenStreetMap has no hours, for a place you open or plan a route to, Longcut reads them from the place's own website (only if the page states them as schema.org data) and, if you stored a TomTom key, from TomTom. The place page names that source. Without any of these the app says nothing. It never guesses.
+
+**TomTom key, without ever paying:**
+
+1. Open [my.tomtom.com](https://my.tomtom.com/) and create an account.
+2. Do not add a payment method and do not top up. Then it cannot cost money: above the free monthly limit TomTom answers `429` (refused) instead of billing ([FAQ](https://docs.tomtom.com/platform/documentation/status-and-support/faqs), read 2026-12-30).
+3. Open [API & SDK Keys](https://my.tomtom.com/keys) and copy "My first API key".
+4. In Longcut open Settings, **AI and keys**, TomTom: tap paste, then check and save.
+5. Turn on **Live map and routes** (Settings, Internet). Live traffic (Settings, Driving) uses the same key.
+
+Free per month on 2026-12-30 ([pricing](https://docs.tomtom.com/pricing)): 2,500 searches of the Search API, which the hours use. Longcut asks at most twice an hour per destination. Without a key everything else works as before.
+
 | Measured on 2026-12-29, on an ARM server with a fast line | Route | Time | Road data | Peak memory |
 |---|--:|--:|--:|--:|
 | Dénia → Hamburg, car | 2,411 km | about 20 s | about 66 MB | about 500 MB |
@@ -1020,6 +1034,8 @@ No account needed, no tracker, no server of ours. Signing in with Google is opti
 | Short Google Maps link (`maps.app.goo.gl`, `goo.gl/maps`) | when you open, share or paste one | Google | The link and an ordinary request with the app's name and version. The Google page itself is not loaded. A link without a position becomes a search text and goes the way of the online search |
 | Streamed map (Live map and routes) | off | [OpenFreeMap](https://openfreemap.org) | Which map tiles you look at |
 | On-demand roads outside installed regions (Live map and routes) | off | [BRouter](https://brouter.de) | Byte ranges for road sections near a chosen start and along the trip. These reveal the approximate area, and along a whole trip roughly where it starts, goes and ends (sections are about 3 km) |
+| Opening hours outside installed regions (Live map and routes) | off | [Overpass](https://overpass-api.de) (OpenStreetMap) | A box of about 2 km around the destination and, on foot or by bike, boxes along the way. No name and no exact position |
+| Opening hours no map has (Live map and routes), for a place you open or plan to | off | The place's website; TomTom with your key | The website sees an ordinary request. TomTom receives the place's name and its position rounded to about 100 m |
 | Satellite view | off | EOX, USGS, IGN (France and Spain), PDOK, GUGiK, ČÚZK, Hamburg LGV | Which map tiles you look at |
 | Traffic, accidents and closures, car only | off | Autobahn GmbH, DGT, Servei Català de Trànsit, Bison Futé, NDW, NYC Open Data, TomTom with your key | Motorway numbers or, for TomTom, the area |
 | Official list of speed cameras in Spain, once a week | off | DGT | An ordinary request; the whole list comes and stays on the phone |

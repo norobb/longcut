@@ -93,7 +93,7 @@ final class RoadCellsTests: XCTestCase {
 
     func testJoinRouteAndReuseWithoutARegion() async throws {
         let fixture = RoadFixture()
-        let planner = RoadPlanner(store: RoadStore { try await fixture.read($0, $1, $2) })
+        let planner = RoadPlanner(store: RoadStore { try await fixture.read($0, $1, $2) }, hours: { _ in nil })
         let request = RouteReq(from: from, to: to, profile: .foot, taste: Array(repeating: 0, count: Feat.count), time: 1782040000)
         for _ in 0..<2 {
             let answer = try await planner.plan(points: [from, to], profile: .foot, country: "DE") { core in

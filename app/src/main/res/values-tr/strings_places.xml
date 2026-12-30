@@ -35,6 +35,9 @@
     <string name="places_on_day">%1$s %2$s</string>
     <string name="places_closed_arrival">Sen varana kadar kapanmış olacak.</string>
     <string name="places_closed_arrival_opens">Sen varana kadar kapalı. Açılış %s.</string>
+    <string name="places_closes_soon">Sen vardıktan kısa süre sonra kapanıyor: %s.</string>
+    <string name="places_hours_source">Kaynak: %s</string>
+    <string name="places_elsewhere">İnternette yorumlar ve daha fazlası</string>
     <string name="places_route">Oraya git</string>
     <string name="places_away">%s uzakta</string>
     <string name="places_call">Ara: %s</string>

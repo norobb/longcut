@@ -35,6 +35,9 @@
     <string name="places_on_day">%1$s om %2$s</string>
     <string name="places_closed_arrival">Dicht tegen de tijd dat je er bent.</string>
     <string name="places_closed_arrival_opens">Dicht tegen de tijd dat je er bent. Opent %s.</string>
+    <string name="places_closes_soon">Sluit kort nadat je aankomt: %s.</string>
+    <string name="places_hours_source">Bron: %s</string>
+    <string name="places_elsewhere">Recensies en meer op het web</string>
     <string name="places_route">Route erheen</string>
     <string name="places_away">%s hiervandaan</string>
     <string name="places_call">Bel %s</string>

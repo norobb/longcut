@@ -24,8 +24,8 @@ android {
         applicationId = "io.github.norobb.longcut"
         minSdk = 29
         targetSdk = 37
-        versionCode = 8
-        versionName = "1.5.0" + if (ciRun > 0) "-ci.$ciRun" else ""
+        versionCode = 9
+        versionName = "1.5.1" + if (ciRun > 0) "-ci.$ciRun" else ""
         ndk { abiFilters += "arm64-v8a" }
         buildConfigField("boolean", "PLAY", "$play")
         buildConfigField("int", "CI_RUN", "$ciRun")

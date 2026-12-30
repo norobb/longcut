@@ -15,7 +15,7 @@
     <string name="welcome_permission_title">O Longcut pode ir contigo?</string>
     <string name="welcome_permission_body">Podes dizer que não aos dois e planear percursos à mesma.</string>
     <string name="welcome_location">Localização</string>
-    <string name="welcome_location_why">Para partir de onde estás e te guiar. A localização exata fica no telemóvel. Com “Mapa e rotas online” ligado, o OpenFreeMap vê que zona do mapa consultas e o BRouter (brouter.de) recebe pedidos de troços de estrada ao longo do teu trajeto.</string>
+    <string name="welcome_location_why">Para partir de onde estás e te guiar. A localização exata fica no telemóvel. Com “Mapa e rotas online” ligado, o OpenFreeMap vê que zona do mapa consultas e o BRouter (brouter.de) recebe pedidos de troços de estrada ao longo do teu trajeto. Para os horários, o Overpass (OpenStreetMap) vê aproximadamente onde fica o destino e, a pé ou de bicicleta, o teu caminho. Se não houver, o Longcut consulta o site do destino.</string>
     <string name="welcome_location_allow">Permitir localização</string>
     <string name="welcome_location_denied">Não permitida. Escolhe a partida, ou permite depois nas definições do Android. A navegação precisa da localização exata.</string>
     <string name="welcome_notify">Notificações</string>

@@ -365,8 +365,19 @@ final class AppModel {
         try await nearby(core, cat, around, openOnly: openNow, now: Int(Date().timeIntervalSince1970), zone: zone(around))
     }
 
-    func closedAtArrival(_ id: String, _ durS: Double, at: LatLon) async -> String? {
-        await closedOnArrival(core, id, durS, zone(at))
+    /// Hours the map lacks for a place, see `hoursOf`.
+    func hoursElsewhere(_ to: Hit, website: String) async -> Hours? {
+        await hoursOf(core, to, metas, online: store.settings.onlineMap, tomtom: tomtom ?? "", website: website)
+    }
+
+    func status(_ hours: Hours, at: LatLon, time: Int, tzS: Int) async throws -> Status {
+        try await core.hours(HoursReq(spec: hours.spec, time: time, tzS: tzS, country: hours.country, at: at))
+    }
+
+    /// Is the destination shut, or about to be, when one gets there after `durS`?
+    func closingAtArrival(_ to: Hit, _ durS: Double) async -> Closing? {
+        guard let hours = await hoursOf(core, to, metas, online: store.settings.onlineMap, tomtom: tomtom ?? "") else { return nil }
+        return await closingAt(core, hours, to.at, arrival: Int(Date().timeIntervalSince1970) + Int(durS), zone: zone(to.at))
     }
 
     func place(_ id: String, time: Int? = nil, tzS: Int = 0) async throws -> Place? {

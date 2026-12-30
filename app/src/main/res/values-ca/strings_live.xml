@@ -1,6 +1,6 @@
 <resources>
     <string name="live_map">Mapa i rutes en línia</string>
-    <string name="live_hint">OpenFreeMap veu la zona que consultes i BRouter els trams que carregues. El telèfon calcula les rutes. Baixa una regió per fer-la servir sense connexió.</string>
+    <string name="live_hint">OpenFreeMap veu la zona que consultes i BRouter els trams que carregues. El telèfon calcula les rutes. Baixa una regió per fer-la servir sense connexió. Per als horaris, Overpass (OpenStreetMap) veu aproximadament on és la destinació i, a peu o en bici, el teu camí. Si no n’hi ha, Longcut consulta el web de la destinació.</string>
     <string name="offline_maps">Mapes sense connexió</string>
     <string name="err_roads">No s’han pogut carregar les vies. Comprova la connexió o fes servir un mapa sense connexió.</string>
 </resources>

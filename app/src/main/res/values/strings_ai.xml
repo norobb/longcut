@@ -12,8 +12,8 @@
     <string name="ai_anthropic_cost">Check Anthropic’s prices first. We found no free level.</string>
     <string name="ai_own">Your own server</string>
     <string name="ai_own_cost">Any server with an OpenAI-compatible interface. Costs are whatever your server costs.</string>
-    <string name="ai_tomtom">TomTom traffic</string>
-    <string name="ai_tomtom_cost">Free monthly requests without a credit card, 20,000 for traffic data. With the key, Longcut shows traffic wherever TomTom has it. Switch on live traffic under Driving. As of December 2026.</string>
+    <string name="ai_tomtom">TomTom</string>
+    <string name="ai_tomtom_cost">Free monthly requests without a credit card, 20,000 for traffic data. With the key, Longcut shows traffic wherever TomTom has it. Switch on live traffic under Driving. As of December 2026. For opening hours, 2,500 searches a month are free.</string>
     <string name="ai_open_page">Open the official page</string>
     <string name="ai_address">Server address</string>
     <string name="ai_address_hint">With https, or http://127.0.0.1 on this phone. Usually ends in /v1.</string>
@@ -30,7 +30,7 @@
     <string name="ai_delete">Delete key</string>
     <string name="ai_replaces">Longcut uses one AI service at a time. Saving here replaces the other.</string>
     <string name="ai_openrouter_sends">Sent: for a wish your text and the names and kinds of sights around your start; for a description the length, time, climb, beauty score, what lines the way and names of places along it. For an AI search your text and the names of your regions and of the town you are in. For a wish about a planned way, names and kinds of places along it. No coordinates or streets. OpenRouter says it does not log prompts by default; what the host of a free model does with them is up to that host.</string>
-    <string name="ai_tomtom_sends">Checking sends the key and a fixed test point in Dénia to TomTom, not your location. With live traffic on, TomTom receives the area around your route when you drive.</string>
+    <string name="ai_tomtom_sends">Checking sends the key and a fixed test point in Dénia to TomTom, not your location. With live traffic on, TomTom receives the area around your route when you drive. With live map and routes on, TomTom also receives the name and rough position of a destination that has no opening hours elsewhere.</string>
     <string name="ai_err_address">This address does not work. Use https.</string>
     <string name="ai_err_net">The service did not answer. Check your connection and try again.</string>
     <string name="ai_err_busy">The service is overloaded or too slow. Try again, or choose another model.</string>
@@ -104,6 +104,7 @@
     </string-array>
     <string-array name="ai_tomtom_steps">
         <item>Open the page below and create a TomTom account.</item>
+        <item>Do not enter a payment method and do not buy anything. Then it can never cost money: above the free limit TomTom refuses requests.</item>
         <item>Under “API &amp; SDK Keys” there is already a “My first API key”. Copy it.</item>
         <item>Come back here, tap Paste, then Check and Save. Checking uses one request from your allowance.</item>
     </string-array>

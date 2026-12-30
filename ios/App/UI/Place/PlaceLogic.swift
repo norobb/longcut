@@ -165,6 +165,12 @@ func closedText(_ next: String) -> String {
     return text("places_closed_arrival_opens", whenText(t, today: wall(Int(Date().timeIntervalSince1970), .current) / 86400))
 }
 
+func closingText(_ c: Closing) -> String {
+    if c.shut { return closedText(c.next) }
+    let today = wall(Int(Date().timeIntervalSince1970), .current) / 86400
+    return text("places_closes_soon", localTime(c.next).map { whenText($0, today: today) } ?? "")
+}
+
 func dayTitle(_ day: Day, today: Int) -> String { day.date == today ? text("places_today") : dayName(day.date, "EEEE") }
 
 func dayHours(_ day: Day) -> String {
@@ -251,11 +257,4 @@ func nearby(_ core: Core, _ cat: Category, _ at: LatLon, openOnly: Bool, now: In
         all += found.filter { seen.insert($0.id).inserted }
     }
     return Array(all.sorted { ($0.distM ?? 0) < ($1.distM ?? 0) }.prefix(50))
-}
-
-/// Local time at which the destination opens again (empty: unknown) if it is surely closed on arrival; else nil.
-func closedOnArrival(_ core: Core, _ id: String, _ durS: Double, _ zone: TimeZone, now: Int = Int(Date().timeIntervalSince1970)) async -> String? {
-    let t = now + Int(durS)
-    let p = try? await core.place(PlaceReq(id: id, time: t, tzS: zone.offset(at: t)))
-    return p?.open == .closed ? p?.next ?? "" : nil
 }

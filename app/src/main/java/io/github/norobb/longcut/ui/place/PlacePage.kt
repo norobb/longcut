@@ -31,6 +31,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import io.github.norobb.longcut.data.Closing
 import io.github.norobb.longcut.App
 import io.github.norobb.longcut.MainActivity
 import io.github.norobb.longcut.R
@@ -58,6 +59,10 @@ import io.github.norobb.longcut.ui.settings.header
 import io.github.norobb.longcut.ui.sign.PlainButton
 import io.github.norobb.longcut.ui.sign.Plate
 import java.time.LocalDate
+import androidx.compose.foundation.lazy.items
+import java.net.URLEncoder
+import io.github.norobb.longcut.data.hoursOf
+import io.github.norobb.longcut.data.OSM
 import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.ZoneId
@@ -69,7 +74,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 
 /** Alles zu einem Ort; `place` null = lädt noch oder gibt es nicht mehr. */
-data class PlaceUi(val loading: Boolean = true, val place: Place? = null, val week: List<Day> = emptyList(), val now: LocalDateTime = LocalDateTime.now())
+data class PlaceUi(
+    val loading: Boolean = true, val place: Place? = null, val week: List<Day> = emptyList(), val now: LocalDateTime = LocalDateTime.now(),
+    /** Who the hours are from, where not OpenStreetMap. */
+    val source: String? = null,
+)
 
 /** Mit Einzelheiten aus der Region (`id`) oder nur aus einem Treffer (`hit`), etwa aus dem Netz. */
 @Composable
@@ -92,6 +101,23 @@ fun PlacePage(m: AppModel, id: String, hit: Hit? = null) {
         } catch (_: CoreError) {
             PlaceUi(false)
         }
+    }
+    // Hours the map lacks, from the place's website or TomTom; outside every region from OpenStreetMap too.
+    val lacking = ui.place?.takeIf { !it.hoursIrrelevant || it.website.isNotEmpty() || id.isEmpty() }?.takeIf { it.openingHours.isEmpty() && it.name.isNotEmpty() }
+    LaunchedEffect(lacking?.id, lacking?.at, m.settings.onlineMap) {
+        val bare = lacking ?: return@LaunchedEffect
+        val to = Hit(bare.name, kind = bare.kind, at = bare.at, id = bare.id.ifEmpty { null }, countryCode = hit?.countryCode)
+        val found = hoursOf(m.core, to, m.regions.orEmpty(), m.settings.onlineMap, m.tomtom.orEmpty(), bare.website) ?: return@LaunchedEffect
+        val zone: ZoneId = m.zone(bare.at)
+        val now = System.currentTimeMillis() / 1000
+        val local = LocalDateTime.ofInstant(java.time.Instant.ofEpochSecond(now), zone)
+        suspend fun at(t: Long, tz: Int) = try {
+            m.core.hours(found.spec, t, tz, found.country, bare.at).let { bare.copy(openingHours = found.spec, open = it.open, next = it.next, distM = ui.place?.distM) }
+        } catch (_: CoreError) {
+            null
+        }
+        val here = at(now, zone.offsetAt(now)) ?: return@LaunchedEffect
+        ui = PlaceUi(false, here, week(local.toLocalDate(), zone) { t, tz -> at(t, tz) }, local, found.source.takeIf { it != OSM })
     }
     val p = ui.place
     val away = !m.settings.onlineMap && p != null && m.regions?.none { it.contains(p.at) } == true
@@ -164,7 +190,7 @@ private fun open(ctx: Context, i: Intent) {
     try { ctx.startActivity(i) } catch (_: ActivityNotFoundException) { Toast.makeText(ctx, R.string.places_no_app, Toast.LENGTH_LONG).show() }
 }
 
-private fun time(t: LocalTime, locale: Locale): String = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale).format(t)
+internal fun time(t: LocalTime, locale: Locale): String = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale).format(t)
 
 /** „18:00“, „morgen um 09:00“ oder „Montag um 09:00“. */
 @Composable
@@ -200,6 +226,11 @@ fun closedText(next: String): String {
     val t = localTime(next) ?: return stringResource(R.string.places_closed_arrival)
     return stringResource(R.string.places_closed_arrival_opens, whenText(t, LocalDate.now()))
 }
+
+@Composable
+fun closingText(c: Closing): String =
+    if (c.shut) closedText(c.next)
+    else stringResource(R.string.places_closes_soon, localTime(c.next)?.let { whenText(it, LocalDate.now()) }.orEmpty())
 
 private val WHEELCHAIR = mapOf("yes" to R.string.places_wheelchair_yes, "limited" to R.string.places_wheelchair_limited, "no" to R.string.places_wheelchair_no)
 
@@ -261,7 +292,26 @@ fun PlaceContent(
         if (p.openingHours.isNotEmpty()) hours(ui, p)
         media?.let { photos(it, extra) }
         reviews(media, extra)
+        if (p.name.isNotEmpty()) lookUp(p, web)
     }
+}
+
+/** More reviews than any free source hands to apps (Google has its button above): the sites themselves, opened on a tap. */
+private fun LazyListScope.lookUp(p: Place, web: (String) -> Unit) {
+    header { stringResource(R.string.places_elsewhere) }
+    items(searches(p.name, p.area, p.at, Locale.getDefault().language)) { (site, url) ->
+        PlainButton({ web(url) }, Modifier.fillMaxWidth().padding(bottom = 8.dp)) { Text(site) }
+    }
+}
+
+internal fun searches(name: String, area: String, at: List<Double>, language: String): List<Pair<String, String>> {
+    fun q(s: String) = URLEncoder.encode(s.trim(), "UTF-8")
+    val wide = language.takeIf { it.length == 2 } ?: "en"
+    return listOf(
+        "Tripadvisor" to "https://www.tripadvisor.com/Search?q=${q("$name $area")}",
+        "Yelp" to "https://www.yelp.com/search?find_desc=${q(name)}&find_loc=${q(area.ifEmpty { "${at[0]},${at[1]}" })}",
+        "Wikipedia" to "https://$wide.wikipedia.org/w/index.php?search=${q(name)}",
+    )
 }
 
 private fun LazyListScope.hours(ui: PlaceUi, p: Place) {
@@ -275,6 +325,7 @@ private fun LazyListScope.hours(ui: PlaceUi, p: Place) {
             Text(p.openingHours, style = MaterialTheme.typography.bodyLarge)
         }
     }
+    ui.source?.let { from -> item { Text(stringResource(R.string.places_hours_source, from), Modifier.padding(horizontal = 16.dp, vertical = 4.dp), style = MaterialTheme.typography.bodyMedium, color = Sign.post) } }
 }
 
 @Composable

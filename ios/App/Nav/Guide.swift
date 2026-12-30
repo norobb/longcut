@@ -24,6 +24,8 @@ struct GuideState: Equatable {
     var cameras: [Camera] = []
     var alert: CameraAlert? = nil
     var offer: Offer? = nil
+    /// The destination shuts before one gets there, or soon after.
+    var closing: String? = nil
 
     /// A shared route that has not been reached yet: guidance only shows the way to its start.
     var approaching: Bool {

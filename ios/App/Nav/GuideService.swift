@@ -22,6 +22,10 @@ private let NEVER = -1_000_000_000
     private var cameras: [Camera] = []
     private let alerts = CameraAlerts()
     private var lastTraffic = NEVER
+    private var lastArrival = NEVER
+    /// What was last known about the destination at arrival: nothing, closing soon, shut; and for which one.
+    private var told = 0
+    private var toldFor: Hit?
     /// Delay and closures that were already asked about.
     private var baselineS = 0
     private var knownClosed: Set<String> = []
@@ -123,6 +127,41 @@ private let NEVER = -1_000_000_000
         if view.state.arrived || view.events.contains(where: { $0.e == "arrived" }) { return guide.end(arrived: true) }
         reroute(fix)
         traffic()
+        arrival()
+    }
+
+    /// Once a minute: a jam or a break may make one arrive after the destination has closed.
+    private func arrival() {
+        guard let s = guide.state, let to = s.session.to, let view = s.view else { return }
+        let now = guide.now()
+        if now - lastArrival < 60_000 && to == toldFor { return }
+        if to != toldFor {
+            told = 0
+            guide.state?.closing = nil
+        }
+        lastArrival = now
+        toldFor = to
+        let left = view.leftS + Double(ahead(s.traffic, s.session.route.line, view.state.m).delayS)
+        let core = core, regions = regions, online = store.settings.onlineMap
+        Task {
+            guard let hours = await hoursOf(core, to, regions, online: online, tomtom: KeyVault.tomtom.loadText() ?? ""), !closed, to == toldFor else { return }
+            let at = Int(Date().timeIntervalSince1970 + left)
+            let zone = zoneFor(regions.first { $0.covers(to.at) }?.country ?? "", to.at[1], .current)
+            let found = await closingAt(core, hours, to.at, arrival: at, zone: zone)
+            if closed || to != toldFor { return }
+            let level = found.map { $0.shut ? 2 : 1 } ?? 0
+            let worse = level > told
+            told = level
+            // The note stays as long as it holds.
+            let words = found.map { c in
+                c.shut ? text("places_closed_arrival")
+                    : text("places_closes_soon", localTime(c.next).map { shortTime($0 % 86400) } ?? "")
+            }
+            guide.state?.closing = words
+            guard worse, let words else { return }
+            announcer.buzz(.alert)
+            if guide.state?.voice == true { announcer.say(words, urgent: false) }
+        }
     }
 
     private func reroute(_ fix: Fix) {

@@ -1,6 +1,6 @@
 <resources>
     <string name="live_map">Live-Karte und Routen</string>
-    <string name="live_hint">OpenFreeMap sieht den Kartenausschnitt, BRouter die geladenen Straßenabschnitte. Dein Telefon berechnet die Routen. Für die Offline-Nutzung kannst du eine Region herunterladen.</string>
+    <string name="live_hint">OpenFreeMap sieht den Kartenausschnitt, BRouter die geladenen Straßenabschnitte. Dein Telefon berechnet die Routen. Für die Offline-Nutzung kannst du eine Region herunterladen. Für Öffnungszeiten sieht Overpass (OpenStreetMap) ungefähr, wo dein Ziel liegt und, zu Fuß oder mit dem Rad, dein Weg. Steht dort nichts, ruft Longcut die Website deines Ziels ab.</string>
     <string name="offline_maps">Offline-Karten</string>
     <string name="err_roads">Straßen konnten nicht geladen werden. Prüfe deine Verbindung oder nutze eine Offline-Karte.</string>
 </resources>

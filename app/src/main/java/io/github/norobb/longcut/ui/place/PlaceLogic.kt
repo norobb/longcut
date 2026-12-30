@@ -51,13 +51,6 @@ fun around(at: LatLon, r: Double): List<Double> {
     return listOf(at[0] - n, at[1] - e, at[0] + n, at[1] + e)
 }
 
-/** Ortszeit, zu der das Ziel wieder öffnet (leer: unbekannt), wenn es bei der Ankunft sicher zu ist; sonst null. */
-suspend fun closedOnArrival(core: Core, id: String, durS: Double, zone: ZoneId, now: Long = System.currentTimeMillis() / 1000): String? {
-    val t = now + durS.toLong()
-    val p = try { core.place(PlaceReq(id, t, zone.offsetAt(t))) } catch (_: CoreError) { null }
-    return if (p?.open == Open.CLOSED) p.next.orEmpty() else null
-}
-
 fun localTime(next: String?): LocalDateTime? = next?.let { runCatching { LocalDateTime.parse(it) }.getOrNull() }
 
 /** Ein Tag der Wochenübersicht in Minuten ab Mitternacht; `spans` null = unbekannt, leer = zu. */

@@ -101,8 +101,10 @@ import io.github.norobb.longcut.ui.Plan
 import io.github.norobb.longcut.ui.PlanStatus
 import io.github.norobb.longcut.core.Avoid
 import io.github.norobb.longcut.ui.search.FavouriteDialog
-import io.github.norobb.longcut.ui.place.closedOnArrival
-import io.github.norobb.longcut.ui.place.closedText
+import io.github.norobb.longcut.data.Closing
+import io.github.norobb.longcut.data.closingAt
+import io.github.norobb.longcut.data.hoursOf
+import io.github.norobb.longcut.ui.place.closingText
 import io.github.norobb.longcut.ui.home.contains
 import io.github.norobb.longcut.ui.label
 import io.github.norobb.longcut.ui.walk.ShareSheet
@@ -177,13 +179,15 @@ fun PlanOverlay(m: AppModel, map: MapState) {
             avoid = m::toggleAvoid, save = { naming = true },
         )
     }
-    // Schließt das Ziel vor der Ankunft? Nur sagen, wenn der Kern es sicher weiß.
-    val closed by produceState<String?>(null, plan.to?.id, plan.route) {
-        val to = plan.to
-        val route = plan.route
-        value = if (to?.id == null || route == null) null else closedOnArrival(m.core, to.id, route.durS, m.zone(to.at))
+    // Schließt das Ziel vor oder kurz nach der Ankunft? Nur sagen, wenn der Kern es sicher weiß.
+    val closed by produceState<Closing?>(null, plan.to, plan.route) {
+        value = null
+        val to = plan.to ?: return@produceState
+        val route = plan.route ?: return@produceState
+        val hours = hoursOf(m.core, to, m.regions.orEmpty(), m.settings.onlineMap, m.tomtom.orEmpty()) ?: return@produceState
+        value = closingAt(m.core, hours, to.at, System.currentTimeMillis() / 1000 + route.durS.toLong(), m.zone(to.at))
     }
-    PlanContent(plan, map, actions, profile, sunset, closed = closed?.let { closedText(it) }, pushShown = plan.route != null && m.pushShown === plan.route, likes = m.settings.likes, noMap = noMap, avoid = m.settings.avoid, favourite = favourite?.name,
+    PlanContent(plan, map, actions, profile, sunset, closed = closed?.let { closingText(it) }, pushShown = plan.route != null && m.pushShown === plan.route, likes = m.settings.likes, noMap = noMap, avoid = m.settings.avoid, favourite = favourite?.name,
         wish = if (plan.received == null && (plan.to != null || plan.roundMin != null || plan.via.isNotEmpty())) {
             { WayWishRow(m, plan) }
         } else null)

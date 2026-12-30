@@ -12,8 +12,8 @@
     <string name="ai_anthropic_cost">Mira antes los precios de Anthropic. No hemos encontrado un nivel gratuito.</string>
     <string name="ai_own">Tu propio servidor</string>
     <string name="ai_own_cost">Cualquier servidor con interfaz compatible con OpenAI. Cuesta lo que cueste tu servidor.</string>
-    <string name="ai_tomtom">Tráfico de TomTom</string>
-    <string name="ai_tomtom_cost">Peticiones gratis cada mes sin tarjeta, 20.000 para datos de tráfico. Con la clave, Longcut muestra el tráfico donde TomTom lo tiene. Activa el tráfico en directo en Conducir. A fecha de diciembre de 2026.</string>
+    <string name="ai_tomtom">TomTom</string>
+    <string name="ai_tomtom_cost">Peticiones gratis cada mes sin tarjeta, 20.000 para datos de tráfico. Con la clave, Longcut muestra el tráfico donde TomTom lo tiene. Activa el tráfico en directo en Conducir. A fecha de diciembre de 2026. Para los horarios hay 2.500 búsquedas gratis al mes.</string>
     <string name="ai_open_page">Abrir la página oficial</string>
     <string name="ai_address">Dirección del servidor</string>
     <string name="ai_address_hint">Con https, o http://127.0.0.1 en este móvil. Suele terminar en /v1.</string>
@@ -30,7 +30,7 @@
     <string name="ai_delete">Borrar clave</string>
     <string name="ai_replaces">Longcut usa un solo servicio de IA a la vez. Guardar aquí sustituye al otro.</string>
     <string name="ai_openrouter_sends">Se envía: para un deseo, tu texto y el nombre y tipo de lugares de interés cerca de la salida; para una descripción, distancia, duración, desnivel, puntuación de belleza, lo que bordea el camino y nombres de lugares junto a él. Para una búsqueda con IA, tu texto y los nombres de tus regiones y de la localidad donde estás. Para un deseo sobre un camino planificado, el nombre y tipo de lugares del recorrido. Sin coordenadas ni calles. OpenRouter indica que por defecto no registra los mensajes; lo que haga con ellos el proveedor de un modelo gratuito depende de él.</string>
-    <string name="ai_tomtom_sends">Al comprobar se envían a TomTom la clave y un punto de prueba fijo en Dénia, no tu ubicación. Con el tráfico en directo, TomTom recibe la zona de tu ruta al conducir.</string>
+    <string name="ai_tomtom_sends">Al comprobar se envían a TomTom la clave y un punto de prueba fijo en Dénia, no tu ubicación. Con el tráfico en directo, TomTom recibe la zona de tu ruta al conducir. Con el mapa y las rutas en línea, TomTom recibe además el nombre y la posición aproximada de un destino sin horarios en otras fuentes.</string>
     <string name="ai_err_address">Esta dirección no sirve. Usa https.</string>
     <string name="ai_err_net">El servicio no respondió. Revisa la conexión e inténtalo de nuevo.</string>
     <string name="ai_err_busy">El servicio está saturado o va demasiado lento. Inténtalo de nuevo o elige otro modelo.</string>
@@ -104,6 +104,7 @@
     </string-array>
     <string-array name="ai_tomtom_steps">
         <item>Abre la página de abajo y crea una cuenta de TomTom.</item>
+        <item>No añadas ningún método de pago ni compres nada. Así nunca costará dinero: por encima del límite gratuito, TomTom rechaza las consultas.</item>
         <item>En «API &amp; SDK Keys» ya hay una «My first API key». Cópiala.</item>
         <item>Vuelve, toca Pegar, luego Comprobar y Guardar. La comprobación gasta una petición.</item>
     </string-array>

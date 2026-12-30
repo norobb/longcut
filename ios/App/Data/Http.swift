@@ -33,10 +33,11 @@ struct HttpReply: Sendable {
 struct HttpTooLarge: Error {}
 
 /// Over https only, with a time limit and a size cap.
-func request(_ url: String, headers: [String: String] = [:], max: Int, redirects: Bool = true, method: String = "GET") async throws -> HttpReply {
+func request(_ url: String, headers: [String: String] = [:], max: Int, redirects: Bool = true, method: String = "GET", body: Data? = nil) async throws -> HttpReply {
     guard url.hasPrefix("https://"), let address = URL(string: url) else { throw HttpError() }
     var request = URLRequest(url: address)
     request.httpMethod = method
+    request.httpBody = body
     request.setValue(AGENT, forHTTPHeaderField: "User-Agent")
     // The system would send the languages of the device.
     request.setValue("*", forHTTPHeaderField: "Accept-Language")

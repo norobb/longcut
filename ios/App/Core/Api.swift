@@ -265,6 +265,19 @@ struct PlacesReq: Encodable, Sendable {
     var bbox: [Double]? = nil
 }
 
+struct HoursReq: Encodable, Sendable {
+    var spec: String
+    var time: Int
+    var tzS: Int
+    var country: String
+    var at: LatLon
+}
+
+struct Status: Decodable, Sendable {
+    var open: Open
+    var next: String? = nil
+}
+
 struct PlaceReq: Encodable, Sendable {
     var id: String
     var time: Int? = nil

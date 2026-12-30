@@ -27,6 +27,7 @@ final class Core: Sendable {
     func search(_ r: SearchReq) async throws -> [Hit] { try await call("search", r) }
     func places(_ r: PlacesReq) async throws -> [Place] { try await call("places", r) }
     func place(_ r: PlaceReq) async throws -> Place? { try await maybe("place", r) }
+    func hours(_ r: HoursReq) async throws -> Status { try await call("hours", r) }
     func reverse(_ at: LatLon) async throws -> Hit? { try await maybe("reverse", At(at: at)) }
     func sun(_ at: LatLon, time: Int) async throws -> Sun { try await call("sun", At(at: at, time: time)) }
     func gap(_ profile: Profile, _ line: [LatLon]) async throws -> [Int] { try await call("gap", GapReq(profile: profile, line: line)) }
@@ -149,7 +150,12 @@ actor RoadPlanner {
     }
     private var guiding: Task<Routes, Error>?
 
-    init(store: RoadStore = RoadStore()) { self.store = store }
+    private let hours: HoursFetch
+
+    init(store: RoadStore = RoadStore(), hours: @escaping HoursFetch = overpass) {
+        self.store = store
+        self.hours = hours
+    }
 
     /// Frees that graph once nobody will ask again: it takes hundreds of megabytes.
     func release() { kept = nil }
@@ -179,7 +185,9 @@ actor RoadPlanner {
                         // A broad strip with every small road outgrows a phone: the way over land keeps only the big ones far off.
                         if radius == nil && cells.count > Self.thinFrom { break }
                         let parts = try await store.sections(cells) { progress($0 * 0.95) }
-                        let packet = try RoadStore.packet(cells, parts, profile: profile, country: country)
+                        var packet = try RoadStore.packet(cells, parts, profile: profile, country: country)
+                        // Gates and parks close for whoever walks or rides there.
+                        if profile != .car { packet.append(await hoursSection(cells, near: try points.map { try RoadCell.containing($0) }, fetch: hours)) }
                         try Task.checkCancellation()
                         progress(Self.computing)
                         let engine: Core
@@ -242,9 +250,11 @@ actor RoadPlanner {
             progress(Self.computing)
             // A short way fits whole.
             let thin = ids.count > Self.thinFrom
-            let engine = try Core(packet: try RoadStore.packet(ids, have, profile: profile, country: country) { id in
+            var packet = try RoadStore.packet(ids, have, profile: profile, country: country) { id in
                 thin && full.allSatisfy { max(abs($0.x - id.x), abs($0.y - id.y)) > 5 }
-            })
+            }
+            if profile != .car { packet.append(await hoursSection(ids, near: full, fetch: hours)) }
+            let engine = try Core(packet: packet)
             try Task.checkCancellation()
             var answer: Routes?
             do {

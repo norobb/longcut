@@ -13,8 +13,8 @@
     <string name="ai_anthropic_cost">Mira primer els preus d’Anthropic. No hem trobat cap nivell gratuït.</string>
     <string name="ai_own">El teu servidor</string>
     <string name="ai_own_cost">Qualsevol servidor amb interfície compatible amb OpenAI. Pagues el que costi el servidor.</string>
-    <string name="ai_tomtom">Trànsit TomTom</string>
-    <string name="ai_tomtom_cost">Peticions mensuals gratuïtes sense targeta, 20.000 per a dades de trànsit. Amb la clau, Longcut mostra el trànsit on TomTom en té. Activa el trànsit en directe a Conducció. A desembre de 2026.</string>
+    <string name="ai_tomtom">TomTom</string>
+    <string name="ai_tomtom_cost">Peticions mensuals gratuïtes sense targeta, 20.000 per a dades de trànsit. Amb la clau, Longcut mostra el trànsit on TomTom en té. Activa el trànsit en directe a Conducció. A desembre de 2026. Per als horaris, 2.500 cerques al mes són gratuïtes.</string>
     <string name="ai_open_page">Obre la pàgina oficial</string>
     <string name="ai_address">Adreça del servidor</string>
     <string name="ai_address_hint">Amb https, o http://127.0.0.1 en aquest mòbil. Sol acabar en /v1.</string>
@@ -31,7 +31,7 @@
     <string name="ai_delete">Esborra la clau</string>
     <string name="ai_replaces">Longcut fa servir un sol servei d’IA alhora. Si deses aquí, substitueixes l’altre.</string>
     <string name="ai_openrouter_sends">S\'envia: per a un desig, el teu text i el nom i tipus de llocs d\'interès a prop de la sortida; per a una descripció, distància, durada, desnivell, puntuació de bellesa, què voreja el camí i noms de llocs del recorregut. Per a una cerca amb IA, el teu text i els noms de les teves regions i de la població on ets. Per a un desig sobre un camí planificat, el nom i tipus de llocs del recorregut. Sense coordenades ni carrers. OpenRouter indica que per defecte no registra els missatges; el que en faci el proveïdor d\'un model gratuït depèn d\'ell.</string>
-    <string name="ai_tomtom_sends">La prova envia a TomTom la clau i un punt fix de Dénia, no la teva ubicació. Amb el trànsit en directe, TomTom rep la zona de la ruta quan condueixes.</string>
+    <string name="ai_tomtom_sends">La prova envia a TomTom la clau i un punt fix de Dénia, no la teva ubicació. Amb el trànsit en directe, TomTom rep la zona de la ruta quan condueixes. Amb el mapa i les rutes en línia, TomTom també rep el nom i la posició aproximada d’una destinació sense horaris en altres fonts.</string>
     <string name="ai_err_address">Aquesta adreça no funciona. Fes servir https.</string>
     <string name="ai_err_net">El servei no ha respost. Comprova la connexió i torna-ho a provar.</string>
     <string name="ai_err_busy">El servei està saturat o és massa lent. Torna-ho a provar o tria un altre model.</string>
@@ -105,6 +105,7 @@
     </string-array>
     <string-array name="ai_tomtom_steps">
         <item>Obre la pàgina de sota i crea un compte de TomTom.</item>
+        <item>No introdueixis cap mètode de pagament ni compris res. Així mai no costarà diners: passat el límit gratuït, TomTom rebutja les consultes.</item>
         <item>A “API &amp; SDK Keys” ja hi ha una “My first API key”. Copia-la.</item>
         <item>Torna aquí, toca Enganxa, després Prova i Desa. La prova gasta una petició de la quota.</item>
     </string-array>
