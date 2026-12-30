@@ -32,7 +32,7 @@
     <string name="search_missing">%1$s não está neste mapa</string>
     <string name="settings_internet">Internet</string>
     <string name="settings_online">Pesquisa online</string>
-    <string name="settings_online_hint">O texto escrito pode seguir para o Photon com a zona aproximada (cerca de 10 km): se os seus mapas não tiverem resultado e, caso contrário, para procurar uma localidade com esse nome. Em Espanha, as moradas seguem também para o CartoCiudad. Com a pesquisa com IA, seguem para lá também os textos que a IA faz do seu.</string>
+    <string name="settings_online_hint">O texto escrito pode seguir para o Photon com a zona aproximada (cerca de 10 km): se os seus mapas não tiverem resultado e, caso contrário, para procurar uma localidade com esse nome. Em Espanha, as moradas seguem também para o CartoCiudad. Com a pesquisa com IA, seguem para lá também os textos que a IA faz do seu. Com a pesquisa online ligada, procurar ao longo do trajeto onde não há um mapa transferido envia ao Photon até três pontos mais à frente, arredondados a cerca de 10 km.</string>
     <string name="settings_places">Fotos e avaliações</string>
     <string name="settings_places_hint">Ao abrir um local, a sua posição segue para o Wikimedia Commons e o Mangrove.</string>
     <string name="place_outside">Fora das regiões transferidas.</string>

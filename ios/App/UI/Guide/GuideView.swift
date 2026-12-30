@@ -55,18 +55,37 @@ private struct LimitDisc: View {
     }
 }
 
+private extension View {
+    /// The ground at the bottom of the screen.
+    func panel(land: Bool, low: Bool) -> some View {
+        foregroundStyle(Sign.ink.color)
+            .padding(.horizontal, 20)
+            .padding(.vertical, low ? 8 : 16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background {
+                UnevenRoundedRectangle(topLeadingRadius: land ? 0 : 20, topTrailingRadius: 20)
+                    .fill(Sign.sheet.color)
+                    .ignoresSafeArea(edges: .bottom)
+            }
+    }
+}
+
 struct GuideView: View {
     let guide: Guide
     let state: GuideState
+    let stops: StopSearch?
     /// What the plate on top and the panel below cover of the map.
     @Binding var inset: MapInset
     @Binding var following: Bool
+    let find: (StopSearch) -> Void
+    let stopAt: (Place) -> Void
     let end: () -> Void
     @State private var top = CGSize.zero
     @State private var bottom = CGSize.zero
     /// The first tap on "end" only changes the button, so that a pocket ends nothing.
     @State private var armed = false
     @State private var sharing: SharedRoute? = nil
+    @State private var searching = false
     @ScaledMetric private var bigIcon: CGFloat = 72
     /// How wide "too fast" may stand beside the sign, as on Android.
     @ScaledMetric(relativeTo: .headline) private var tooFast: CGFloat = 96
@@ -80,6 +99,12 @@ struct GuideView: View {
         .sheet(item: $sharing) { shared in
             ShareSheet(core: guide.core, route: shared.route, title: state.session.to?.name ?? text("kind_round"),
                        profile: state.session.profile)
+        }
+        .sheet(isPresented: $searching) {
+            StopsSheet(profile: state.session.profile) {
+                searching = false
+                find($0)
+            }
         }
         .task(id: armed) {
             if !armed { return }
@@ -140,7 +165,12 @@ struct GuideView: View {
             Spacer(minLength: 0)
             VStack(spacing: 0) {
                 if !land { extras }
-                controls(land: land, low: low)
+                if let stops {
+                    StopsPanel(search: stops, m: state.view?.state.m ?? 0, most: height * (land ? 0.6 : 0.4), onStop: stopAt) { following = true }
+                        .panel(land: land, low: low)
+                } else {
+                    controls(land: land, low: low)
+                }
             }
             .frame(maxWidth: 600)
             .onGeometryChange(for: CGSize.self) { $0.size } action: { bottom = $0 }
@@ -161,6 +191,9 @@ struct GuideView: View {
             }
             if let closing = state.closing {
                 note { strip("ic_clock", closing) }
+            }
+            if state.failed {
+                note { strip("ic_warning", text("err_internal")) }
             }
             if !land { warnings }
         }
@@ -223,7 +256,7 @@ struct GuideView: View {
     private func then(_ next: Step) -> some View {
         HStack(spacing: 8) {
             Text(text("guide_then")).park(.headline, 600, most: 1.5)
-            Icon(next.turn.icon, 32)
+            Icon(next.icon, 32)
             Text(turnText(next)).park(.headline, 600, most: 1.5)
         }
         .accessibilityElement(children: .combine)
@@ -275,6 +308,10 @@ struct GuideView: View {
         HStack(alignment: .bottom, spacing: 12) {
             if let sign = speedSign(state) { speed(sign).layoutPriority(sign.disc == nil ? 0 : 1) }
             VStack(alignment: .trailing, spacing: 12) {
+                if stops == nil && state.session.swappable {
+                    MapButton(icon: "ic_search", label: "stop_search") { searching = true }
+                        .accessibilityIdentifier("stops")
+                }
                 if !following {
                     // Beside speed and limit the words may not fit; then the icon alone, before a word breaks apart.
                     ViewThatFits(in: .horizontal) {
@@ -357,15 +394,7 @@ struct GuideView: View {
                 endButton
             }
         }
-        .foregroundStyle(Sign.ink.color)
-        .padding(.horizontal, 20)
-        .padding(.vertical, low ? 8 : 16)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background {
-            UnevenRoundedRectangle(topLeadingRadius: land ? 0 : 20, topTrailingRadius: 20)
-                .fill(Sign.sheet.color)
-                .ignoresSafeArea(edges: .bottom)
-        }
+        .panel(land: land, low: low)
     }
 
     @ViewBuilder private func numbers(_ view: NavView, low: Bool) -> some View {

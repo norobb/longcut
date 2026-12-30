@@ -61,6 +61,13 @@ struct RoadCell: Hashable, Sendable {
         return cells.sorted { ($0.y, $0.x) < ($1.y, $1.x) }
     }
 
+    /// The sections within `radius` metres of a way that is already known.
+    static func beside(_ line: [LatLon], radius: Double) throws -> [RoadCell] {
+        var cells = Set<RoadCell>()
+        for (a, b) in zip(line, line.dropFirst()) { cells.formUnion(try corridor([a, b], loopRadius: radius)) }
+        return cells.sorted { ($0.y, $0.x) < ($1.y, $1.x) }
+    }
+
     /// A rough way over land, for trips a straight strip cannot hold. RD5's directories tell how
     /// many bytes of roads each section has, none is water; more of them make better country.
     static func overland(_ a: LatLon, _ b: LatLon, progress: @Sendable (Double) -> Void = { _ in },

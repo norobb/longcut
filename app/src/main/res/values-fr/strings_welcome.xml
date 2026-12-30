@@ -15,7 +15,7 @@
     <string name="welcome_permission_title">Longcut peut venir ?</string>
     <string name="welcome_permission_body">Tu peux dire non aux deux et préparer des trajets quand même.</string>
     <string name="welcome_location">Position</string>
-    <string name="welcome_location_why">Pour partir d’où tu es et te guider. Ta position exacte reste sur ton téléphone. Si « Carte et itinéraires en ligne » est activé, OpenFreeMap voit la zone de la carte que tu regardes et BRouter (brouter.de) reçoit des demandes de tronçons de route le long de ton trajet. Pour les horaires, Overpass (OpenStreetMap) voit à peu près où se trouve ta destination et, à pied ou à vélo, ton trajet. S’il n’y en a pas, Longcut consulte le site web de ta destination.</string>
+    <string name="welcome_location_why">Pour partir d’où tu es et te guider. Ta position exacte reste sur ton téléphone. Si « Carte et itinéraires en ligne » est activé, OpenFreeMap voit la zone de la carte que tu regardes et BRouter (brouter.de) reçoit des demandes de tronçons de route le long de ton trajet. Pour les horaires, Overpass (OpenStreetMap) voit à peu près où se trouve ta destination et, à pied ou à vélo, ton trajet. S’il n’y en a pas, Longcut consulte le site web de ta destination. Avec la recherche en ligne, une recherche le long du trajet là où aucune carte n’est téléchargée envoie à Photon jusqu’à trois points plus loin, arrondis à environ 10 km.</string>
     <string name="welcome_location_allow">Autoriser la position</string>
     <string name="welcome_location_denied">Refusé. Choisis ton départ toi-même, ou autorise plus tard dans les réglages Android. Le guidage exige la position précise.</string>
     <string name="welcome_notify">Notifications</string>

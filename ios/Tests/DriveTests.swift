@@ -71,6 +71,28 @@ final class DriveTests: XCTestCase {
         XCTAssertFalse(without.onlineMap)
     }
 
+    func testCamerasOnlyWhereTheyMayBeShown() {
+        let es = Meta(id: "es", name: "Girona", country: "ES", bbox: [41.5, 2, 42.5, 3.4])
+        let fr = Meta(id: "fr", name: "Perpignan", country: "FR", bbox: [42.4, 2, 43, 3.4])
+        let girona = Camera(at: [42, 2.8]), both = Camera(at: [42.45, 2.9]), perpignan = Camera(at: [42.7, 2.9]), madrid = Camera(at: [40.4, -3.7])
+        let all = [girona, both, perpignan, madrid]
+        func shown(_ at: LatLon, _ regions: [Meta], _ warn: [String: Bool] = [:]) -> [Camera] {
+            var s = Settings()
+            s.cameraWarn = warn
+            return allowedCameras(all, regions, at, s.warnsAt)
+        }
+        // Neither what stands in France, nor where the boxes overlap, nor what no region covers.
+        XCTAssertEqual(shown(girona.at, [es, fr]), [girona])
+        XCTAssertEqual(shown(perpignan.at, [es, fr]), [])
+        XCTAssertEqual(shown(madrid.at, [es, fr]), [])
+        XCTAssertEqual(shown(girona.at, []), [])
+        XCTAssertEqual(shown(girona.at, [es, fr], ["ES": false]), [])
+        XCTAssertEqual(shown(perpignan.at, [es, fr], ["FR": true]), [girona, both, perpignan])
+        XCTAssertEqual(shown(perpignan.at, [es, fr], ["FR": true, "ES": false]), [perpignan])
+        // A damaged package covers nothing.
+        XCTAssertEqual(shown(girona.at, [Meta(id: "es", name: "Girona", country: "ES", bbox: [])]), [])
+    }
+
     func testWarningsStayOffWhereForbidden() {
         var s = Settings()
         for c in ["DE", "FR", "CH", "IT", "XX", ""] { XCTAssertFalse(s.warnsAt(c), c) }

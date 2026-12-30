@@ -18,6 +18,11 @@ import io.github.norobb.longcut.live.CameraLaw
 import io.github.norobb.longcut.ui.units
 import io.github.norobb.longcut.voice.Gender
 import java.io.File
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
 
@@ -242,21 +247,50 @@ class Store(ctx: Context, private val onPlaces: () -> Unit = {}) {
         write(File(dir, "asked.json"), ASKED, asked)
     }
 
-    fun session() = read(File(dir, "session.json"), Session.serializer())
-    fun save(s: Session?) { File(dir, "session.json").let { if (s == null) it.delete() else write(it, Session.serializer(), s) } }
+    /**
+     * Trips are megabytes: they are read and written away from the screen's thread, one after another and in the order asked
+     * for, so that nothing late brings back what is finished or deleted.
+     */
+    private val line = Dispatchers.IO.limitedParallelism(1)
+    private val trips = CoroutineScope(SupervisorJob() + line)
+    /** The trip as it was handed over last, null once it is over. What waits behind it is out of date and never written. */
+    @Volatile private var newest: Session? = null
 
-    fun walks(): List<Walk> =
-        walks.listFiles().orEmpty().filter { it.extension == "json" }.mapNotNull { read(it, Walk.serializer()) }.sortedByDescending { it.id }
-    fun save(w: Walk) = write(File(walks, "${w.id}.json"), Walk.serializer(), w)
-    fun delete(w: Walk) { File(walks, "${w.id}.json").delete() }
+    suspend fun session() = withContext(line) { load(File(dir, "session.json"), Session.serializer()) }
+    fun save(s: Session?) {
+        newest = s
+        trips.launch { if (newest === s) keep(s) }
+    }
+    /** The trip [s] is over. It goes only once [w], the look back at it, lies on the disk. */
+    fun finish(s: Session, w: Walk?) {
+        newest = null
+        trips.launch {
+            val saved = w == null || store(File(walks, "${w.id}.json"), Walk.serializer(), w)
+            // Another one may have started meanwhile.
+            if (newest == null) keep(if (saved) null else s)
+        }
+    }
+    private fun keep(s: Session?) { File(dir, "session.json").let { if (s == null) it.delete() else store(it, Session.serializer(), s) } }
+
+    suspend fun walks(): List<Walk> = withContext(line) {
+        walks.listFiles().orEmpty().filter { it.extension == "json" }.mapNotNull { load(it, Walk.serializer()) }.sortedByDescending { it.id }
+    }
+    suspend fun walk(id: Long): Walk? = withContext(line) { load(File(walks, "$id.json"), Walk.serializer()) }
+    fun save(w: Walk) { trips.launch { store(File(walks, "${w.id}.json"), Walk.serializer(), w) } }
+    fun delete(w: Walk) { trips.launch { File(walks, "${w.id}.json").delete() } }
 
     @Synchronized
-    private fun <T> read(f: File, s: KSerializer<T>): T? =
+    private fun <T> read(f: File, s: KSerializer<T>): T? = load(f, s)
+
+    @Synchronized
+    private fun <T> write(f: File, s: KSerializer<T>, v: T) = store(f, s, v)
+
+    /** Without the lock, for [trips]: a setting changed on the screen must not wait for a long one. */
+    private fun <T> load(f: File, s: KSerializer<T>): T? =
         runCatching { AppJson.decodeFromString(s, AtomicFile(f).readFully().decodeToString()) }.getOrNull()
 
     /** False, wenn nichts geschrieben wurde, etwa bei vollem Speicher; die alte Datei bleibt dann stehen. */
-    @Synchronized
-    private fun <T> write(f: File, s: KSerializer<T>, v: T): Boolean {
+    private fun <T> store(f: File, s: KSerializer<T>, v: T): Boolean {
         val a = AtomicFile(f)
         var out: java.io.FileOutputStream? = null
         return try {

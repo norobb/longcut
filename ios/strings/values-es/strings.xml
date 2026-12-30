@@ -1,6 +1,6 @@
 <resources>
     <string name="guide_turn_desc">%1$s, en %2$s</string>
-    <string name="location_why">Para planificar desde donde estás y guiarte. Tu ubicación exacta se queda en tu teléfono. Con «Mapa y rutas en línea» activado, OpenFreeMap ve qué zona del mapa miras y BRouter (brouter.de) recibe solicitudes de tramos de carretera a lo largo de tu recorrido.</string>
+    <string name="location_why">Para planificar desde donde estás y guiarte. Tu ubicación exacta se queda en tu teléfono. Con «Mapa y rutas en línea» activado, OpenFreeMap ve qué zona del mapa miras y BRouter (brouter.de) recibe solicitudes de tramos de carretera a lo largo de tu recorrido. Con la búsqueda en línea activada, buscar a lo largo del recorrido donde no tienes un mapa descargado envía a Photon hasta tres puntos más adelante, redondeados a unos 10 km.</string>
     <string name="mic_why">Para decir un destino o un deseo en vez de escribirlo.</string>
     <string name="speech_why">Para convertir en texto lo que dices.</string>
     <string name="map_label">Mapa</string>

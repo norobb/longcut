@@ -8,6 +8,7 @@ import io.github.norobb.longcut.core.PlacesReq
 import io.github.norobb.longcut.data.Along
 import io.github.norobb.longcut.data.along
 import io.github.norobb.longcut.map.meters
+import io.github.norobb.longcut.map.running
 import kotlin.math.cos
 
 private val SCENIC = listOf(
@@ -48,6 +49,7 @@ suspend fun alongWay(line: List<LatLon>, now: Long, tzS: Int, places: suspend (P
     val mid = listOf((box[0] + box[2]) / 2, (box[1] + box[3]) / 2)
     val direct = meters(from, to)
     val at = HashMap<Place, Along>()
+    val run = running(line)
     val found = SCENIC.map { cat ->
         try {
             places(PlacesReq(mid, cat, time = now, tzS = tzS, limit = 200, bbox = box))
@@ -56,7 +58,7 @@ suspend fun alongWay(line: List<LatLon>, now: Long, tzS: Int, places: suspend (P
         }.filter { p ->
             // Neither behind the start nor beyond the destination: farther from one end than the ends are apart.
             p.name.isNotBlank() && meters(p.at, from) in END_M..direct && meters(p.at, to) in END_M..direct &&
-                along(line, p.at).also { at[p] = it }.offM <= corridor
+                along(line, p.at, run).also { at[p] = it }.offM <= corridor
         }.sortedBy { at.getValue(it).offM }.distinctBy { it.name }
             // A town at one end must not take all the places of its kind.
             .groupBy { (at.getValue(it).share * 10).toInt() }.values.flatMap { it.take(2) }

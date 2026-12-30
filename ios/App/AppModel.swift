@@ -33,6 +33,18 @@ private func aiSources(_ core: Core, _ lang: String, _ online: Bool) -> AiSource
     )
 }
 
+/// A search along the route while guided, by kind or by words.
+struct StopSearch: Equatable {
+    var kind: Category? = nil
+    var q = ""
+    var done = false
+    /// nil once done: not all of the way could be searched.
+    var found: [Stop]? = nil
+}
+
+/// As many hits as one can still tell apart on the map.
+private let MOST_STOPS = 15
+
 @MainActor @Observable
 final class AppModel {
     /// One for the phone screen and the car.
@@ -48,6 +60,9 @@ final class AppModel {
     private let core: Core
 
     private(set) var metas: [Meta] = []
+    /// Every camera the regions know. Which of them may be shown says `allowedCameras`.
+    private var cameras: [Camera] = []
+    @ObservationIgnored private var loadingCameras: Task<Void, Never>?
     let updater = Updater()
     /// The trace of the last crash, and whether to still hint at it on the home screen.
     private(set) var crash = lastCrash(URL.applicationSupportDirectory)
@@ -114,14 +129,19 @@ final class AppModel {
     /// Traffic and closures along the way; asked only while the user wants live traffic.
     @ObservationIgnored let live = LiveRepository.standard(apiKey: { KeyVault.tomtom.loadText() ?? "" })
     /// The camera goes along while guided; a move of the map by hand ends it.
-    var following = true
+    var following = true {
+        didSet { if following && stopSearch != nil { closeStops() } }
+    }
+    /// While it is set, the map shows its hits instead of following; whoever follows again closes it.
+    private(set) var stopSearch: StopSearch?
+    @ObservationIgnored private var findingStops: Task<Void, Never>?
     /// What the controls cover: the plan keeps the route and the credit of the map clear of it.
     var mapInset = MapInset()
 
     var mapFiles: [MapFiles] { regions.installed.compactMap(\.files) }
 
     var mapRoutes: [MapRoute] {
-        if let g = guide.state { return [MapRoute(route: g.session.route, selected: true, from: g.view?.state.m ?? 0)] }
+        if let g = guide.state { return [MapRoute(route: g.session.route, selected: true, from: drawnFrom(g.view?.state.m ?? 0, g.session.route.lenM))] }
         if let walk = guide.finished { return [MapRoute(route: walk.route, selected: true)] }
         guard let plan else { return [] }
         return plan.routes.enumerated().map { i, r in MapRoute(route: r, selected: i == plan.picked, push: r == pushShown) }
@@ -129,6 +149,9 @@ final class AppModel {
 
     /// The places on the map, only while nothing else is going on.
     var browsingPlaces: [Place] { guide.state == nil && plan == nil && picking == nil ? mapPlaces : [] }
+
+    /// What was found along the route.
+    var stopHits: [Stop] { stopSearch?.found ?? [] }
 
     var mapMarks: [Mark] {
         let g = guide.state
@@ -141,6 +164,7 @@ final class AppModel {
         if let at = to?.at ?? picked?.at { marks.append(Mark(at: at, icon: "pin", pin: true)) }
         marks += browsingPlaces.map(placeMark)
         marks += (g != nil ? [] : plan?.via ?? []).map { Mark(at: $0.at, icon: "poi-attraction", name: $0.name) }
+        marks += (g?.session.via ?? []).map { Mark(at: $0, icon: "stop") } + stopHits.map(stopMark)
         return marks
     }
 
@@ -165,7 +189,13 @@ final class AppModel {
     }
 
     var mapTrafficLines: [Traffic] { mapTraffic(guide.state?.traffic ?? []) }
-    var mapCameras: [SpeedCamera] { (guide.state?.cameras ?? []).map { SpeedCamera(at: $0.at) } }
+    /// On the phone only for drivers, with or without a route.
+    var mapCameras: [SpeedCamera] { (guide.state?.session.profile ?? profile) == .car ? camerasHere : [] }
+    /// The cameras a driver may see from here.
+    var camerasHere: [SpeedCamera] {
+        guard let at = guide.state?.view?.at ?? location.at else { return [] }
+        return allowedCameras(cameras, metas, at, store.settings.warnsAt).map { SpeedCamera(at: $0.at) }
+    }
 
     init() {
         forgetKeysOfAnEarlierInstall()
@@ -283,7 +313,20 @@ final class AppModel {
         metas = (try? core.reload()) ?? []
         // Ids only hold until the next map package.
         mapPlaces = []
+        loadCameras()
         home()
+    }
+
+    private func loadCameras() {
+        let core = core, metas = metas
+        loadingCameras?.cancel()
+        loadingCameras = Task {
+            var found: [Camera] = []
+            for m in metas { found += (try? await core.cameras(CameraReq(bbox: m.bbox))) ?? [] }
+            if Task.isCancelled { return }
+            var seen = Set<LatLon>()
+            cameras = found.filter { seen.insert($0.at).inserted }
+        }
     }
 
     // MARK: Places
@@ -771,7 +814,8 @@ final class AppModel {
         var line: [LatLon] = []
         if let from, let to = plan.to?.at, meters(from, to) >= 1 {
             let direct = plan.routes.last?.line ?? []
-            line = direct.count > 1 ? direct : [from, to]
+            // Every place found is held against it, and the figures are rough anyway.
+            line = direct.count > 1 ? thinned(direct, 1000) : [from, to]
         }
         var places: [Place] = []
         if let first = line.first {
@@ -832,6 +876,44 @@ final class AppModel {
         return AppTrips(core: core, store: store, position: { await location.position() }, last: { location.at })
     }
 
+    // MARK: Stops on the way
+
+    func findStops(_ search: StopSearch) {
+        following = false
+        stopSearch = search
+        searchStops()
+    }
+
+    /// For the route as it is now; without one the search ends.
+    func searchStops() {
+        guard let search = stopSearch else { return }
+        guard let state = guide.state else { return closeStops() }
+        findingStops?.cancel()
+        // Metres count along the old route.
+        stopSearch?.done = false
+        stopSearch?.found = nil
+        let core = core, settings = store.settings
+        findingStops = Task {
+            let found = await along(core, settings, state, cats: search.kind?.cats ?? [], q: search.q, MOST_STOPS)
+            if Task.isCancelled { return }
+            stopSearch?.done = true
+            stopSearch?.found = found
+            let points = stopHits.map(\.place.at)
+            if !points.isEmpty { move(.fit(points + (guide.state?.view.map { [$0.at] } ?? []))) }
+        }
+    }
+
+    func stopAt(_ place: Place) {
+        guide.stopAt(place.at)
+        following = true
+    }
+
+    private func closeStops() {
+        findingStops?.cancel()
+        stopSearch = nil
+        if case .fit = camera?.camera { camera = nil }
+    }
+
     private func guided() {
         following = true
         closePlan()
@@ -845,11 +927,11 @@ final class AppModel {
     private func goOn() async {
         if let resuming { return await resuming.value }
         let task = Task {
-            guard guide.state == nil, let session = store.session() else { return }
+            guard guide.state == nil, let session = await store.session() else { return }
             // The precise position granted for one use is gone after the app was killed.
             if !expired(session, unixMs()) && location.allowed && !location.precise { _ = await location.askPrecise() }
             let was = guide.state != nil
-            guide.resume()
+            guide.resume(session)
             if !was && guide.state != nil { guided() }
         }
         resuming = task
@@ -930,10 +1012,12 @@ final class AppModel {
     }
 
     /// A button of the Live Activity.
-    func guideAction(_ action: GuideAction) {
+    func guideAction(_ action: GuideAction) async {
         switch action {
         case .end:
-            if guide.state != nil { stopGuide() } else { guide.endInterrupted() }
+            if guide.state != nil { return stopGuide() }
+            await guide.endInterrupted()
+            home()
         case .voice:
             if let state = guide.state { guide.voice(!state.voice) }
         case .take:

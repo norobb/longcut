@@ -35,9 +35,20 @@ func running(_ line: [LatLon]) -> [Double] {
     return at
 }
 
+/// The first index whose metres are `beyond`, or the count. The marks only ever rise, so a few looks do: a long route has
+/// tens of thousands.
+private func first(_ at: [Double], _ beyond: (Double) -> Bool) -> Int {
+    var lo = 0, hi = at.count
+    while lo < hi {
+        let mid = (lo + hi) / 2
+        if beyond(at[mid]) { hi = mid } else { lo = mid + 1 }
+    }
+    return lo
+}
+
 /// Needs a line of two points or more.
 func pointAt(_ line: [LatLon], _ at: [Double], _ m: Double) -> LatLon {
-    let i = min(max(at.lastIndex { $0 <= m } ?? -1, 0), line.count - 2)
+    let i = min(max(first(at) { $0 > m } - 1, 0), line.count - 2)
     let len = at[i + 1] - at[i]
     let t = len > 0 ? min(max((m - at[i]) / len, 0), 1) : 0
     return [line[i][0] + (line[i + 1][0] - line[i][0]) * t, line[i][1] + (line[i + 1][1] - line[i][1]) * t]
@@ -67,7 +78,12 @@ func nearest(_ line: [LatLon], _ p: LatLon, from: Double = 0, to: Double = .grea
         let sq = dx * dx + dy * dy
         let f = sq > 0 ? min(max(-(ax * dx + ay * dy) / sq, 0), 1) : 0
         let m = min(max(at[i - 1] + f * (at[i] - at[i - 1]), lo), hi)
-        let q = pointAt(line, at, m)
+        let len = at[i] - at[i - 1]
+        let t = len > 0 ? (m - at[i - 1]) / len : 0
+        let lat = line[i - 1][0] + dy * t
+        // Too far north or south alone: spares the cosine and a new array for nearly all of a long line.
+        if let best, abs(p[0] - lat) * 111_195 >= best.off { continue }
+        let q = [lat, line[i - 1][1] + (line[i][1] - line[i - 1][1]) * t]
         let off = meters(p, q)
         if best == nil || off < best!.off { best = Near(m: m, off: off, at: q) }
     }
@@ -77,8 +93,12 @@ func nearest(_ line: [LatLon], _ p: LatLon, from: Double = 0, to: Double = .grea
 /// The piece between two metre marks.
 func cut(_ line: [LatLon], _ at: [Double], _ from: Double, _ to: Double) -> [LatLon] {
     if line.count < 2 || to <= from { return [] }
-    let between = line.indices.filter { at[$0] > from && at[$0] < to }.map { line[$0] }
-    return [pointAt(line, at, from)] + between + [pointAt(line, at, to)]
+    return [pointAt(line, at, from)] + line[first(at) { $0 > from }..<first(at) { $0 >= to }] + [pointAt(line, at, to)]
+}
+
+/// `n` points of a longer line, both ends among them: enough for a small picture or a rough figure.
+func thinned(_ line: [LatLon], _ n: Int) -> [LatLon] {
+    line.count <= n ? line : (0..<n).map { line[$0 * (line.count - 1) / (n - 1)] }
 }
 
 /// A route on the map. `from`/`to` in metres: before it is walked already, after it not drawn yet.
@@ -88,6 +108,33 @@ struct MapRoute: Equatable {
     var from: Double = 0
     var to: Double = .greatestFiniteMagnitude
     var push = false
+}
+
+/// A route for a small picture: few points, the stretches still told apart, and nothing else that lies along it.
+func sketch(_ route: Route) -> Route {
+    let n = 300, last = route.line.count - 1
+    if last < n { return route }
+    var out = route
+    out.line = thinned(route.line, n)
+    out.segs = []
+    for s in route.segs where (0...last).contains(s.i) {
+        var seg = s
+        seg.i = (s.i * (n - 1) + last - 1) / last
+        // Shorter than what is left between two points.
+        if out.segs.last?.i == seg.i { out.segs.removeLast() }
+        out.segs.append(seg)
+    }
+    out.pois = []
+    out.steps = []
+    return out
+}
+
+/// How far along to draw a route of `lenM` metres as done, `m` metres from its start. Each step writes the whole route anew:
+/// twenty metres are not worth that. A long route, which takes longest to write, gets wider steps, though never more than
+/// fifty: in guidance it is seen from just as close.
+func drawnFrom(_ m: Double, _ lenM: Double) -> Double {
+    let step = min(max(20, lenM / 10_000), 50)
+    return (m / step).rounded(.down) * step
 }
 
 /// The stretches that have to be pushed, each as its own line.

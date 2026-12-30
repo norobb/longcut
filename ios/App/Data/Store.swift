@@ -212,6 +212,8 @@ struct Session: Codable, Sendable, Equatable {
     /// What was wished for this trip only; a reroute asks for it again.
     @Or var likes = Set<Like>()
 
+    /// A round trip and a shared route are not to be swapped for another way.
+    var swappable: Bool { !shared && route.kind != .round }
     var walkedM: Double { max(0, (state?.walkedM ?? 0) - skippedM) }
 }
 
@@ -219,6 +221,11 @@ struct Session: Codable, Sendable, Equatable {
 final class Store {
     @ObservationIgnored private let dir: URL
     @ObservationIgnored private let walksDir: URL
+    /// Trips are written and read here, one after the other: a long route takes too long for the main thread. One for all
+    /// stores, so that each sees what another has written.
+    nonisolated private static let trips = DispatchQueue(label: "trips", qos: .userInitiated)
+    /// The running guidance on its way to the disk.
+    @ObservationIgnored private var saving: DispatchWorkItem?
     /// One copy for screens and guidance, so that no stale one overwrites the other.
     private(set) var settings: Settings
     /// Home, work, school. They stay on the device.
@@ -254,7 +261,7 @@ final class Store {
     func save(_ s: Settings) {
         settings = s
         units = s.units
-        write(file("settings.json"), s)
+        Self.write(file("settings.json"), s)
     }
 
     func recents() -> [Hit] { Self.read(file("recents.json")) ?? [] }
@@ -264,7 +271,7 @@ final class Store {
         var first = h
         first.distM = nil
         let list = Array(([first] + recents().filter { $0.at != h.at }).prefix(12))
-        write(file("recents.json"), list)
+        Self.write(file("recents.json"), list)
         return list
     }
 
@@ -280,7 +287,7 @@ final class Store {
 
     func setSpot(_ s: Spot, _ h: Hit?) {
         spots[s] = h.map(kept)
-        write(file("spots.json"), spots)
+        Self.write(file("spots.json"), spots)
     }
 
     /// Puts `h` in place of the favourite at `at`, or at the end; nil removes it.
@@ -291,51 +298,100 @@ final class Store {
         } else if let new {
             favourites.append(new)
         }
-        write(file("favourites.json"), favourites)
+        Self.write(file("favourites.json"), favourites)
     }
 
     func keepAsked(_ r: MapRequest) {
         asked = [r] + openRequests(asked, now: r.time, offers: [])
-        write(file("asked.json"), asked)
+        Self.write(file("asked.json"), asked)
     }
 
     func keepGoogle(_ a: GoogleAccount?) {
         google = a
         if let a {
-            write(file("google.json"), a)
+            Self.write(file("google.json"), a)
         } else {
             try? FileManager.default.removeItem(at: file("google.json"))
         }
     }
 
-    func session() -> Session? { Self.read(file("session.json")) }
+    /// What `work` finds once everything asked for before is on the disk.
+    private func written<T: Sendable>(_ work: @escaping @Sendable () -> T) async -> T {
+        await withCheckedContinuation { next in Self.trips.async { next.resume(returning: work()) } }
+    }
 
+    func session() async -> Session? {
+        let url = file("session.json")
+        return await written { Self.read(url) }
+    }
+
+    /// Of several that wait only the newest is written.
     func save(_ s: Session?) {
-        if let s {
-            write(file("session.json"), s)
-        } else {
-            try? FileManager.default.removeItem(at: file("session.json"))
+        let url = file("session.json")
+        let job: @Sendable () -> Void = {
+            if let s {
+                Self.write(url, s)
+            } else {
+                try? FileManager.default.removeItem(at: url)
+            }
+        }
+        saving?.cancel()
+        let item = DispatchWorkItem(block: job)
+        saving = item
+        Self.trips.async(execute: item)
+    }
+
+    /// The look back of the guidance that has ended. The session only goes once it is on the disk.
+    func finish(_ w: Walk) {
+        let walk = file(w.id), session = file("session.json")
+        Self.trips.async {
+            if Self.write(walk, w) { try? FileManager.default.removeItem(at: session) }
+        }
+        // Without guidance nothing keeps the app awake in the pocket any more.
+        ProcessInfo.processInfo.performExpiringActivity(withReason: "trip") { expired in
+            if !expired { Self.trips.sync {} }
         }
     }
 
-    func walks() -> [Walk] {
-        let names = (try? FileManager.default.contentsOfDirectory(atPath: walksDir.path)) ?? []
-        let all: [Walk] = names.filter { $0.hasSuffix(".json") }.compactMap { Self.read(walksDir.appendingPathComponent($0)) }
-        return all.sorted { $0.id > $1.id }
+    private func file(_ walk: Int) -> URL { walksDir.appendingPathComponent("\(walk).json") }
+
+    /// For the list: the routes are only good for a small picture.
+    func walks() async -> [Walk] {
+        let dir = walksDir
+        return await written {
+            let names = (try? FileManager.default.contentsOfDirectory(atPath: dir.path)) ?? []
+            let all = names.filter { $0.hasSuffix(".json") }.compactMap { name -> Walk? in
+                var walk: Walk? = Self.read(dir.appendingPathComponent(name))
+                if let route = walk?.route { walk?.route = sketch(route) }
+                return walk
+            }
+            return all.sorted { $0.id > $1.id }
+        }
     }
 
-    @discardableResult
-    func save(_ w: Walk) -> Bool { write(walksDir.appendingPathComponent("\(w.id).json"), w) }
-    func delete(_ w: Walk) { try? FileManager.default.removeItem(at: walksDir.appendingPathComponent("\(w.id).json")) }
+    func walk(_ id: Int) async -> Walk? {
+        let url = file(id)
+        return await written { Self.read(url) }
+    }
 
-    private static func read<T: Decodable>(_ url: URL) -> T? {
+    func save(_ w: Walk) {
+        let url = file(w.id)
+        Self.trips.async { Self.write(url, w) }
+    }
+
+    func delete(_ w: Walk) {
+        let url = file(w.id)
+        Self.trips.async { try? FileManager.default.removeItem(at: url) }
+    }
+
+    nonisolated private static func read<T: Decodable>(_ url: URL) -> T? {
         guard let data = try? Data(contentsOf: url) else { return nil }
         return try? JSONDecoder().decode(T.self, from: data)
     }
 
     /// False if nothing was written, for example on a full disk; the old file then stays.
     @discardableResult
-    private func write<T: Encodable>(_ url: URL, _ value: T) -> Bool {
+    nonisolated private static func write<T: Encodable>(_ url: URL, _ value: T) -> Bool {
         do {
             try JSONEncoder().encode(value).write(to: url, options: .atomic)
             return true

@@ -68,6 +68,17 @@ class RoadCellsTest {
         assertThrows(CoreError::class.java) { RoadCell.corridor(listOf(emptyList())) }
     }
 
+    @Test fun aKnownWayTakesOnlyTheSectionsBesideIt() {
+        val bend = listOf(0.5, 0.0)
+        val way = listOf(listOf(0.0, 0.0), bend, listOf(0.5, 0.5))
+        val cells = RoadCell.beside(way, 2_000.0)
+        assertTrue(way.all { RoadCell.containing(it) in cells })
+        assertEquals(cells.distinct().sortedWith(compareBy({ it.y }, { it.x })), cells)
+        // The straight line between the ends is not the way.
+        assertFalse(RoadCell.containing(listOf(0.25, 0.25)) in cells)
+        assertTrue(cells.size < 100)
+    }
+
     @Test fun goesRoundTheWaterAndWidensOnlyWhereTheRoadsBreak() = runBlocking {
         val a = listOf(0.0, 0.0)
         val b = listOf(0.0, 2.0)

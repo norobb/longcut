@@ -32,7 +32,7 @@
     <string name="search_missing">%1$s is not in this map</string>
     <string name="settings_internet">Internet</string>
     <string name="settings_online">Online search</string>
-    <string name="settings_online_hint">What you type may go to Photon with the rough area (about 10 km): when your maps have no match, and otherwise to look for a town of that name. In Spain, addresses also go to CartoCiudad. With an AI search, the search texts the AI makes of yours go there too.</string>
+    <string name="settings_online_hint">What you type may go to Photon with the rough area (about 10 km): when your maps have no match, and otherwise to look for a town of that name. In Spain, addresses also go to CartoCiudad. With an AI search, the search texts the AI makes of yours go there too. With online search on, a search along your way where you have no downloaded map sends Photon up to three points ahead on it, rounded to about 10 km.</string>
     <string name="settings_places">Photos and reviews</string>
     <string name="settings_places_hint">Opening a place sends its position to Wikimedia Commons and Mangrove.</string>
     <string name="place_outside">Outside your downloaded regions.</string>

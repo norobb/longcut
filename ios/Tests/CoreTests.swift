@@ -33,6 +33,20 @@ final class CoreTests: XCTestCase {
         XCTAssertFalse(detour.routes.isEmpty)
         XCTAssertEqual(detour.skippedVia, [])
 
+        // What going to a place beside the route costs: nothing on it, some time beside it, nil where no way leads.
+        let along = try XCTUnwrap(routes.routes.first).line
+        let on = along[along.count / 2]
+        let extra = try await core.detours(DetoursReq(profile: .foot, time: time, line: along, at: [on, [53.555, 9.995], [53.9, 9.0]]))
+        XCTAssertEqual(extra.count, 3)
+        XCTAssertEqual(try XCTUnwrap(extra[0]), 0, accuracy: 30)
+        XCTAssertNil(extra[2])
+        do {
+            _ = try await core.detours(DetoursReq(profile: .foot, time: time, line: [[10, 10], [10.01, 10]], at: [[10, 10]]))
+            XCTFail("no region there")
+        } catch let error as CoreError {
+            XCTAssertEqual(error.err, .outsideRegion)
+        }
+
         let hits = try await core.search(SearchReq(q: "Hamburg", limit: 5))
         XCTAssertEqual(hits.first?.name, "Hamburg")
 
@@ -69,16 +83,17 @@ final class CoreTests: XCTestCase {
 
         // The route goes back into the core: every field it needs has to survive Swift.
         // No view before the first fix: a plain null, not an error.
-        XCTAssertNil(try core.navStart(route, profile: .foot))
+        let unseen = try await core.navStart(route, profile: .foot)
+        XCTAssertNil(unseen)
         let moved = try core.navFix(Fix(at: from, acc: 5, t: 1_782_040_000_000))
         XCTAssertGreaterThan(moved.leftM, 1000)
 
         // So does the state: guidance goes on where it was after a restart.
-        try core.navStop()
-        let resumed = try core.navStart(route, profile: .foot, state: moved.state)
+        core.navStop()
+        let resumed = try await core.navStart(route, profile: .foot, state: moved.state)
         XCTAssertEqual(resumed?.state, moved.state)
         XCTAssertEqual(moved.state.lastT, 1_782_040_000_000)
-        try core.navStop()
+        core.navStop()
 
         do {
             _ = try await core.route(RouteReq(from: [0, 0], to: to, profile: .foot, taste: taste, time: 0))

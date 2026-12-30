@@ -8,7 +8,7 @@ The port of the Android app in `ios/`: SwiftUI, MapLibre Native iOS 7.1.0 and th
 
 Turn on **Live map and routes** in the welcome, in the hint on the home screen or in the settings. Tap the start field, choose an address or coordinates, then choose the destination. You can also start from your current location. The phone computes alternatives as soon as both points are set. Change either endpoint above the map to plan again. Use the map button at the bottom to download regions for offline use.
 
-In **Settings → Internet**, **Live map and routes** controls OpenFreeMap tiles and on-demand roads. While it is on, OpenFreeMap sees which map area you view and BRouter which road sections you load. For opening hours outside the regions, Overpass (OpenStreetMap) is asked for a box around the destination and, on foot or by bike, boxes along the way (`Data/Hours.swift`). **Online search** controls address lookup separately. A search the regions cannot answer sends the query and, if available, a coarse location rounded to 0.1° to Photon; any other text without digits goes there too, to look for a town of that name. Spanish house numbers may also use CartoCiudad. Coordinate pairs can be resolved locally.
+In **Settings → Internet**, **Live map and routes** controls OpenFreeMap tiles and on-demand roads. While it is on, OpenFreeMap sees which map area you view and BRouter which road sections you load. For opening hours outside the regions, Overpass (OpenStreetMap) is asked for a box around the destination and, on foot or by bike, boxes along the way (`Data/Hours.swift`). **Online search** controls address lookup separately. A search the regions cannot answer sends the query and, if available, a coarse location rounded to 0.1° to Photon; any other text without digits goes there too, to look for a town of that name. Spanish house numbers may also use CartoCiudad. Coordinate pairs can be resolved locally. A search along the route while guided uses the same switches: where no region lies it asks Photon around up to three points of the next 40 km, rounded to 0.1°, and measures the detours on the roads of the trip or on road sections loaded beside that piece. If those take longer than four seconds, the list shows how far a place lies beside the route instead of the time.
 
 The app tries the installed routing graphs first. Outside their coverage, it reads fixed 1/32-degree road sections directly from BRouter over HTTPS. A manual start can preload one section. The requested byte ranges can reveal the approximate trip area. The phone checks the file version and checksums, joins the sections using the shared Rust decoder in `cells/` and runs Longcut's own router. There is no routing API. Guidance and rerouting use the same local engine.
 
@@ -19,7 +19,7 @@ Up to 400 km in a straight line the app first tries a strip along that line, the
 For an optional live latency check, set `LONGCUT_LIVE_TEST=1` in the Xcode test scheme and run `RoadCellsTests/testLivePlanningTime`. It prints the time for two public address lookups plus planning, then repeats the route on the warm cache. Use a release build on an iPhone to evaluate the two-second target. Network and trip length affect the result.
 
 ## What is in it
-Welcome with picture pairs, regions (background download with resume, SHA-256 and format check, automatic updates, `.longcut` import, asking for a new map), search (offline, online, voice, AI), places with photos and reviews, routes and round trips with taste, via points and another start, guidance with rerouting, natural or system voice, resume after the app was closed, shared trips and links, live traffic and speed cameras, walk history and learning, favourites and home/work/school, the optional Google account with the next events of its calendar as destinations, settings, reports, update and crash hints, satellite imagery, easter eggs, Live Activity, home screen widget, CarPlay (switched off, see below). Ten languages, light and dark, Dynamic Type, VoiceOver labels.
+Welcome with picture pairs, regions (background download with resume, SHA-256 and format check, automatic updates, `.longcut` import, asking for a new map), search (offline, online, voice, AI), places with photos and reviews, routes and round trips with taste, via points and another start, guidance with rerouting, stops searched along the route and added while guided (with the detour each costs, on the phone and in CarPlay), natural or system voice, resume after the app was closed, shared trips and links, live traffic and speed cameras (on the map with and without a route, only where the law allows it and only with a downloaded region: the regions bring them), walk history and learning, favourites and home/work/school, the optional Google account with the next events of its calendar as destinations, settings, reports, update and crash hints, satellite imagery, easter eggs, Live Activity, home screen widget, CarPlay (switched off, see below). Ten languages, light and dark, Dynamic Type, VoiceOver labels.
 
 Code: `ios/App/{Core,Data,Map,Nav,Live,Voice,Geo,Car,UI}`, widget and Live Activity in `ios/Widgets/`. Strings and icons come from the Android resources (`tools/ios-strings.py`, `tools/ios-icons.py`); run them after changing `app/src/main/res`.
 
@@ -30,7 +30,8 @@ Logic tests (`ios/Tests`) run there too, against the real core.
 
 **Not checked yet:**
 - On a real iPhone, beyond a first short try: GPS with the screen off, voice over music and during calls, battery, haptics, Live Activity on the lock screen, the widget on the home screen
-- CarPlay (never started, needs the entitlement)
+- CarPlay (never started, needs the entitlement), including the search on the way, its list and marks, and traffic and cameras on the car's map
+- The search along the route, adding a stop, cameras without a route and the roundabout signs (2026-12-30): their logic ran in the tests on Linux (Swift 6.0, against the real core), the views were never seen
 - The natural voice on iOS (download and playback; the engine itself was run on Linux)
 - A real region download over the network, in the background
 - AI and TomTom with a real key; live sources in the app
@@ -43,6 +44,7 @@ Logic tests (`ios/Tests`) run there too, against the real core.
 | Installs its own updates, `ci` and debug channels | Shows the release page | iOS installs no packages |
 | Android Auto, instrument cluster | CarPlay with a dashboard scene; three routes to choose from | Needs Apple's `carplay-maps` entitlement: `ios/CarPlay.entitlements` is ready, not switched on (`ios/project.yml`) |
 | Android Auto helper through Shizuku | Missing | Does not exist on iOS |
+| Places on the way beside the car's map | List and map take turns, a button in each leads to the other | A CarPlay list covers the map |
 | Spoken destination or NAVIGATE intent in the car | Missing | Would need SiriKit |
 | Notification while guiding | Live Activity | |
 | Guidance restarts when the system ends the app | Offered to go on at the next start | iOS does not restart apps |
@@ -58,7 +60,7 @@ Logic tests (`ios/Tests`) run there too, against the real core.
 | Region and voice downloads in the background | Regions only | |
 
 ## Not yet ported (Android, 2026-12-27)
-The core's quicker notice of a missed turn comes with the next build. Missing on the iPhone: points on the map and the parked car, contacts, places from files, search in the visible part of the map, turns ahead, other ways and stops while guiding, the gliding position and the compass, the shorter wait before a new route, voice pace and choice, Catalonia, France and the Spanish camera list, the destinations widget. The texts for them are already in `Localizable.xcstrings`.
+The core's quicker notice of a missed turn comes with the next build. Missing on the iPhone: points on the map and the parked car, contacts, places from files, search in the visible part of the map, turns, traffic and cameras ahead as a list, other ways while guiding, the gliding position and the compass, the shorter wait before a new route, voice pace and choice, Catalonia, France and the Spanish camera list, the destinations widget. The texts for them are already in `Localizable.xcstrings`.
 
 ## Building without a Mac
 `.github/workflows/ios.yml` runs on macOS runners (free for public repositories) for pushes to `ios` and for relevant changes on `main` and in pull requests: tests in the simulator (light and dark, with screenshots as artifacts) and the artifact `Longcut-unsigned-ipa`.

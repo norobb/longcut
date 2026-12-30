@@ -11,6 +11,8 @@ struct ShareSheet: View {
     @State private var hideEnd: Bool
     @State private var failed = false
     @State private var sending: Sending? = nil
+    /// nil while it is worked out: a long way takes too long for every redraw.
+    @State private var shown: Shown? = nil
 
     /// `hide` = start and destination are hidden to begin with (own ways).
     init(core: Core, route: Route, title: String, profile: Profile, hide: Bool = false) {
@@ -22,7 +24,7 @@ struct ShareSheet: View {
         _hideEnd = State(initialValue: hide)
     }
 
-    private var possible: Bool { canTrim(route.line) }
+    private var possible: Bool { shown?.possible ?? true }
 
     var body: some View {
         ScrollView {
@@ -44,14 +46,18 @@ struct ShareSheet: View {
         .presentationDragIndicator(.visible)
         .sheet(item: $sending, onDismiss: removeFiles) { ActivityView(items: $0.items) }
         .onDisappear(perform: removeFiles)
+        .task(id: [hideStart, hideEnd]) {
+            let line = route.line, hideStart = hideStart, hideEnd = hideEnd
+            let next = await offMain { Shown(line, hideStart, hideEnd) }
+            if !Task.isCancelled { shown = next }
+        }
     }
 
     private var preview: some View {
-        let shared = trim(route.line, hideStart, hideEnd)
-        return TrimPreview(full: route.line, shared: shared)
+        TrimPreview(full: shown?.full ?? [], shared: shown?.shared ?? [])
             .frame(height: 160)
             .accessibilityElement()
-            .accessibilityLabel(text(shared == route.line ? "share_preview_full" : "share_preview_cut"))
+            .accessibilityLabel(text(shown?.whole == true ? "share_preview_full" : "share_preview_cut"))
     }
 
     @ViewBuilder private var toggles: some View {
@@ -77,13 +83,14 @@ struct ShareSheet: View {
             }
             .buttonStyle(PlateStyle())
             .accessibilityIdentifier("share.link")
-            PlainButton(action: file) { Text(text("share_gpx")).frame(maxWidth: .infinity) }
+            PlainButton(action: { Task { await file() } }) { Text(text("share_gpx")).frame(maxWidth: .infinity) }
                 .accessibilityIdentifier("share.gpx")
         }
     }
 
     private func link() async {
-        let request = linkRequest(route, profile, title, hideStart, hideEnd)
+        let route = route, profile = profile, title = title, hideStart = hideStart, hideEnd = hideEnd
+        let request = await offMain { linkRequest(route, profile, title, hideStart, hideEnd) }
         do {
             let url = tripLink(try await core.share(request))
             let name = request.title.trimmingCharacters(in: .whitespaces).isEmpty ? text("share_generic_name") : request.title
@@ -96,23 +103,44 @@ struct ShareSheet: View {
 
     private var folder: URL { URL.temporaryDirectory.appending(path: "share", directoryHint: .isDirectory) }
 
-    private func file() {
+    private func file() async {
+        let route = route, hideStart = hideStart, hideEnd = hideEnd, folder = folder
         // The destination's name would give the hidden destination away.
         let name = hideEnd && possible ? text("share_generic_name") : title
-        let content = gpx(name, trim(route.line, hideStart, hideEnd), visiblePois(route, hideStart, hideEnd))
         let url = folder.appending(path: "longcut.gpx")
-        do {
-            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-            try Data(content.utf8).write(to: url, options: .atomic)
-            sending = Sending(items: [url])
-        } catch {
-            sending = nil
+        let done = await offMain {
+            let content = gpx(name, trim(route.line, hideStart, hideEnd), visiblePois(route, hideStart, hideEnd))
+            do {
+                try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+                try Data(content.utf8).write(to: url, options: .atomic)
+                return true
+            } catch {
+                return false
+            }
         }
+        sending = done ? Sending(items: [url]) : nil
     }
 
     private func removeFiles() {
         // Not while the system still shows the share menu over this sheet.
         if sending == nil { try? FileManager.default.removeItem(at: folder) }
+    }
+}
+
+/// What the preview shows of a line.
+private struct Shown: Sendable {
+    let possible: Bool
+    /// Nothing is cut off.
+    let whole: Bool
+    let full: [LatLon]
+    let shared: [LatLon]
+
+    init(_ line: [LatLon], _ hideStart: Bool, _ hideEnd: Bool) {
+        let left = trim(line, hideStart, hideEnd)
+        possible = canTrim(line)
+        whole = left == line
+        full = thinned(line, 1000)
+        shared = thinned(left, 1000)
     }
 }
 

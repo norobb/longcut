@@ -52,6 +52,7 @@ struct RootView: View {
         }
         // Arrived: the map is free again.
         .onChange(of: model.guide.state == nil) { model.home() }
+        .onChange(of: model.guide.state?.session.route) { model.searchStops() }
         // The first fix.
         .onChange(of: model.location.last != nil) { model.home() }
         .alert(text("guide_needs_location"), isPresented: asking) {
@@ -106,7 +107,7 @@ struct RootView: View {
         GeometryReader { screen in
             ZStack {
                 MapView(state: map, regions: model.mapFiles, routes: model.mapRoutes, marks: model.mapMarks,
-                        outline: model.picked?.ring ?? [], places: model.browsingPlaces.map(\.at),
+                        outline: model.picked?.ring ?? [], places: tappable,
                         onPlace: { openPlace($0) }, onPick: picker, onLongPress: { model.longPress($0) },
                         onIdle: { model.mapCenter = $0 },
                         reveal: model.plan?.status == .ready, camera: model.camera,
@@ -140,7 +141,8 @@ struct RootView: View {
             if let plan = model.plan { PlanView(model: model, plan: plan) }
         case .guide:
             if let state = model.guide.state {
-                GuideView(guide: model.guide, state: state, inset: $model.mapInset, following: $model.following) { model.stopGuide() }
+                GuideView(guide: model.guide, state: state, stops: model.stopSearch, inset: $model.mapInset, following: $model.following,
+                          find: { model.findStops($0) }, stopAt: { model.stopAt($0) }) { model.stopGuide() }
             }
         case .arrived:
             if let walk = model.guide.finished { ArriveView(model: model, walk: walk) }
@@ -157,7 +159,12 @@ struct RootView: View {
         }
     }
 
+    /// While guided what was found on the way, else the places looked at.
+    private var tappable: [LatLon] { model.stopHits.isEmpty ? model.browsingPlaces.map(\.at) : model.stopHits.map(\.place.at) }
+
     private func openPlace(_ i: Int) {
+        let hits = model.stopHits
+        if hits.indices.contains(i) { return model.stopAt(hits[i].place) }
         let places = model.browsingPlaces
         if model.path.isEmpty && places.indices.contains(i) { model.open(.place(id: places[i].id)) }
     }

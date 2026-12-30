@@ -2,8 +2,11 @@ package io.github.norobb.longcut.map
 
 import io.github.norobb.longcut.core.LatLon
 import io.github.norobb.longcut.core.Route
+import kotlin.math.abs
 import kotlin.math.cos
+import kotlin.math.floor
 import kotlin.math.hypot
+import kotlin.math.min
 import kotlin.math.sin
 
 /** Meter; für die kurzen Abstände auf einer Route reicht die ebene Näherung. */
@@ -12,8 +15,19 @@ fun meters(a: LatLon, b: LatLon) = hypot(a[0] - b[0], (a[1] - b[1]) * cos(Math.t
 /** Laufende Meter je Punkt der Linie. */
 fun running(line: List<LatLon>) = DoubleArray(line.size).also { for (i in 1 until line.size) it[i] = it[i - 1] + meters(line[i - 1], line[i]) }
 
+/** The first index whose metres are [beyond], or the size. The marks only ever rise, so a few looks do: a long route has tens of thousands. */
+private inline fun DoubleArray.first(beyond: (Double) -> Boolean): Int {
+    var lo = 0
+    var hi = size
+    while (lo < hi) {
+        val mid = (lo + hi) ushr 1
+        if (beyond(this[mid])) hi = mid else lo = mid + 1
+    }
+    return lo
+}
+
 fun pointAt(line: List<LatLon>, at: DoubleArray, m: Double): LatLon {
-    val i = at.indexOfLast { it <= m }.coerceIn(0, line.size - 2)
+    val i = (at.first { it > m } - 1).coerceIn(0, line.size - 2)
     val len = at[i + 1] - at[i]
     val t = if (len > 0) ((m - at[i]) / len).coerceIn(0.0, 1.0) else 0.0
     return listOf(line[i][0] + (line[i + 1][0] - line[i][0]) * t, line[i][1] + (line[i + 1][1] - line[i][1]) * t)
@@ -22,24 +36,31 @@ fun pointAt(line: List<LatLon>, at: DoubleArray, m: Double): LatLon {
 /** A point on a line: [m] metres from its start, [off] metres away from what was asked. */
 data class Near(val m: Double, val off: Double, val at: LatLon)
 
-/** The point of `line` nearest to `p` between `from` and `to` metres; between the points too, shared lines are sparse. */
-fun nearest(line: List<LatLon>, p: LatLon, from: Double = 0.0, to: Double = Double.MAX_VALUE): Near? {
+/**
+ * The point of `line` nearest to `p` between `from` and `to` metres; between the points too, shared lines are sparse.
+ * [at] is worth handing over where several points are looked for on one line.
+ */
+fun nearest(line: List<LatLon>, p: LatLon, from: Double = 0.0, to: Double = Double.MAX_VALUE, at: DoubleArray = running(line)): Near? {
     if (line.size < 2) return line.firstOrNull()?.let { Near(0.0, meters(p, it), it) }
-    val at = running(line)
     val lo = from.coerceIn(0.0, at.last())
     val hi = to.coerceIn(lo, at.last())
     val k = cos(Math.toRadians(p[0]))
     var best: Near? = null
     for (i in 1 until line.size) {
         if (at[i] < lo || at[i - 1] > hi) continue
+        // Both ends too far north or both too far south: spares the rest for nearly all of a long line.
+        val a = line[i - 1][0] - p[0]
+        val b = line[i][0] - p[0]
+        if (best != null && a > 0 == b > 0 && min(abs(a), abs(b)) * 111_195 >= best.off) continue
         val ax = (line[i - 1][1] - p[1]) * k
-        val ay = line[i - 1][0] - p[0]
         val dx = (line[i][1] - line[i - 1][1]) * k
         val dy = line[i][0] - line[i - 1][0]
         val sq = dx * dx + dy * dy
-        val f = if (sq > 0) (-(ax * dx + ay * dy) / sq).coerceIn(0.0, 1.0) else 0.0
-        val m = (at[i - 1] + f * (at[i] - at[i - 1])).coerceIn(lo, hi)
-        val q = pointAt(line, at, m)
+        val f = if (sq > 0) (-(ax * dx + a * dy) / sq).coerceIn(0.0, 1.0) else 0.0
+        val len = at[i] - at[i - 1]
+        val m = (at[i - 1] + f * len).coerceIn(lo, hi)
+        val t = if (len > 0) (m - at[i - 1]) / len else 0.0
+        val q = listOf(line[i - 1][0] + dy * t, line[i - 1][1] + (line[i][1] - line[i - 1][1]) * t)
         val off = meters(p, q)
         if (best == null || off < best.off) best = Near(m, off, q)
     }
@@ -49,11 +70,18 @@ fun nearest(line: List<LatLon>, p: LatLon, from: Double = 0.0, to: Double = Doub
 /** Teilstück zwischen zwei Metermarken. */
 fun cut(line: List<LatLon>, at: DoubleArray, from: Double, to: Double): List<LatLon> {
     if (line.size < 2 || to <= from) return emptyList()
-    return listOf(pointAt(line, at, from)) + line.indices.filter { at[it] > from && at[it] < to }.map(line::get) + listOf(pointAt(line, at, to))
+    return listOf(pointAt(line, at, from)) + line.subList(at.first { it > from }, at.first { it >= to }) + listOf(pointAt(line, at, to))
 }
 
 /** Route auf der Karte. `from`/`to` in Metern: davor ist sie schon gegangen, danach noch nicht gezeichnet. */
 data class MapRoute(val route: Route, val selected: Boolean, val from: Double = 0.0, val to: Double = Double.MAX_VALUE, val push: Boolean = false)
+
+/**
+ * How far along to draw a route of [lenM] metres as done, [m] metres from its start. Each step writes the whole route anew:
+ * twenty metres under the vehicle are not worth that. A long one takes longest, so it gets wider steps, but never more than
+ * fifty: in guidance it is seen from just as close.
+ */
+fun drawnFrom(m: Double, lenM: Double): Double = (lenM / 10_000).coerceIn(20.0, 50.0).let { floor(m / it) * it }
 
 /** The stretches that have to be pushed, each as its own line. */
 fun pushLines(route: Route): List<List<LatLon>> = route.segs.mapIndexedNotNull { n, s ->

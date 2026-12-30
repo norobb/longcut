@@ -18,7 +18,10 @@ import io.github.norobb.longcut.data.canLocate
 import io.github.norobb.longcut.live.CameraAlert
 import io.github.norobb.longcut.live.LiveEvent
 import io.github.norobb.longcut.map.meters
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
 
 /** Was die laufende Führung zeigt. `view` ist null, bis der erste Standort da ist. */
 data class GuideState(
@@ -40,7 +43,7 @@ data class GuideState(
     val heading: Double = 0.0,
     /** Nur im Auto und mit eingeschalteten Live-Daten. */
     val traffic: List<LiveEvent> = emptyList(),
-    /** Blitzer entlang der Route; leer, wo die Warnung aus ist. */
+    /** Blitzer entlang der Route; leer, wo die Warnung aus ist. The map shows all of the region instead. */
     val cameras: List<Camera> = emptyList(),
     val alert: CameraAlert? = null,
     val offer: Offer? = null,
@@ -74,12 +77,13 @@ data class Offer(
 /** Brücke zwischen Führungsdienst und Oberfläche: der Dienst schreibt, die Oberfläche liest. */
 object Guide {
     val state = MutableStateFlow<GuideState?>(null)
-    /** Gerade beendeter Weg, bis Ankunft und Rückmeldung geschlossen sind. Schon im [io.github.norobb.longcut.data.Store] gesichert. */
+    /** Gerade beendeter Weg, bis Ankunft und Rückmeldung geschlossen sind. Der [io.github.norobb.longcut.data.Store] sichert ihn schon. */
     val finished = MutableStateFlow<Walk?>(null)
     /** Kamera führt mit. Die Karte setzt false, sobald sie von Hand bewegt wird. */
     val following = MutableStateFlow(true)
     /** The car's test drive: positions come from the route, nothing is stored. */
     @Volatile var simulating = false
+    private val scope = MainScope()
 
     /** Nur aus dem Vordergrund aufrufen, sonst verweigert Android den Standortdienst. */
     fun start(ctx: Context, session: Session) {
@@ -94,13 +98,15 @@ object Guide {
     }
 
     /** Beim Öffnen der App: eine unterbrochene Führung fortsetzen oder eine veraltete abschließen. */
-    fun resume(ctx: Context) {
-        if (state.value != null) return
-        val session = (ctx.applicationContext as App).store.session() ?: return
+    fun resume(ctx: Context): Job = scope.launch {
+        if (state.value != null) return@launch
+        val session = (ctx.applicationContext as App).store.session() ?: return@launch
+        // The service or another screen was quicker.
+        if (state.value != null) return@launch
         // Angekommen, aber noch da: der Rückblick ließ sich beim letzten Mal nicht speichern.
         val arrived = session.state?.arrived == true
-        if (!arrived && !expired(session, System.currentTimeMillis())) return start(ctx, session)
-        record(ctx, session, arrived, end = lastActive(session))
+        if (!arrived && !expired(session, System.currentTimeMillis())) start(ctx, session)
+        else record(ctx, session, arrived, end = lastActive(session))
     }
 
     fun stop(ctx: Context) = end(ctx, arrived = false)
@@ -139,8 +145,7 @@ object Guide {
         if (simulating) return null
         val store = (ctx.applicationContext as App).store
         val walk = if (s.walkedM > 100) Walk(s.started, end, s.profile, s.to?.name.orEmpty(), joined(s.done, s.route), s.walkedM, arrived, passedM = passed(s), shared = s.shared) else null
-        // Die Session geht erst, wenn der Rückblick auf der Platte liegt.
-        if (walk == null || store.save(walk)) store.save(null as Session?)
+        store.finish(s, walk)
         return walk
     }
 }

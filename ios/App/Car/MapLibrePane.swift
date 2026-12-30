@@ -24,6 +24,15 @@ private let HELD_S = 10.0
         }
     }
 
+    /// Places found on the way: shown as a whole instead of the road.
+    var stops: [Stop] = [] {
+        didSet {
+            heldUntil = .distantPast
+            coordinator.followed = nil
+            draw()
+        }
+    }
+
     private var dark: Bool { night ?? (traitCollection.userInterfaceStyle == .dark) }
 
     init(model: AppModel, dashboard: Bool = false) {
@@ -104,8 +113,9 @@ private let HELD_S = 10.0
         let marks: [Mark]
         if let guiding {
             let route = guiding.session.route
-            routes = [MapRoute(route: route, selected: true, from: guiding.view?.state.m ?? 0)]
+            routes = [MapRoute(route: route, selected: true, from: drawnFrom(guiding.view?.state.m ?? 0, route.lenM))]
             marks = routeMarks(route.pois, passed: guiding.view?.state.m) + route.line.suffix(1).map { Mark(at: $0, icon: "pin", pin: true) }
+                + guiding.session.via.map { Mark(at: $0, icon: "stop") } + stops.map(stopMark)
         } else {
             routes = preview.enumerated().map { MapRoute(route: $0.element, selected: $0.offset == 0) }
             marks = (preview.first?.line.suffix(1) ?? []).map { Mark(at: $0, icon: "pin", pin: true) }
@@ -115,6 +125,15 @@ private let HELD_S = 10.0
             coordinator.marks = marks
             coordinator.drawMarks(map)
         }
+        let traffic = model.mapTrafficLines, cameras = model.camerasHere
+        if coordinator.traffic != traffic {
+            coordinator.traffic = traffic
+            coordinator.drawTraffic(map)
+        }
+        if coordinator.cameras != cameras {
+            coordinator.cameras = cameras
+            coordinator.drawCameras(map)
+        }
         coordinator.show(model.me, on: map)
         coordinator.guide(guiding != nil, on: map)
         // Read here so that the map also follows while nothing is being driven.
@@ -123,25 +142,21 @@ private let HELD_S = 10.0
         if Date() < heldUntil { return }
         map.whenSized { [weak self, weak map] in
             guard let self, let map else { return }
-            if let follow {
+            if let follow, self.stops.isEmpty {
                 // In the car the zoom is fixed, as on Android.
                 self.coordinator.follow(follow, inset: MapInset(), fixedZoom: follow.autoZoom ? 16 : nil, on: map)
-            } else if guiding == nil {
+            } else if guiding == nil || !self.stops.isEmpty {
                 self.overview(map, here)
             }
         }
     }
 
-    /// North up: all previewed routes, else the own position.
+    /// North up: all places found or previewed routes, else the own position.
     private func overview(_ map: MLNMapView, _ here: LatLon?) {
-        let points = dashboard ? [] : preview.flatMap(\.line)
-        if let south = points.map({ $0[0] }).min(), let north = points.map({ $0[0] }).max(),
-           let west = points.map({ $0[1] }).min(), let east = points.map({ $0[1] }).max(), points.count > 1 {
-            let bounds = MLNCoordinateBounds(sw: CLLocationCoordinate2D(latitude: south, longitude: west),
-                                             ne: CLLocationCoordinate2D(latitude: north, longitude: east))
+        let points = dashboard ? [] : stops.isEmpty ? preview.flatMap(\.line) : stops.map(\.place.at) + (here.map { [$0] } ?? [])
+        if points.count > 1 {
             let safe = map.safeAreaInsets
-            let padding = UIEdgeInsets(top: safe.top + 24, left: safe.left + 24, bottom: safe.bottom + 24, right: safe.right + 24)
-            map.setVisibleCoordinateBounds(bounds, edgePadding: padding, animated: false, completionHandler: nil)
+            showAll(points, padding: UIEdgeInsets(top: safe.top + 24, left: safe.left + 24, bottom: safe.bottom + 24, right: safe.right + 24), on: map)
         } else if let here {
             map.setCenter(CLLocationCoordinate2D(latitude: here[0], longitude: here[1]), zoomLevel: 15, animated: false)
         }

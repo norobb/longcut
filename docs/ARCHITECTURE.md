@@ -55,6 +55,7 @@ Request `{"m":"<method>","p":{…}}`, response `{"ok":…}` or `{"err":"<Err>"}`
 | `reload` | `{}` | like `regions`, after loading/deleting a package |
 | `route` | `RouteReq`, `via`: up to 10 waypoints `[lat,lon]` in order; `avoid`: any of `toll`, `motorway`, `ferry`, `unpaved` (also when rerouting) | `Routes`; one continuous route, `skipped_via`: indices left out (>500 m from the way or unreachable) |
 | `round` | `RoundReq`, `avoid` as above | `Routes` (up to 3 suggestions, `kind` = `round`) |
+| `detours` | `DetoursReq`: `line` of the running route or a piece of it, also one from a link, `at`: up to 200 points, `profile`, `time`, `live`, `avoid`, `tz_s` as for the route | `[seconds or null]`, one per point: what leaving the route for it and coming back takes longer; `null` = no way there and back, or over 40 minutes for both; a stretch of the route that is not the quickest does not count as time saved when the stop misses it; `outside_region` if no loaded region knows the line. With stops ahead ask once per piece between them |
 | `search` | `SearchReq`; `q` may also be coordinates (decimal or degrees/minutes/seconds, `O` = east) | `[Hit]`; `kind` = `coordinate` even without a region; `missing`: requested house number that the street lacks |
 | `reverse` | `{"at":[lat,lon]}` | `Hit` or `null` |
 | `sun` | `{"at":[lat,lon],"time":unix}` | `{"az":…,"alt":…,"sunset":unix or null}` |

@@ -1,11 +1,13 @@
 package io.github.norobb.longcut.nav
 
+import io.github.norobb.longcut.core.Hit
 import io.github.norobb.longcut.core.Kind
 import io.github.norobb.longcut.core.NavState
 import io.github.norobb.longcut.core.NavView
 import io.github.norobb.longcut.core.Place
 import io.github.norobb.longcut.core.Profile
 import io.github.norobb.longcut.core.Route
+import io.github.norobb.longcut.core.Routes
 import io.github.norobb.longcut.core.Speed
 import io.github.norobb.longcut.core.Step
 import io.github.norobb.longcut.core.Turn
@@ -14,6 +16,8 @@ import io.github.norobb.longcut.data.Session
 import io.github.norobb.longcut.live.LiveEvent
 import io.github.norobb.longcut.live.LiveKind
 import io.github.norobb.longcut.map.TrafficKind
+import io.github.norobb.longcut.map.meters
+import io.github.norobb.longcut.ui.StopSearch
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -42,6 +46,60 @@ class OnTheWayTest {
         assertEquals(4_448.0, found[0].m, 20.0)
     }
 
+    @Test fun theSmallestDetoursInPassingOrder() {
+        fun stop(id: String, m: Double, off: Double, extra: Double?) = Stop(place(id, 53.5), m, off, extra)
+        val all = listOf(stop("dear", 100.0, 5.0, 460.0), stop("free", 9_000.0, 400.0, 0.0), stop("unknown", 200.0, 1.0, null), stop("near", 3_000.0, 90.0, 120.0), stop("farther", 50.0, 2.0, null))
+        assertEquals(listOf("near", "free"), best(all, 2).map { it.place.id })
+        // Without a figure a place comes after all that have one, the one nearest to the route first.
+        assertEquals(listOf("dear", "unknown", "near", "free"), best(all, 4).map { it.place.id })
+    }
+
+    @Test fun theRouteIsCutWhereStopsLieAhead() {
+        val hits = stops(listOf(place("a", 53.53), place("b", 53.545), place("c", 53.558)), line, 1_000.0, 700.0)
+        val cuts = pieces(line, listOf(listOf(53.55, 10.0)), hits, 1_000.0)
+        assertEquals(listOf(listOf("a", "b"), listOf("c")), cuts.map { p -> p.second.map { it.place.id } })
+        // From where one is, over the untouched points, to the stop; then on until behind the last hit.
+        assertEquals(1_000.0, meters(line[0], cuts[0].first.first()), 1.0)
+        assertEquals(line.subList(1, 5), cuts[0].first.drop(1).dropLast(1))
+        assertEquals(cuts[0].first.last(), cuts[1].first.first())
+        assertEquals(line.last(), cuts[1].first.last())
+        assertTrue(pieces(line, emptyList(), emptyList(), 0.0).isEmpty())
+        // A place right at the destination belongs to the last piece.
+        assertEquals(1, pieces(line, emptyList(), stops(listOf(place("end", 53.6)), line, 0.0, 700.0), 0.0).single().second.size)
+    }
+
+    @Test fun whatWasFoundByWordsIsAPlaceToo() {
+        val at = listOf(53.54, 10.001)
+        val hits = listOf(Hit("Lidl", "Town", "supermarket", at), Hit("Lidl", "Town", "supermarket", listOf(53.56, 10.0)))
+        assertEquals(2, stops(hits.map { it.place() }, line, 0.0, 700.0).size)
+        assertEquals("fuel", hits[0].place("fuel").kind)
+    }
+
+    @Test fun aNameFindsNoSoundalikesAndAKindFindsAll() {
+        fun hit(name: String, kind: String) = Hit(name, "Town", kind, listOf(53.54, 10.0))
+        val shell = hit("Shell", "fuel")
+        assertEquals(listOf(shell), meant("Shell", listOf(shell, hit("La Sella Tennis", "sports"), hit("Sheyla", "shop"))))
+        val stations = listOf(hit("Gasolinera Lowcost", "fuel"), hit("Repsol", "fuel"), hit("Q8", "fuel"))
+        assertEquals(stations, meant("gasolinera", stations))
+        assertEquals(stations, meant("Tankstelle", stations))
+    }
+
+    @Test fun aCutOffAnswerIsNotAllThereIs() {
+        val asked = listOf(53.6, 10.0)
+        fun hits(n: Int, lat: Double) = List(n) { Hit("Café $it", "Town", "cafe", listOf(lat, 10.0)) }
+        // Fifty in the next streets: the route a few kilometres on may have its own.
+        assertFalse(complete(hits(50, 53.61), asked, 50))
+        assertTrue(complete(hits(49, 53.61), asked, 50))
+        // By words there is no radius: a chain found in another country has no branch here.
+        assertTrue(complete(hits(20, 53.61) + hits(10, 48.1), asked, 30))
+    }
+
+    @Test fun whatOnePassedIsNoLongerOffered() {
+        val search = StopSearch(q = "x", done = true, found = listOf(Stop(place("a", 53.51), 1_100.0, 5.0), Stop(place("b", 53.55), 5_500.0, 5.0)))
+        assertEquals(listOf("b"), search.ahead(1_100.0)!!.map { it.place.id })
+        assertNull(StopSearch(q = "x", done = true).ahead(0.0))
+    }
+
     @Test fun aStopIsVisitedWhereTheRoutePassesIt() {
         val a = listOf(53.53, 10.0)
         val b = listOf(53.57, 10.0)
@@ -51,6 +109,15 @@ class OnTheWayTest {
         // Ten are the most the core takes.
         val many = (0..9).map { listOf(53.51 + it * 0.001, 10.0) }
         assertEquals(many.take(9) + listOf(b), withStop(line, many, b, 0.0))
+    }
+
+    @Test fun aLeftOutStopIsNoAnswerToAskingForIt() {
+        val way = driving(emptyList(), 50.0).session.route
+        val answer = Routes(listOf(way), skippedVia = listOf(0))
+        assertTrue(answer.ways(asked = true).isEmpty())
+        // A wrong turn still gets its new way.
+        assertEquals(listOf(way), answer.ways(asked = false))
+        assertEquals(listOf(way), Routes(listOf(way)).ways(asked = true))
     }
 
     @Test fun whoAsksAgainKeepsWhatWasAskedFor() {

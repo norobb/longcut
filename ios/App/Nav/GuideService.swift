@@ -15,8 +15,15 @@ private let NEVER = -1_000_000_000
     private var regions: [Meta] = []
     /// A route is being computed, also where the display does not say so.
     private var replacing = false
+    /// Counts what was asked for: only the latest may still change the route.
+    private var asking = 0
+    /// The stops asked for while their route is being computed; whoever adds another meanwhile keeps them.
+    private var wished: [LatLon]?
     /// Counts the routes of this guidance: an answer for an older one is dropped.
     private var routeId = 0
+    /// Routes the core is still reading. Until it has them all, fixes wait, of which only the newest counts.
+    private var opening = 0
+    private var held: Fix?
     /// The route the loaded cameras belong to.
     private var camerasFor: Int?
     private var cameras: [Camera] = []
@@ -31,6 +38,7 @@ private let NEVER = -1_000_000_000
     private var knownClosed: Set<String> = []
 
     /// The work under way, so that tests can wait for it.
+    private(set) var starting: Task<Void, Never>?
     private(set) var rerouting: Task<Void, Never>?
     private(set) var loadingCameras: Task<Void, Never>?
 
@@ -59,7 +67,7 @@ private let NEVER = -1_000_000_000
         rerouting?.cancel()
         loadingCameras?.cancel()
         guide.platform.end()
-        try? core.navStop()
+        core.navStop()
     }
 
     /// Once a second.
@@ -74,7 +82,7 @@ private let NEVER = -1_000_000_000
 
     /// Without GPS a car goes on by estimate, so that the turn behind the tunnel is still announced.
     private func coast() {
-        guard var s = guide.state, let before = s.view, let last = s.fix else { return }
+        guard opening == 0, var s = guide.state, let before = s.view, let last = s.fix else { return }
         if s.session.profile != .car || s.aside { return }
         guard let view = try? core.navFix(placeless(last, guide.now())) else { return }
         let moves = view.leftM < before.leftM
@@ -90,13 +98,31 @@ private let NEVER = -1_000_000_000
 
     private func restart() {
         guard let s = guide.state?.session else { return }
-        _ = try? core.navStart(s.route, profile: s.profile, state: s.state)
+        let core = core
+        opening += 1
+        starting = Task {
+            // After the end the core would keep the route.
+            if !closed { _ = try? await core.navStart(s.route, profile: s.profile, state: s.state) }
+            opened()
+        }
+    }
+
+    /// The core has read a route: on with the newest fix that came meanwhile.
+    private func opened() {
+        opening -= 1
+        guard opening == 0, !closed, let fix = held else { return }
+        held = nil
+        onFix(fix)
     }
 
     func onFix(_ fix: Fix) {
         // The last known position can be hours old.
         if closed || guide.now() - fix.elapsedMs > 30_000 { return }
         lastFix = guide.now()
+        if opening > 0 {
+            held = fix
+            return
+        }
         guard let view = try? core.navFix(fix) else { return restart() }
         guard let old = guide.state else { return }
         signsMph = MPH.contains(countryAt(regions, view.at))
@@ -141,11 +167,12 @@ private let NEVER = -1_000_000_000
         }
         lastArrival = now
         toldFor = to
-        let left = view.leftS + Double(ahead(s.traffic, s.session.route.line, view.state.m).delayS)
+        let traffic = s.traffic, line = s.session.route.line
         let core = core, regions = regions, online = store.settings.onlineMap
         Task {
             guard let hours = await hoursOf(core, to, regions, online: online, tomtom: KeyVault.tomtom.loadText() ?? ""), !closed, to == toldFor else { return }
-            let at = Int(Date().timeIntervalSince1970 + left)
+            let delay = await offMain { ahead(traffic, line, view.state.m).delayS }
+            let at = Int(Date().timeIntervalSince1970 + view.leftS + Double(delay))
             let zone = zoneFor(regions.first { $0.covers(to.at) }?.country ?? "", to.at[1], .current)
             let found = await closingAt(core, hours, to.at, arrival: at, zone: zone)
             if closed || to != toldFor { return }
@@ -182,17 +209,18 @@ private let NEVER = -1_000_000_000
         return settings.taste
     }
 
-    /// The stops still ahead.
-    private func openVias(_ s: Session) -> [LatLon] { remainingVias(s.route.line, s.via, s.state?.m ?? 0) }
-
-    private func fresh(_ s: GuideState, _ fix: Fix, _ kind: Kind? = nil) async -> Route? {
+    private func fresh(_ s: GuideState, _ fix: Fix, _ kind: Kind? = nil, via: [LatLon]? = nil) async -> Route? {
         guard let to = s.session.route.line.last else { return nil }
+        var stops = via ?? []
+        if via == nil { stops = await offMain { openVias(s.session) } }
         let request = RouteReq(
             from: fix.at, to: to, profile: s.session.profile, taste: taste(s.session), time: guide.wall() / 1000,
-            only: kind ?? s.session.route.kind, heading: fix.bearing, live: liveFor(s.traffic), via: openVias(s.session),
+            only: kind ?? s.session.route.kind, heading: fix.bearing, live: liveFor(s.traffic), via: stops,
             avoid: store.settings.avoiding(s.session.profile)
         )
-        return (try? await core.route(request, online: store.settings.onlineMap, country: s.session.to?.countryCode ?? ""))?.routes.first
+        let answer = try? await core.route(request, online: store.settings.onlineMap, country: s.session.to?.countryCode ?? "")
+        // The core leaves out a stop no way leads to: that is not the route asked for.
+        return via != nil && answer?.skippedVia.isEmpty == false ? nil : answer?.routes.first
     }
 
     /// Another way to the destination; shortens a scenic one that got far longer.
@@ -223,7 +251,7 @@ private let NEVER = -1_000_000_000
                 only: .direct, heading: fix.bearing, live: liveFor(s.traffic), avoid: store.settings.avoiding(session.profile)
             )
             guard let there = try await core.route(request, online: store.settings.onlineMap, country: s.session.to?.countryCode ?? "").routes.first else { return nil }
-            return (spliced(there, rest), there.lenM)
+            return (await offMain { [rest] in spliced(there, rest) }, there.lenM)
         } catch {
             return nil
         }
@@ -233,54 +261,67 @@ private let NEVER = -1_000_000_000
     private func rejoined(_ s: GuideState, _ fix: Fix) async -> (Route, Double)? {
         let line = s.session.route.line
         guard s.view?.offRoute == true, let end = line.last,
-              !regions.contains(where: { $0.covers(fix.at) && $0.covers(end) }),
-              let to = wayBackOn(line, fix.at, passed: s.session.state?.m ?? 0, vias: openVias(s.session))
-        else { return nil }
+              !regions.contains(where: { $0.covers(fix.at) && $0.covers(end) }) else { return nil }
+        let to = await offMain { wayBackOn(line, fix.at, passed: s.session.state?.m ?? 0, vias: openVias(s.session)) }
+        guard let to else { return nil }
         // No lead: a way of one's own is shared whole.
         return await leadBack(s, fix, from: to).map { ($0.0, 0) }
     }
 
     /// Computes anew from the position and swaps the route if `still` holds then. `back` = lead back to the shared route.
-    private func replace(_ fix: Fix, back: Bool = false, _ still: @escaping (GuideState) -> Bool) {
+    /// `via`: the stops asked for; without them those still ahead stay.
+    private func replace(_ fix: Fix, back: Bool = false, via: [LatLon]? = nil, _ still: @escaping (GuideState) -> Bool) {
         guard let s = guide.state else { return }
         // On the route the old way holds until the new one is there. Leading back often has nothing to offer (no map): then the
         // arrow stays instead of a "calculating" that leads nowhere.
         guide.state?.rerouting = !back && s.view?.offRoute == true
         guide.state?.offer = nil
+        guide.state?.failed = false
         replacing = true
-        let asked = routeId
+        wished = via
+        asking += 1
+        let asked = routeId, turn = asking
         rerouting = Task {
             var found: (Route, Double)? = nil
             if back {
                 found = await leadBack(s, fix)
+            } else if let via {
+                // Whoever asked for this very stop gets it, however long it takes: the old way still holds.
+                found = await fresh(s, fix, via: via).map { ($0, 0) }
             } else if let near = await rejoined(s, fix) {
                 found = near
             } else if let route = await other(s, fix) {
                 found = (route, 0)
             }
             await RoadPlanner.shared.release()
-            replacing = false
-            // Ended meanwhile.
-            if closed { return }
-            guard var cur = guide.state else { return }
-            guard let (route, lead) = found, routeId == asked, still(cur) else {
+            // Asked for something else meanwhile, or ended.
+            if turn != asking || closed { return }
+            guard let old = guide.state, let (route, lead) = found, routeId == asked, still(old) else {
+                replacing = false
+                wished = nil
                 guide.state?.rerouting = false
+                // Whoever asked for a stop would otherwise believe it is on the route.
+                if via != nil { failed() }
                 return
             }
-            let walked = head(cur.session.route, cur.session.state?.m ?? 0)
-            var session = cur.session
-            session.route = route
-            session.state = carried(cur.session.state)
-            session.done = joined(cur.session.done, walked)
-            session.via = openVias(cur.session)
-            session.lead = lead
-            guard let view = try? core.navStart(route, profile: session.profile, state: session.state) else {
+            // The core changes to the new route before the display does: no fix in between.
+            opening += 1
+            defer { opened() }
+            let (session, delayS) = await offMain { Self.next(old, route, lead: lead, via: via) }
+            if closed { return }
+            let view = try? await core.navStart(route, profile: session.profile, state: session.state)
+            if closed { return }
+            // Once more: the core goes back to the route that is shown.
+            if turn != asking { return restart() }
+            replacing = false
+            wished = nil
+            guard let view, var cur = guide.state else {
                 restart()
                 guide.state?.rerouting = false
                 return
             }
             routeId += 1
-            baselineS = ahead(cur.traffic, route.line, 0).delayS
+            baselineS = delayS
             cur.session = session
             cur.view = view
             cur.rerouting = false
@@ -293,6 +334,35 @@ private let NEVER = -1_000_000_000
             if cur.voice && !warningsOnly { announcer.say(text(back ? "guide_to_shared" : "guide_new_route"), urgent: false) }
             announcer.buzz(.tick)
         }
+    }
+
+    /// The guidance `s` carried over to `route`, and the delay on it.
+    nonisolated private static func next(_ s: GuideState, _ route: Route, lead: Double, via: [LatLon]?) -> (Session, Int) {
+        var session = s.session
+        session.route = route
+        session.state = carried(s.session.state)
+        session.done = joined(s.session.done, head(s.session.route, s.session.state?.m ?? 0))
+        session.via = via ?? openVias(s.session)
+        session.lead = lead
+        return (session, ahead(s.traffic, route.line, 0).delayS)
+    }
+
+    /// Says so for a few seconds.
+    private func failed() {
+        guard let s = guide.state else { return }
+        guide.state?.failed = true
+        if s.voice && !warningsOnly { announcer.say(text("err_internal"), urgent: false) }
+        Task {
+            try? await Task.sleep(for: .seconds(6))
+            if !closed { guide.state?.failed = false }
+        }
+    }
+
+    /// Leads over `at` on the way; the stops still ahead stay.
+    func stopAt(_ at: LatLon) {
+        guard let s = guide.state, s.session.swappable, let fix = s.fix else { return }
+        let via = withStop(s.session.route.line, wished ?? openVias(s.session), at, s.session.state?.m ?? 0)
+        replace(fix, via: via) { _ in true }
     }
 
     func answer(_ take: Bool) {
@@ -319,15 +389,15 @@ private let NEVER = -1_000_000_000
                 if asked == routeId { cameras = found }
             }
         }
-        let on = store.settings.warnsAt(countryAt(regions, view.at))
+        let allowed = allowedCameras(cameras, regions, view.at, store.settings.warnsAt)
         let fix = s.fix
         let kmh = (fix?.speed ?? 0) * 3.6
         var alert: CameraAlert? = nil
-        if on, !s.aside, let fix {
-            alert = alerts.next(cameraPoints(cameras), positionM: view.state.m, speedKmh: kmh,
+        if !allowed.isEmpty, !s.aside, let fix {
+            alert = alerts.next(cameraPoints(allowed), positionM: view.state.m, speedKmh: kmh,
                                 limitKmh: limitAt(route, view.state.m).limitKmh, timeS: Double(fix.elapsedMs) / 1000)
         }
-        guide.state?.cameras = on ? cameras : []
+        guide.state?.cameras = allowed
         guide.state?.alert = alert
         guard let alert, alert.playTone, alert.stage != .passed else { return nil }
         announcer.buzz(.alert)
@@ -350,9 +420,11 @@ private let NEVER = -1_000_000_000
         let now = guide.now()
         if s.aside || replacing || now - lastTraffic < TRAFFIC_MS { return }
         lastTraffic = now
-        guard let box = boxAhead(s.session.route.line, view.state.m) else { return }
-        live.motorways = roads(s.session.route, view.step)
+        let route = s.session.route
         Task {
+            let (box, motorways) = await offMain { (boxAhead(route.line, view.state.m), roads(route, view.step)) }
+            guard let box, !closed else { return }
+            live.motorways = motorways
             await live.refresh(box)
             if !closed { await consider(live) }
         }
@@ -364,14 +436,18 @@ private let NEVER = -1_000_000_000
         let s = with
         with.traffic = events
         guide.state = with
-        let here = ahead(events, s.session.route.line, view.state.m)
+        let asked = routeId
+        let here = await offMain { ahead(events, s.session.route.line, view.state.m) }
+        if closed || routeId != asked { return }
         baselineS = min(baselineS, here.delayS)
-        if s.offer != nil && !here.closed && here.delayS < 120 { guide.state?.offer = nil }
+        if guide.state?.offer != nil && !here.closed && here.delayS < 120 { guide.state?.offer = nil }
         // A round trip has no destination one could reach another way.
         if s.session.route.kind == .round || !worthAsking(here, baselineS: baselineS, knownClosed: knownClosed, leftS: view.leftS) { return }
-        let asked = routeId
-        guard let other = await fresh(with, fix),
-              let saved = gain(here, leftS: view.leftS, ahead(events, other.line, 0), otherS: other.durS) else { return }
+        let other = await fresh(with, fix)
+        await RoadPlanner.shared.release()
+        guard let other else { return }
+        let there = await offMain { ahead(events, other.line, 0) }
+        guard let saved = gain(here, leftS: view.leftS, there, otherS: other.durS) else { return }
         guard !closed, let cur = guide.state, routeId == asked, !replacing, cur.view?.offRoute == false else { return }
         baselineS = here.delayS
         knownClosed.formUnion(here.closedIds)

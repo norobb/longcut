@@ -44,7 +44,7 @@ class Fake(private val root: File, private val native: (ByteArray) -> ByteArray?
             "reverse" -> enc(Hit.serializer(), HITS.minBy { dist(it.at, p.getValue("at").jsonArray.map { x -> x.jsonPrimitive.double }) })
             // Zwei feste Anlagen auf der Route, damit Warnung und Karte etwas zu zeigen haben.
             "cameras" -> {
-                val line = AppJson.decodeFromJsonElement(CameraReq.serializer(), p).route?.line.orEmpty()
+                val line = AppJson.decodeFromJsonElement(CameraReq.serializer(), p).route?.line ?: ROUTES.getValue("direct").line
                 val at = running(line)
                 enc(ListSerializer(Camera.serializer()), listOf(700.0, 1500.0).filter { it < (at.lastOrNull() ?: 0.0) }.map { Camera(pointAt(line, at, it), 30, m = it) })
             }

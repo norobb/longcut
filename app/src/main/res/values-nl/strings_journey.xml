@@ -45,6 +45,10 @@
     <string name="steps_now">Terug naar de volgende afslag</string>
     <string name="guide_more">Afslagen, andere routes, stops</string>
     <string name="stop_hint">Tik op een plek om daar te stoppen.</string>
+    <string name="stop_search">Zoeken langs de route</string>
+    <string name="stop_in">over %1$s</string>
+    <string name="stop_beside">%1$s naast de route</string>
+    <string name="stop_unsearched">De route kon niet helemaal worden doorzocht: er ontbreekt een gedownloade kaart en online zoeken staat uit, gaf geen antwoord of kent er maar een deel van.</string>
     <string name="voice_slow">Langzamer</string>
     <string name="voice_fast">Sneller</string>
     <string name="voice_auto">Systeemstem: automatisch</string>
@@ -56,7 +60,7 @@
     <string name="widget_places_description">Je waarschijnlijkste bestemmingen, met één tik.</string>
     <string name="widget_places_empty">Bewaar een plek in Longcut, dan staat hij hier.</string>
     <string name="drive_camera_list">Officiële flitserlijst van Spanje</string>
-    <string name="drive_camera_list_who">Voegt de vaste flitsers en trajectcontroles van de DGT toe. De hele lijst wordt eens per week geladen en blijft hier; de DGT ziet je IP-adres, niet waar je rijdt. Zonder Catalonië en Baskenland.</string>
+    <string name="drive_camera_list_who">Voegt de vaste flitsers en trajectcontroles van de DGT toe. De hele lijst wordt eens per week geladen en blijft hier; de DGT ziet je IP-adres, niet waar je rijdt. Zonder Catalonië en Baskenland. Alleen binnen gedownloade regio’s getoond en aangekondigd.</string>
     <string name="guide_say_roundabout">Neem op de rotonde de %1$s afslag</string>
     <plurals name="saved_added">
         <item quantity="one">%d nieuwe plek bewaard.</item>

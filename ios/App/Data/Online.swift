@@ -183,6 +183,17 @@ func photonUrl(_ q: String, _ near: LatLon?, _ lang: String, limit: Int = 6, tag
     return url
 }
 
+/// Around a point, in kilometres, and the most Photon gives.
+let NEAR_KM = 15
+let NEAR_MOST = 50
+
+/// The places with an OSM `tag` within `NEAR_KM`, nearest first; the point is rounded as everywhere.
+func photonNear(_ at: LatLon, tag: String, _ lang: String) -> String {
+    let near = coarse(at)
+    let url = "https://photon.komoot.io/reverse?radius=\(NEAR_KM)&limit=\(NEAR_MOST)&osm_tag=\(enc(tag))&lat=\(near[0])&lon=\(near[1])"
+    return ["de", "en", "fr"].contains(lang) ? url + "&lang=\(lang)" : url
+}
+
 /// Commas confuse the service: without "Calle" it would then find no house number.
 func cartoUrl(_ q: String) -> String {
     let spaced = q.replacingOccurrences(of: #"[,\s]+"#, with: " ", options: .regularExpression).trimmingCharacters(in: .whitespaces)

@@ -19,6 +19,7 @@ import io.github.norobb.longcut.live.CameraKind
 import io.github.norobb.longcut.live.LiveEvent
 import io.github.norobb.longcut.live.LiveKind
 import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.builtins.nullable
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -49,6 +50,19 @@ class DriveTest {
         assertEquals(setOf("shut"), found.closedIds)
     }
 
+    // A trip across a continent with all its reports: walking the whole route for each of their points froze the app.
+    @Test(timeout = 20_000) fun aVeryLongRouteWithManyReportsStaysQuick() {
+        // Eastwards for some 2,000 km, a point every 33 m, then 200 km in one piece like a ferry.
+        val road = (0..60_000).map { listOf(48.0, it * 0.00045) } + listOf(listOf(48.0, 30.0))
+        fun jam(id: String, lat: Double, from: Double, to: Double) = event(id, lat to from, lat to (from + to) / 2, lat to to, delay = 1)
+        val reports = (0 until 5_000).map { jam("$it", 48.0, it * 0.005, it * 0.005 + 0.001) } +
+            (0 until 5_000).map { jam("beside $it", 48.001, it * 0.005, it * 0.005 + 0.001) } +
+            jam("ferry", 48.0002, 28.0, 29.0) + jam("back", 48.0, 10.001, 10.0) + jam("elsewhere", 41.0, 2.0, 2.001)
+        assertEquals(5_001, ahead(reports, road, 0.0).delayS)
+        // Behind one: only what is still to come.
+        assertEquals(1, ahead(reports, road, road.size * 33.0).delayS)
+    }
+
     @Test fun askOnlyForNewClosuresOrClearlyMoreJam() {
         val none = emptySet<String>()
         assertFalse(worthAsking(Ahead(299), 0, none, 600.0))
@@ -58,6 +72,20 @@ class DriveTest {
         assertFalse(worthAsking(Ahead(700), 500, none, 600.0))
         assertTrue(worthAsking(Ahead(0, setOf("a")), 0, none, 600.0))
         assertFalse(worthAsking(Ahead(0, setOf("a")), 0, setOf("a"), 600.0))
+    }
+
+    @Test fun aLongWayWithoutARegionIsPlannedRarely() {
+        fun plan(delayS: Int, sudden: Boolean = false, costly: Boolean = true, rested: Boolean = true) =
+            worthPlanning(sudden, Ahead(delayS), 100, costly, rested)
+        // Where it is cheap, any jam worth a look and anything new.
+        assertTrue(plan(120, costly = false, rested = false))
+        assertFalse(plan(119, costly = false))
+        assertTrue(plan(0, sudden = true, costly = false, rested = false))
+        // Where it is costly, something new or a much longer jam, and not again for a while.
+        assertFalse(plan(999))
+        assertTrue(plan(1_000))
+        assertTrue(plan(0, sudden = true))
+        assertFalse(plan(5_000, sudden = true, rested = false))
     }
 
     @Test fun offerOnlyWhenItReallyHelps() {
@@ -84,6 +112,28 @@ class DriveTest {
         assertEquals("DE", countryAt(listOf(Meta("h", "Hamburg", "DE", listOf(53.3, 9.5, 53.8, 10.4))), line[0]))
     }
 
+    @Test fun camerasOnlyWhereTheyMayBeShown() {
+        val es = Meta("es", "Girona", "ES", listOf(41.5, 2.0, 42.5, 3.4))
+        val fr = Meta("fr", "Perpignan", "FR", listOf(42.4, 2.0, 43.0, 3.4))
+        val (girona, both, perpignan, madrid) = listOf(listOf(42.0, 2.8), listOf(42.45, 2.9), listOf(42.7, 2.9), listOf(40.4, -3.7)).map { Camera(it) }
+        val all = listOf(girona, both, perpignan, madrid)
+        fun shown(at: List<Double>, regions: List<Meta> = listOf(es, fr), s: Settings = Settings()) = allowedCameras(all, regions, at, s::warnsAt)
+        // Neither what stands in France nor where the boxes overlap; outside every region only Spain's own list knows any.
+        assertEquals(listOf(girona, madrid), shown(girona.at))
+        assertEquals(emptyList<Camera>(), shown(perpignan.at))
+        assertEquals(emptyList<Camera>(), shown(madrid.at))
+        assertEquals(emptyList<Camera>(), shown(girona.at, emptyList()))
+        assertEquals(emptyList<Camera>(), shown(girona.at, s = Settings(cameraWarn = mapOf("ES" to false))))
+        assertEquals(all, shown(perpignan.at, s = Settings(cameraWarn = mapOf("FR" to true))))
+        assertEquals(listOf(perpignan), shown(perpignan.at, s = Settings(cameraWarn = mapOf("FR" to true, "ES" to false))))
+        assertEquals(emptyList<Camera>(), shown(girona.at, listOf(es.copy(bbox = emptyList()))))
+        // Where the boxes overlap one may be in either country, whichever region comes first.
+        for (regions in listOf(listOf(es, fr), listOf(fr, es))) {
+            assertEquals(emptyList<Camera>(), shown(both.at, regions))
+            assertEquals(all, shown(both.at, regions, Settings(cameraWarn = mapOf("FR" to true))))
+        }
+    }
+
     @Test fun warningsStayOffWhereForbidden() {
         val s = Settings()
         for (c in listOf("DE", "FR", "CH", "IT", "XX", "")) assertFalse(c, s.warnsAt(c))
@@ -98,6 +148,10 @@ class DriveTest {
             Core.decode("""{"err":"bad_request"}""".encodeToByteArray(), ListSerializer(Camera.serializer()))
         }
         assertEquals(Err.BAD_REQUEST, e.err)
+        fun err(answer: String) = assertThrows(CoreError::class.java) { Core.decode(answer.encodeToByteArray(), ListSerializer(Camera.serializer())) }.err
+        assertEquals(List(5) { Err.INTERNAL }, listOf("""{"err":"from_the_future"}""", "{}", """{"ok":null}""", """{"ok":7}""", "no json").map(::err))
+        assertEquals(emptyList<Camera>(), Core.decode("""{"ok":[]}""".encodeToByteArray(), ListSerializer(Camera.serializer())))
+        assertNull(Core.decode("""{"ok":null}""".encodeToByteArray(), Camera.serializer().nullable))
     }
 
     @Test fun miles_only_for_english_in_us_and_gb() {

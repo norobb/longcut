@@ -4,15 +4,28 @@ import LongcutCore
 
 struct CoreError: Error { let err: Err }
 
+/// `work` away from the main thread: a route across a continent has tens of thousands of points.
+func offMain<T: Sendable>(_ work: @escaping @Sendable () -> T) async -> T {
+    await Task.detached(priority: .userInitiated, operation: work).value
+}
+
 struct Nothing: Codable, Sendable {}
 private struct GapReq: Encodable, Sendable { let profile: Profile; let line: [LatLon] }
 
 final class Core: Sendable {
     private let handle: Int64
+    /// Who answers where no region lies. The planner's own engines have none: they would only ask it, and it them, without end.
+    private let planner: RoadPlanner?
+    /// Starts and stops of guidance, in the order they were asked for.
+    private let nav = DispatchQueue(label: "nav", qos: .userInitiated)
 
     /// `root` holds one folder per region.
-    init(root: URL) { handle = longcut_open(root.path(percentEncoded: false)) }
+    init(root: URL, planner: RoadPlanner = .shared) {
+        self.planner = planner
+        handle = longcut_open(root.path(percentEncoded: false))
+    }
     fileprivate init(packet: Data) throws {
+        planner = nil
         handle = packet.withUnsafeBytes { longcut_open_cells($0.bindMemory(to: UInt8.self).baseAddress, $0.count) }
         guard handle != 0 else { throw CoreError(err: .roads) }
     }
@@ -32,12 +45,17 @@ final class Core: Sendable {
     func sun(_ at: LatLon, time: Int) async throws -> Sun { try await call("sun", At(at: at, time: time)) }
     func gap(_ profile: Profile, _ line: [LatLon]) async throws -> [Int] { try await call("gap", GapReq(profile: profile, line: line)) }
 
-    // Guidance is quick and stays on the caller.
-    func navStart(_ route: Route, profile: Profile, state: NavState? = nil) throws -> NavView? {
-        try ask("nav_start", NavStart(route: route, profile: profile, state: state))
+    /// Writing and reading a long route takes a while. On the main actor, so that nothing overtakes it on the way to the queue.
+    @MainActor func navStart(_ route: Route, profile: Profile, state: NavState? = nil) async throws -> NavView? {
+        try await withCheckedThrowingContinuation { next in
+            nav.async {
+                next.resume(with: Result { try self.ask("nav_start", NavStart(route: route, profile: profile, state: state)) })
+            }
+        }
     }
+    /// Quick, and stays on the caller.
     func navFix(_ fix: Fix) throws -> NavView { try need(ask("nav_fix", fix)) }
-    func navStop() throws { let _: Nothing? = try ask("nav_stop", Nothing()) }
+    func navStop() { nav.async { let _: Nothing? = try? self.ask("nav_stop", Nothing()) } }
 
     private func offset(_ at: LatLon, _ time: Int) throws -> Int {
         zoneFor(try regions().first { $0.covers(at) }?.country ?? "", at[1], .current).offset(at: time)
@@ -51,10 +69,24 @@ final class Core: Sendable {
         let r = timed
         do { return try await call("route", r) }
         catch let e as CoreError where online && e.err == .outsideRegion {
-            return try await RoadPlanner.shared.plan(points: [r.from] + r.via + [r.to], profile: r.profile, country: country,
-                                                     progress: progress) {
+            guard let planner else { throw e }
+            return try await planner.plan(points: [r.from] + r.via + [r.to], profile: r.profile, country: country,
+                                          progress: progress) {
                 try await $0.route(r)
             }
+        }
+    }
+    /// Seconds each place beside a route costs, nil where no way leads there and back. Where no region knows the way,
+    /// the roads of the trip answer or, with `online`, those loaded around this piece alone.
+    func detours(_ request: DetoursReq, online: Bool = false, country: String = "") async throws -> [Double?] {
+        guard let first = request.line.first else { throw CoreError(err: .badRequest) }
+        var timed = request
+        timed.tzS = try offset(first, request.time)
+        let r = timed
+        do { return try await call("detours", r) }
+        catch let e as CoreError where e.err == .outsideRegion {
+            guard let planner else { throw e }
+            return try await planner.detours(r, online: online, country: country)
         }
     }
     func cameras(_ r: CameraReq) async throws -> [Camera] { try await call("cameras", r) }
@@ -66,8 +98,9 @@ final class Core: Sendable {
         do { return try await call("round", r) }
         catch let e as CoreError where online && e.err == .outsideRegion {
             let speed: Double = switch r.profile { case .foot: 0.48; case .bike, .scooter: 1.15; case .car: 2.2 }
-            return try await RoadPlanner.shared.plan(points: [r.from], profile: r.profile, country: country, radius: r.durS * speed,
-                                                     progress: progress) {
+            guard let planner else { throw e }
+            return try await planner.plan(points: [r.from], profile: r.profile, country: country, radius: r.durS * speed,
+                                          progress: progress) {
                 try await $0.round(r)
             }
         }
@@ -140,7 +173,8 @@ actor RoadPlanner {
     /// Sections from which only the bigger roads are kept far from the stops.
     private static let thinFrom = 1200
     let store: RoadStore
-    private var previous: (Data, Core)?
+    /// With the hash of its packet, which itself takes tens of megabytes.
+    private var previous: (Int, Core)?
     /// The graph of the last way over land: asked again about that trip (traffic, a wish) it answers without loading anew.
     private var kept: (trip: Trip, engine: Core)?
     private struct Trip: Equatable {
@@ -157,8 +191,45 @@ actor RoadPlanner {
         self.hours = hours
     }
 
-    /// Frees that graph once nobody will ask again: it takes hundreds of megabytes.
+    /// Frees the graph of a long way once nobody will ask again: it takes hundreds of megabytes. That of a shorter trip
+    /// stays for `detours` during guidance, also without a connection.
     func release() { kept = nil }
+
+    /// So long a list waits for roads before it does without the time of a detour.
+    private static let patience = Duration.seconds(4)
+    /// Roads loaded to each side of a way to measure detours from it.
+    private static let detourM = 2000.0
+
+    /// Outside every region: by the roads of the trip, else by those around this piece alone. Throws `roads` if they take too long.
+    func detours(_ r: DetoursReq, online: Bool, country: String) async throws -> [Double?] {
+        for engine in [kept?.engine, previous?.1].compactMap({ $0 }) {
+            do { return try await engine.detours(r) } catch let e as CoreError where e.err == .outsideRegion {}
+        }
+        if !online { throw CoreError(err: .outsideRegion) }
+        // shortcut: without the hours of gates and parks, the figure would wait for another service; load them once walkers miss it.
+        let store = store
+        let (answers, feed) = AsyncStream.makeStream(of: Data?.self)
+        let load = Task {
+            var packet: Data?
+            if let cells = try? RoadCell.beside(r.line, radius: Self.detourM) {
+                packet = try? await store.packet(cells, profile: r.profile, country: country)
+            }
+            feed.yield(packet)
+        }
+        // No task group: it would wait for a download that does not stop at once.
+        let clock = Task {
+            try? await Task.sleep(for: Self.patience)
+            feed.yield(nil)
+        }
+        defer {
+            load.cancel()
+            clock.cancel()
+        }
+        var answer = answers.makeAsyncIterator()
+        guard let packet = await answer.next() ?? nil else { throw CoreError(err: .roads) }
+        // On its own: the trip's roads stay for the next question about it.
+        return try await Core(packet: packet).detours(r)
+    }
 
     func warm(_ at: LatLon) async {
         guard let id = try? RoadCell.containing(at) else { return }
@@ -184,20 +255,25 @@ actor RoadPlanner {
                         let cells = try RoadCell.corridor(points, loopRadius: radius, wide: wide)
                         // A broad strip with every small road outgrows a phone: the way over land keeps only the big ones far off.
                         if radius == nil && cells.count > Self.thinFrom { break }
-                        let parts = try await store.sections(cells) { progress($0 * 0.95) }
-                        var packet = try RoadStore.packet(cells, parts, profile: profile, country: country)
+                        var packet = try RoadStore.packet(cells, try await store.sections(cells) { progress($0 * 0.95) },
+                                                          profile: profile, country: country)
                         // Gates and parks close for whoever walks or rides there.
                         if profile != .car { packet.append(await hoursSection(cells, near: try points.map { try RoadCell.containing($0) }, fetch: hours)) }
                         try Task.checkCancellation()
                         progress(Self.computing)
+                        var hasher = Hasher()
+                        packet.withUnsafeBytes { hasher.combine(bytes: $0) }
+                        let hash = hasher.finalize()
                         let engine: Core
-                        if let previous, previous.0 == packet {
+                        if let previous, previous.0 == hash {
                             engine = previous.1
                         } else {
                             previous = nil
                             engine = try Core(packet: packet)
-                            previous = (packet, engine)
+                            previous = (hash, engine)
                         }
+                        // The engine has read it, and the search needs the memory.
+                        packet = Data()
                         try Task.checkCancellation()
                         let answer = try await run(engine)
                         guard !answer.routes.isEmpty else { throw CoreError(err: .noRoute) }
@@ -255,6 +331,7 @@ actor RoadPlanner {
             }
             if profile != .car { packet.append(await hoursSection(ids, near: full, fetch: hours)) }
             let engine = try Core(packet: packet)
+            packet = Data()
             try Task.checkCancellation()
             var answer: Routes?
             do {

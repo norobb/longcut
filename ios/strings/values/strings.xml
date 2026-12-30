@@ -1,6 +1,6 @@
 <resources>
     <string name="guide_turn_desc">%1$s, in %2$s</string>
-    <string name="location_why">To plan from where you are and to guide you. Your exact location stays on your phone. With Live map and routes on, OpenFreeMap sees which map area you view, and BRouter (brouter.de) receives requests for road sections along your trip.</string>
+    <string name="location_why">To plan from where you are and to guide you. Your exact location stays on your phone. With Live map and routes on, OpenFreeMap sees which map area you view, and BRouter (brouter.de) receives requests for road sections along your trip. With online search on, a search along your way where you have no downloaded map sends Photon up to three points ahead on it, rounded to about 10 km.</string>
     <string name="mic_why">To say a destination or a wish instead of typing it.</string>
     <string name="speech_why">To turn what you say into text.</string>
     <string name="map_label">Map</string>

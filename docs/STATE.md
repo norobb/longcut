@@ -46,6 +46,12 @@ Read first: `BRIEF.md`, `DESIGN-LANGUAGE.md`, `ARCHITECTURE.md`. Evidence in `re
 - The widget “Where to?” is a phone widget. Android Auto had no public widgets for other apps on 2026-12-27; Google has announced them, built with Glance.
 - On by default: online search, photos and reviews, update check. Short Google links have no switch: they are asked for when one is used. Everything else on the network is off by default, also live map and routes: the owner decided on 2026-12-28 that people opt in (welcome, hint on the home screen, settings). A saved choice survives. README, website, the location permission text and the privacy text in the settings say so; update them there when this changes.
 
+## New on 2026-12-30, after 1.5.1
+- Search along the route while guided, with the detour each stop costs (core method `detours`), and adding it as a stop: phone, Android Auto, iPhone, CarPlay. Without a downloaded region Photon is asked around up to three rounded points, only with online search on; roads for the detour come from BRouter only with live map and routes on. A new route that would leave out the stop asked for is treated as a failure.
+- Speed cameras on the map also without a route, only with a downloaded region and only where the law allows it.
+- Roundabouts: the angle is measured from the middle of the ring, and the signs show it in steps of 45°.
+- Long routes: traffic reports are matched through a grid (`RouteIndex` in `nav/Drive.kt` and `Nav/Drive.swift`), and more work runs off the screen's thread (see the journal).
+
 ## Route selection
 - “Most scenic” looks for detours via scenic places. By car at most 1.4 · t + 5 min, otherwise 1.6 · t + 15 min, never more than 45 min extra.
 - Paths that run back close alongside themselves are penalised. A route that is worse in everything is dropped.
@@ -67,6 +73,7 @@ Read first: `BRIEF.md`, `DESIGN-LANGUAGE.md`, `ARCHITECTURE.md`. Evidence in `re
 - App Links: `.well-known/assetlinks.json` lives in the repo norobb.github.io. For a Play release, Google's signing certificate has to be added there.
 
 ## Unverified
+- Everything under “New on 2026-12-30” has not run on a phone or in a car. The iPhone app had never been built with Xcode with these changes before CI; its logic tests ran on Linux, without the views.
 - 2026-12-29, the owner: the Android app is fully tested in everyday use, including battery, TalkBack, Google sign-in, AI and TomTom with real keys; the iPhone app only a little so far.
 - Tried on an Android 16 emulator on 2026-12-27 (Dénia, made-up fixes): point, saving, parking, places in view, compass with a turned sensor, a drive with missed turns, turns ahead, and the car's map surface in the debug gallery (`car-map`, `car-map-off`, `car-map-routes`, 160 dpi). The emulator's own GL translator draws no map symbols, also with older versions; ANGLE does (`settings put global angle_gl_driver_selection_pkgs`).
 - The new voice phrases and the choice of system voices by ear. The texts in the seven languages besides English, German and Spanish have not been read by a native speaker.

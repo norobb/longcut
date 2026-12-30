@@ -32,6 +32,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.ui.NavDisplay
@@ -44,6 +45,7 @@ import io.github.norobb.longcut.data.canLocate
 import io.github.norobb.longcut.map.MapRoute
 import io.github.norobb.longcut.map.Position
 import io.github.norobb.longcut.map.Traffic
+import io.github.norobb.longcut.map.drawnFrom
 import io.github.norobb.longcut.map.meters
 import io.github.norobb.longcut.nav.mark
 import kotlinx.coroutines.Dispatchers
@@ -59,10 +61,13 @@ import io.github.norobb.longcut.ui.home.HomeOverlay
 import io.github.norobb.longcut.ui.place.PlacePage
 import io.github.norobb.longcut.ui.place.PlacesOverlay
 import io.github.norobb.longcut.ui.place.placeMark
+import io.github.norobb.longcut.ui.place.stopMark
 import io.github.norobb.longcut.ui.regions.RegionsPage
 import io.github.norobb.longcut.ui.route.PlanOverlay
 import io.github.norobb.longcut.ui.route.rememberReveal
 import io.github.norobb.longcut.ui.search.SearchPage
+import io.github.norobb.longcut.nav.allowedCameras
+import io.github.norobb.longcut.nav.countriesAt
 import io.github.norobb.longcut.nav.mapCameras
 import io.github.norobb.longcut.nav.mapTraffic
 import io.github.norobb.longcut.ui.settings.DrivePage
@@ -103,6 +108,8 @@ fun Root(m: AppModel) {
     val to = guide?.session?.to ?: plan?.to
 
     val places = if (mode == Mode.BROWSE) m.mapPlaces else emptyList()
+    val stops = m.stopSearch?.takeIf { mode == Mode.GUIDE }?.ahead(guide?.view?.state?.m ?: 0.0).orEmpty()
+    val res = LocalResources.current
     // One's own places and the parked car; during guidance only the car, which one may be walking to.
     val own = when (mode) {
         Mode.BROWSE -> m.store.favourites().map { Mark(it.at, "saved", it.name) }
@@ -132,7 +139,18 @@ fun Root(m: AppModel) {
         m.updater.check(manual = false, m.settings)
         m.updateRegions()
     }
-    LaunchedEffect(m.settings.cameraList) { withContext(Dispatchers.IO) { m.updateCameras() } }
+    LaunchedEffect(m.regions, m.settings.cameraList) {
+        val regions = m.regions ?: return@LaunchedEffect
+        m.loadCameras(regions)
+        // The map does not wait for the list from the net.
+        if (withContext(Dispatchers.IO) { m.updateCameras() }) m.loadCameras(regions)
+    }
+    val known by m.cameras.collectAsState()
+    val at = guide?.view?.at ?: m.here?.at
+    val cameras = remember(known, at?.let { countriesAt(known.first, it) }, m.settings.cameraWarn, guide?.session?.profile ?: m.settings.profile) {
+        if (at == null || (guide?.session?.profile ?: m.settings.profile) != Profile.CAR) emptyList()
+        else allowedCameras(known.second, known.first, at, m.settings::warnsAt).mapCameras()
+    }
     // The settings page shows the dialog itself; two would lie on top of each other.
     if (mode == Mode.BROWSE && m.pages.last() != Page.Settings) UpdateDialog(m.updater)
 
@@ -140,18 +158,19 @@ fun Root(m: AppModel) {
         LongcutMap(
             map, m.maps, Modifier.fillMaxSize(),
             routes = when (mode) {
-                Mode.GUIDE -> listOfNotNull(guide?.offer?.route?.let { MapRoute(it, false) }, MapRoute(shown!!, true, from = guide?.view?.state?.m ?: 0.0))
+                Mode.GUIDE -> listOfNotNull(guide?.offer?.route?.let { MapRoute(it, false) }, MapRoute(shown!!, true, from = drawnFrom(guide?.view?.state?.m ?: 0.0, shown.lenM)))
                 Mode.ARRIVED -> listOf(MapRoute(shown!!, true))
                 Mode.PLAN -> plan!!.routes.mapIndexed { i, r -> MapRoute(r, i == plan.picked, to = if (i == plan.picked) reveal else Double.MAX_VALUE, push = r === m.pushShown) }
                 Mode.BROWSE, Mode.PICK -> emptyList()
             },
-            marks = remember(shown, to, places, choice, plan?.via, own, point, look, guide?.session?.via, plan?.from, m.draftStart) {
+            marks = remember(shown, to, places, choice, plan?.via, own, point, look, guide?.session?.via, plan?.from, m.draftStart, stops, res) {
                 shown?.pois.orEmpty().map { Mark(it.at, "poi-${it.kind}", it.name) } + own.filter { o -> o.at != to?.at && o.at != point?.at || o.icon == "parked" } +
                     listOfNotNull((to?.at ?: choice?.first ?: point?.at)?.let { Mark(it, "pin", pin = true) }, look?.let { Mark(it, "look") }) + guide?.session?.via.orEmpty().map { Mark(it, "stop") } +
-                    listOfNotNull((plan?.from ?: m.draftStart)?.let { Mark(it.at, "start") }) + places.map(::placeMark) + plan?.via.orEmpty().map { Mark(it.at, "poi-attraction", it.name) }
+                    listOfNotNull((plan?.from ?: m.draftStart)?.let { Mark(it.at, "start") }) + places.map(::placeMark) + plan?.via.orEmpty().map { Mark(it.at, "poi-attraction", it.name) } + stops.map(res::stopMark)
             },
             onMark = { icon, at ->
                 // The tile's coordinates are rounded: the place is the one next to the tap.
+                if (mode == Mode.GUIDE) return@LongcutMap stops.minByOrNull { meters(it.place.at, at) }?.takeIf { meters(it.place.at, at) < 30 }?.let { m.stopAt(it.place) } != null
                 val own = (m.store.favourites() + listOfNotNull(m.parkedHit())).minByOrNull { meters(it.at, at) }?.takeIf { meters(it.at, at) < 30 }
                 if (mode == Mode.BROWSE && (icon == "saved" || icon == "parked") && own != null) { m.point = own; true } else false
             },
@@ -162,7 +181,7 @@ fun Root(m: AppModel) {
             onPick = if (mode == Mode.PICK) ({ at, ring -> choice = (ring?.let(::centroid) ?: at) to ring.orEmpty() }) else null,
             picked = choice?.second.orEmpty(),
             onSpace = { if (mode == Mode.BROWSE && m.pages.size == 1) m.open(Page.Space) },
-            onlineMap = m.settings.onlineMap, traffic = if (guide != null) guide!!.mapTraffic() else if (mode == Mode.PLAN && m.settings.liveTraffic && m.settings.profile == Profile.CAR) live.events.map { Traffic(it.line, it.mark) } else emptyList(), cameras = guide?.mapCameras().orEmpty(),
+            onlineMap = m.settings.onlineMap, traffic = if (guide != null) guide!!.mapTraffic() else if (mode == Mode.PLAN && m.settings.liveTraffic && m.settings.profile == Profile.CAR) live.events.map { Traffic(it.line, it.mark) } else emptyList(), cameras = cameras,
             onMoved = { Guide.following.value = false },
         )
         Position(map, guide, m.here)

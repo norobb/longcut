@@ -159,6 +159,17 @@ fun photonUrl(q: String, near: LatLon?, lang: String, limit: Int = 6, tag: Strin
     if (lang in setOf("de", "en", "fr")) append("&lang=").append(lang)
 }
 
+/** Around a point, in kilometres, and the most Photon gives. */
+const val NEAR_KM = 15
+const val NEAR_MOST = 50
+
+/** The places with an OSM [tag] within [NEAR_KM], nearest first; the point is rounded as everywhere. */
+fun photonNear(at: LatLon, tag: String, lang: String) = buildString {
+    append("https://photon.komoot.io/reverse?radius=$NEAR_KM&limit=$NEAR_MOST&osm_tag=").append(enc(tag))
+    coarse(at).let { append("&lat=").append(it[0]).append("&lon=").append(it[1]) }
+    if (lang in setOf("de", "en", "fr")) append("&lang=").append(lang)
+}
+
 /** Kommas verwirren den Dienst: ohne „Calle“ fände er dann keine Hausnummer. */
 fun cartoUrl(q: String) = "https://www.cartociudad.es/geocoder/api/geocoder/candidates?limit=10&q=" + enc(q.replace(Regex("[,\\s]+"), " ").trim())
 

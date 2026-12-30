@@ -194,10 +194,13 @@ fun PlanOverlay(m: AppModel, map: MapState) {
     plan.route?.takeIf { sharing }?.let { ShareSheet(it, plan.to?.name ?: stringResource(R.string.kind_round), { sharing = false }, profile = profile) }
 }
 
+/** A line of more points takes too long to write anew for every frame. */
+private const val REVEAL_MOST = 5_000
+
 /** Bis zu welchem Meter die gewählte Route gezeichnet wird; `Double.MAX_VALUE` = ganz. */
 @Composable
 fun rememberReveal(plan: Plan?): Double {
-    val route = plan?.takeIf { it.status == PlanStatus.READY }?.route
+    val route = plan?.takeIf { it.status == PlanStatus.READY }?.route?.takeIf { it.line.size <= REVEAL_MOST }
     val length = remember(route) { route?.let { running(it.line).lastOrNull() } ?: 0.0 }
     val drawn = remember(route) { Animatable(0f) }
     LaunchedEffect(drawn) {

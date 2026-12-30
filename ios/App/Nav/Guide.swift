@@ -26,6 +26,8 @@ struct GuideState: Equatable {
     var offer: Offer? = nil
     /// The destination shuts before one gets there, or soon after.
     var closing: String? = nil
+    /// For a few seconds: no way over the stop just asked for.
+    var failed = false
 
     /// A shared route that has not been reached yet: guidance only shows the way to its start.
     var approaching: Bool {
@@ -92,6 +94,8 @@ final class Guide {
     @ObservationIgnored var onState: ((GuideState?) -> Void)?
     /// The way just ended, until arrival and feedback are closed. Already saved in the store.
     var finished: Walk?
+    /// Start of the guidance ended while it was not running: whoever still holds its session does not go on with it.
+    @ObservationIgnored private var ended: Int?
     @ObservationIgnored private(set) var service: GuideService?
     @ObservationIgnored let core: Core
     @ObservationIgnored let store: Store
@@ -125,9 +129,8 @@ final class Guide {
     }
 
     /// When the app comes up: go on with an interrupted guidance or close a stale one.
-    func resume() {
-        if state != nil { return }
-        guard let session = store.session() else { return }
+    func resume(_ session: Session) {
+        if state != nil || session.started == ended { return }
         // Arrived but still there: the look back could not be saved last time.
         let arrived = session.state?.arrived == true
         if !arrived && !expired(session, wall()) { return start(session) }
@@ -142,13 +145,22 @@ final class Guide {
     }
 
     /// Ends a guidance that was interrupted and is not running: "end" on a Live Activity left behind.
-    func endInterrupted() {
-        guard state == nil, let s = store.session() else { return }
+    func endInterrupted() async {
+        guard let s = await store.session() else { return }
+        ended = s.started
+        if let state {
+            // It went on while its session was being read: it ends all the same, a new one does not.
+            if state.session.started == s.started { stop() }
+            return
+        }
         finished = record(s, arrived: s.state?.arrived == true, end: lastActive(s))
     }
 
     /// The answer to `GuideState.offer`.
     func answer(_ take: Bool) { service?.answer(take) }
+
+    /// Another stop on the way, see `GuideService.stopAt`.
+    func stopAt(_ at: LatLon) { service?.stopAt(at) }
 
     /// The mute button; kept for the next time.
     func voice(_ on: Bool) {
@@ -180,8 +192,7 @@ final class Guide {
             walk = Walk(id: s.started, end: end, profile: s.profile, to: s.to?.name ?? "", route: joined(s.done, s.route),
                         walkedM: s.walkedM, arrived: arrived, passedM: passed(s), shared: s.shared)
         }
-        // The session only goes once the look back is on the disk.
-        if walk.map({ store.save($0) }) ?? true { store.save(nil as Session?) }
+        if let walk { store.finish(walk) } else { store.save(nil as Session?) }
         return walk
     }
 }

@@ -23,6 +23,11 @@ private let APP_NAME = "Longcut"
     private var planning: Task<Void, Never>?
     private var searching: Task<Void, Never>?
     private var found: [CarRow] = []
+    /// What was last found on the way, for the list and the map; it holds for this route only.
+    private var onWay: (search: StopSearch, route: Route, stops: [Stop])?
+    /// The list last opened for it.
+    private var stopList: CPListTemplate?
+    private var typed = ""
 
     private var navigation: CPNavigationSession?
     private var trip: CPTrip?
@@ -80,7 +85,16 @@ private let APP_NAME = "Longcut"
                 self?.template.dismissPanningInterface(animated: true)
             }]
         } else if navigation != nil {
-            leading = [CPBarButton(title: text("guide_end")) { [weak self] _ in self?.model.stopGuide() }]
+            if !map.stops.isEmpty {
+                leading = [CPBarButton(title: text("close")) { [weak self] _ in self?.lookAtStops(false) }]
+                if let icon = UIImage(named: "ic_list") { trailing = [CPBarButton(image: icon) { [weak self] _ in self?.listStops() }] }
+            } else {
+                leading = [CPBarButton(title: text("guide_end")) { [weak self] _ in self?.model.stopGuide() }]
+                if swappable != nil, let words = UIImage(named: "ic_search"), let kinds = UIImage(named: "ic_fuel") {
+                    trailing = [CPBarButton(image: words) { [weak self] _ in self?.showSearch() },
+                                CPBarButton(image: kinds) { [weak self] _ in self?.showKinds() }]
+                }
+            }
         } else if busy || !choices.isEmpty {
             leading = [CPBarButton(title: text("cancel")) { [weak self] _ in self?.closePreview() }]
             if busy { trailing = [CPBarButton(title: text("route_loading"), handler: nil)] }
@@ -149,6 +163,74 @@ private let APP_NAME = "Longcut"
         ui.pushTemplate(CPListTemplate(title: APP_NAME, sections: sections), animated: true, completion: nil)
     }
 
+    // MARK: On the way
+
+    /// The guidance to which a stop can be added.
+    private var swappable: GuideState? { model.guide.state.flatMap { $0.session.swappable ? $0 : nil } }
+
+    private func showKinds() {
+        let rows = stopKinds(.car).map { kind in
+            item(CarRow(title: text(kind.label), icon: kind.icon)) { [weak self] in self?.findStops(StopSearch(kind: kind)) }
+        }
+        ui.pushTemplate(CPListTemplate(title: text("car_ahead"), sections: [CPListSection(items: rows)]), animated: true, completion: nil)
+    }
+
+    /// Of a kind or by words: the list comes at once, its rows when they are found.
+    private func findStops(_ search: StopSearch) {
+        if swappable != nil { look(for: search, into: open(search)) }
+    }
+
+    private func open(_ search: StopSearch) -> CPListTemplate {
+        let list = CPListTemplate(title: search.kind.map { text($0.label) } ?? search.q, sections: [])
+        stopList = list
+        ui.pushTemplate(list, animated: true, completion: nil)
+        return list
+    }
+
+    private func look(for search: StopSearch, into list: CPListTemplate) {
+        list.updateSections([CPListSection(items: [CPListItem(text: text("ai_waiting"), detailText: nil)])])
+        list.trailingNavigationBarButtons = []
+        onWay = nil
+        searching?.cancel()
+        searching = Task {
+            while let s = swappable {
+                let stops = await trips.along(s, search.kind, search.q, CPListTemplate.maximumItemCount)
+                if Task.isCancelled { return }
+                // Another route meanwhile: its metres are other ones.
+                if swappable?.session.route != s.session.route { continue }
+                onWay = (search, s.session.route, stops ?? [])
+                return fill(list, none: stops == nil ? "stop_unsearched" : "car_none_ahead")
+            }
+        }
+    }
+
+    // shortcut: distances and detours in an open list are those of its opening; renew them once people leave it open.
+    private func fill(_ list: CPListTemplate, none: String) {
+        guard let onWay else { return }
+        let rows = zip(onWay.stops, carStops(onWay.stops, model.guide.state?.view?.state.m ?? 0)).map { stop, row in
+            item(row) { [weak self] in
+                self?.model.guide.stopAt(stop.place.at)
+                self?.lookAtStops(false)
+            }
+        }
+        list.updateSections([CPListSection(items: rows.isEmpty ? [CPListItem(text: text(none), detailText: nil)] : rows)])
+        if !rows.isEmpty, let icon = UIImage(named: "ic_map") {
+            list.trailingNavigationBarButtons = [CPBarButton(image: icon) { [weak self] _ in self?.lookAtStops(true) }]
+        }
+    }
+
+    private func listStops() {
+        guard let onWay else { return }
+        fill(open(onWay.search), none: "car_none_ahead")
+    }
+
+    /// Back to the map: with what was found on it, or to the road.
+    private func lookAtStops(_ on: Bool) {
+        map.stops = on ? onWay?.stops ?? [] : []
+        if ui.topTemplate != template { ui.popToRootTemplate(animated: true, completion: nil) }
+        buttons()
+    }
+
     private func showSearch() {
         guard ready() else { return }
         let search = CPSearchTemplate()
@@ -159,6 +241,11 @@ private let APP_NAME = "Longcut"
     func searchTemplate(_ searchTemplate: CPSearchTemplate, updatedSearchText searchText: String,
                         completionHandler: @escaping ([CPListItem]) -> Void) {
         searching?.cancel()
+        typed = searchText.trimmingCharacters(in: .whitespaces)
+        if swappable != nil {
+            // One row that looks along the way; nothing is searched, or sent, with every letter.
+            return completionHandler(typed.isEmpty ? [] : [CPListItem(text: text("stop_search"), detailText: typed, image: UIImage(named: "ic_route"))])
+        }
         searching = Task {
             var hits: [Hit] = []
             var web = Web(q: searchText)
@@ -192,9 +279,14 @@ private let APP_NAME = "Longcut"
     func searchTemplate(_ searchTemplate: CPSearchTemplate, selectedResult item: CPListItem,
                         completionHandler: @escaping () -> Void) {
         completionHandler()
+        if swappable != nil { return findStops(StopSearch(q: typed)) }
         guard let i = item.userInfo as? Int, found.indices.contains(i), let hit = found[i].hit else { return }
         model.remember(hit)
         plan(to: hit, roundMin: nil)
+    }
+
+    func searchTemplateSearchButtonPressed(_ searchTemplate: CPSearchTemplate) {
+        if swappable != nil, !typed.isEmpty { findStops(StopSearch(q: typed)) }
     }
 
     private func plan(to: Hit?, roundMin: Int?) {
@@ -306,6 +398,17 @@ private let APP_NAME = "Longcut"
             return
         }
         if navigation == nil { begin(state) }
+        if let onWay, onWay.route != state.session.route {
+            self.onWay = nil
+            if let stopList, ui.topTemplate == stopList {
+                // The open list, and the map it leads to, are for the route as it is now.
+                map.stops = []
+                buttons()
+                look(for: onWay.search, into: stopList)
+            } else if !map.stops.isEmpty {
+                lookAtStops(false)
+            }
+        }
         update(state)
     }
 
@@ -367,7 +470,9 @@ private let APP_NAME = "Longcut"
         trip = nil
         card = nil
         maneuvers = []
-        buttons()
+        onWay = nil
+        // Search and list were about this way.
+        lookAtStops(false)
         if arrived { alert(text("guide_say_arrived"), [close(title: "close")]) }
     }
 
@@ -375,7 +480,8 @@ private let APP_NAME = "Longcut"
     func mapTemplateDidCancelNavigation(_ mapTemplate: CPMapTemplate) {
         navigation = nil
         model.stopGuide()
-        buttons()
+        onWay = nil
+        lookAtStops(false)
     }
 
     private func notice(_ change: CarAlertChange) {

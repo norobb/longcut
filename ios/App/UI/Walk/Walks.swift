@@ -14,8 +14,7 @@ struct WalksPage: View {
                 Waiting().frame(maxWidth: .infinity).padding(32)
             }
         }
-        // shortcut: read on the main thread; move to a background read if many walks make the page stall.
-        .onAppear { walks = model.store.walks() }
+        .task { walks = await model.store.walks() }
     }
 
     @ViewBuilder private func list(_ walks: [Walk]) -> some View {

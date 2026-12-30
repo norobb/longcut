@@ -53,12 +53,10 @@ import java.time.Instant
 import java.time.YearMonth
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 
 @Composable
 fun WalksPage(m: AppModel) {
-    val walks by produceState<List<Walk>?>(null) { value = withContext(Dispatchers.IO) { m.store.walks() } }
+    val walks by produceState<List<Walk>?>(null) { value = m.store.walks() }
     WalksContent(walks, onOpen = { m.open(Page.WalkDetail(it)) }, onBack = m::back)
 }
 

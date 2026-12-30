@@ -127,6 +127,32 @@ extension Turn {
     }
 }
 
+extension Step {
+    /// A roundabout as one drives round it, where that is known.
+    var icon: String {
+        guard turn == .roundabout, (1...360).contains(angle) else { return turn.icon }
+        return "ic_t_roundabout_\(min(max((angle + 22) / 45, 1), 8) * 45)"
+    }
+}
+
+/// "4 min quicker", "+3 min" or "same time".
+func differs(_ seconds: Double) -> String {
+    let min = (seconds / 60).rounded()
+    if min == 0 { return text("route_same") }
+    return min > 0 ? text("route_extra", minutes(min * 60)) : text("way_quicker", minutes(-min * 60))
+}
+
+/// What a stop costs: "+4 min", or, where no roads tell, how far beside the route it lies.
+func detour(_ s: Stop) -> String { s.extraS.map(differs) ?? text("stop_beside", distance(s.offM)) }
+
+/// "in 12 km, +4 min", `m` metres after the start of the route.
+func onTheWay(_ s: Stop, _ m: Double) -> String { text("stop_in", distance(max(0, s.m - m))) + ", " + detour(s) }
+
+/// What a row says below the name of a stop.
+func stopLines(_ s: Stop, _ m: Double) -> [String] {
+    [onTheWay(s, m), s.place.addr.isEmpty ? s.place.area : s.place.addr].filter { !$0.isEmpty }
+}
+
 /// Icon of search hits and places along the way.
 func placeIcon(_ kind: String) -> String {
     switch kind {

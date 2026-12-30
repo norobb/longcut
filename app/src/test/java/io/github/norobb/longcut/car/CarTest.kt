@@ -64,6 +64,7 @@ import io.github.norobb.longcut.nav.Guide
 import io.github.norobb.longcut.nav.GuideService
 import io.github.norobb.longcut.nav.instruction
 import io.github.norobb.longcut.ui.distance
+import io.github.norobb.longcut.ui.icon
 import io.github.norobb.longcut.nav.GuideState
 import io.github.norobb.longcut.nav.Offer
 import io.github.norobb.longcut.nav.request
@@ -108,9 +109,11 @@ private class Trips(var at: LatLon? = HERE, var fail: Err? = null) : CarTrips {
         return if (to == null) listOf(route(Kind.ROUND, roundMin!!)) else listOf(route(Kind.DIRECT, 10), route(Kind.SCENIC, 18), route(Kind.BALANCED, 13))
     }
     override suspend fun alternatives(s: GuideState) = listOf(route(Kind.SCENIC, 18), route(Kind.DIRECT, 8))
-    var stops = emptyList<Stop>()
-    var asked: Category? = null
-    override suspend fun places(c: Category, s: GuideState?): List<Stop> { asked = c; return stops }
+    var stops: List<Stop>? = emptyList()
+    var detour = 0.0
+    var asked: Pair<Category?, String>? = null
+    override suspend fun places(c: Category?, text: String, s: GuideState?, n: Int): List<Stop>? { asked = c to text; return stops?.take(n) }
+    override suspend fun detours(s: GuideState, places: List<Place>) = places.map { Stop(it, 700.0, 100.0, detour) }
 }
 
 private class Pane(ctx: Context) : MapPane {
@@ -157,6 +160,9 @@ class CarTest {
         // Die Bildschirme hängen am CarContext; dessen Lebenszyklus schiebt SessionController nicht mit.
         car.lifecycleOwner.registry.currentState = Lifecycle.State.RESUMED
         controller = SessionController(session, car, intent).moveToState(Lifecycle.State.RESUMED)
+        idle()
+        // The trip left behind is read off the main thread, and only then the car follows the guidance: wait for that read.
+        kotlinx.coroutines.runBlocking { app.store.session() }
         idle()
         return controller
     }
@@ -288,25 +294,114 @@ class CarTest {
     private fun org.robolectric.shadows.ShadowApplication.nextStartedServiceOf(action: String): Intent? =
         generateSequence { nextStartedService }.firstOrNull { it.action == action }
 
-    @Test fun `places on the way are listed, marked and become a stop`() {
-        val fuel = Place("1", "Fuel One", "fuel", at = listOf(38.842, 0.105), addr = "Street 1")
-        trips.stops = listOf(Stop(fuel, 900.0, 40.0))
+    private val fuel = Place("1", "Fuel One", "fuel", at = listOf(38.842, 0.105), addr = "Street 1")
+    private fun stopped() = shadowOf(app).nextStartedServiceOf(GuideService.STOP_AT)?.getDoubleArrayExtra(GuideService.AT)?.toList()
+
+    @Test fun `places on the way are listed with their detour, marked and become a stop`() {
+        trips.stops = listOf(Stop(fuel, 900.0, 40.0, 240.0), Stop(fuel.copy(id = "2", name = "Fuel Two", addr = ""), 1_200.0, 350.0))
         connect()
         guide()
         press(strip(), 1)
         assertTrue(top is CarAheadScreen)
         click(rows(template()).first { it.title.toString() == text(R.string.places_fuel) })
-        assertEquals(Category.FUEL, trips.asked)
-        assertEquals(listOf("Fuel One"), titles())
-        assertEquals("shop-FUEL", carPlaces.value.single().icon)
-        click(rows(template()).single())
-        assertTrue(top is CarRouteScreen)
-        click(rows(template()).last())
+        assertEquals(Category.FUEL to "", trips.asked)
+        assertEquals(listOf("Fuel One", "Fuel Two"), titles())
+        val far = app.getString(R.string.stop_in, app.resources.distance(900.0))
+        assertEquals(listOf("$far, +4\u00A0min", "Street 1"), rows(template())[0].texts.map { it.toString() })
+        // Without roads to tell there is no invented time.
+        assertTrue(rows(template())[1].texts.single().toString().endsWith(app.getString(R.string.stop_beside, app.resources.distance(350.0))))
+        assertEquals(listOf("shop-FUEL", "Fuel One, +4\u00A0min"), carPlaces.value.first().let { listOf(it.icon, it.name) })
+        click(rows(template()).first())
         assertTrue(top is CarGuideScreen)
-        assertEquals(fuel.at, shadowOf(app).nextStartedServiceOf(GuideService.STOP_AT)!!.getDoubleArrayExtra(GuideService.AT)!!.toList())
+        assertEquals(fuel.at, stopped())
         idle()
         template()
         assertTrue(carPlaces.value.isEmpty())
+    }
+
+    @Test fun `another route keeps the rows and renews the figures`() {
+        trips.stops = listOf(Stop(fuel, 900.0, 40.0, 240.0))
+        connect()
+        guide()
+        screens.push(CarStopsScreen(car, trips, Category.FUEL))
+        idle()
+        trips.stops = emptyList()
+        trips.detour = 600.0
+        guide(Kind.SCENIC)
+        assertEquals(listOf("Fuel One"), titles())
+        assertTrue(rows(template()).single().texts.first().toString().endsWith("+10\u00A0min"))
+    }
+
+    @Test fun `a way that was not searched is not empty`() {
+        connect()
+        guide()
+        for ((found, words) in listOf(emptyList<Stop>() to R.string.car_none_ahead, null to R.string.stop_unsearched)) {
+            trips.stops = found
+            screens.push(CarStopsScreen(car, trips, Category.FUEL))
+            idle()
+            assertEquals(text(words), (template() as ListTemplate).singleList!!.noItemsMessage.toString())
+        }
+    }
+
+    @Test fun `while guiding, words are looked for on the way first`() {
+        val callback = object : androidx.car.app.OnDoneCallback {}
+        trips.stops = listOf(Stop(fuel, 900.0, 40.0, 240.0))
+        connect()
+        guide()
+        press(strip(), 0)
+        (template() as SearchTemplate).searchCallbackDelegate.sendSearchTextChanged("Castell", callback)
+        idle()
+        val typed = (template() as SearchTemplate).itemList!!.items.map { it as Row }
+        assertEquals(listOf(text(R.string.stop_search), PLACE.name), typed.map { it.title.toString() })
+        click(typed[0])
+        assertTrue(top is CarStopsScreen)
+        assertEquals(null to "Castell", trips.asked)
+        template()
+        assertEquals(1, carPlaces.value.size)
+        screens.pop()
+        // The marks belong to the list one has left.
+        template()
+        assertTrue(carPlaces.value.isEmpty())
+        // Dictated or confirmed: at once.
+        (template() as SearchTemplate).searchCallbackDelegate.sendSearchSubmitted("Fuel", callback)
+        idle()
+        assertTrue(top is CarStopsScreen)
+        assertEquals(null to "Fuel", trips.asked)
+        click(rows(template()).single())
+        assertTrue(top is CarGuideScreen)
+        assertEquals(fuel.at, stopped())
+        // A shared route takes no stops: there the search is for destinations alone.
+        guide(shared = true)
+        press(strip(), 0)
+        (template() as SearchTemplate).searchCallbackDelegate.sendSearchSubmitted("Castell", callback)
+        idle()
+        assertEquals(PLACE.name, ((template() as SearchTemplate).itemList!!.items.single() as Row).title.toString())
+    }
+
+    @Test fun `while guiding, an empty search says why`() {
+        connect()
+        guide()
+        for ((offline, why) in listOf(true to R.string.search_online_failed, false to R.string.search_none)) {
+            trips.offline = offline
+            screens.push(CarSearchScreen(car, trips, "nowhere"))
+            idle()
+            assertEquals(listOf(text(R.string.stop_search), text(why)), (template() as SearchTemplate).itemList!!.items.map { (it as Row).title.toString() })
+        }
+    }
+
+    @Test fun `a destination found while guiding is offered as a stop first`() {
+        trips.detour = 180.0
+        connect()
+        guide()
+        screens.push(CarRouteScreen(car, trips, PLACE))
+        idle()
+        val first = rows(template()).first()
+        assertEquals(text(R.string.car_add_stop), first.title.toString())
+        assertTrue(first.texts[0].toString().endsWith("+3\u00A0min"))
+        assertEquals(4, rows(template()).size)
+        click(first)
+        assertTrue(top is CarGuideScreen)
+        assertEquals(PLACE.at, stopped())
     }
 
     @Test fun `without a stop the list says so`() {
@@ -325,9 +420,82 @@ class CarTest {
             traffic = listOf(LiveEvent("a", LiveKind.Accident, listOf(listOf(38.85, 0.1)), road = "N-332", source = "t")),
             cameras = listOf(Camera(listOf(38.82, 0.1), 80, m = 2_224.0)),
         )
-        val rows = car.warnings(s)
+        val rows = car.warnings(s, kotlinx.coroutines.runBlocking { io.github.norobb.longcut.nav.reportsAhead(s) })
         assertEquals(listOf(text(R.string.drive_camera), text(R.string.live_accident)), rows.map { it.title.toString() })
         assertTrue("N-332" in rows[1].texts.single().toString())
+    }
+
+    /** Lets what runs beside the screen's thread come back to it. */
+    private fun until(done: () -> Boolean) {
+        val end = System.currentTimeMillis() + 5_000
+        while (!done() && System.currentTimeMillis() < end) { Thread.sleep(5); idle() }
+        assertTrue(done())
+    }
+
+    @Test fun `the reports along the way are looked up beside the screen's thread`() {
+        connect()
+        guide()
+        Guide.state.value = Guide.state.value!!.copy(traffic = listOf(LiveEvent("a", LiveKind.Accident, listOf(PLACE.at), source = "t")))
+        screens.push(CarAheadScreen(car, trips))
+        until { !(template() as ListTemplate).isLoading }
+        assertEquals(text(R.string.live_accident), titles().first())
+    }
+
+    @Test fun `a trip that is over never comes back, and one under way does`() = kotlinx.coroutines.runBlocking {
+        val store = app.store
+        fun trip(started: Long, walked: Double) = io.github.norobb.longcut.data.Session(
+            route(Kind.DIRECT, 10), Profile.CAR, PLACE, io.github.norobb.longcut.core.NavState(m = walked, walkedM = walked), started,
+        )
+        fun walk(id: Long) = io.github.norobb.longcut.data.Walk(id, id + 1, Profile.CAR, "", route(Kind.DIRECT, 10), 500.0, true)
+        repeat(50) { store.save(trip(1, it.toDouble())) }
+        assertEquals(49.0, store.session()!!.walkedM, 0.0)
+        repeat(50) { store.save(trip(1, it.toDouble())) }
+        store.finish(trip(1, 50.0), walk(1))
+        assertNull(store.session())
+        assertEquals(walk(1), store.walk(1))
+        // The next one starts before the last one is written down.
+        store.finish(trip(1, 50.0), walk(1))
+        store.save(trip(2, 0.0))
+        assertEquals(2L, store.session()!!.started)
+        store.save(walk(1).copy(liked = true))
+        assertEquals(listOf(true), store.walks().map { it.liked })
+        store.delete(walk(1))
+        assertNull(store.walk(1))
+        // After the end of the process: the app is opened again.
+        store.save(trip(System.currentTimeMillis(), 700.0))
+        Guide.resume(app)
+        until { Guide.state.value != null }
+        assertEquals(700.0, Guide.state.value!!.session.walkedM, 0.0)
+        // One from last week is only written down.
+        Guide.state.value = null
+        store.save(trip(5, 700.0))
+        Guide.resume(app)
+        until { kotlinx.coroutines.runBlocking { store.session() == null } }
+        assertNull(Guide.state.value)
+        assertEquals(700.0, store.walk(5)!!.walkedM, 0.0)
+        store.delete(store.walk(5)!!)
+    }
+
+    @Test fun `a trip whose look back cannot be written stays`() = kotlinx.coroutines.runBlocking {
+        val store = app.store
+        val trip = io.github.norobb.longcut.data.Session(route(Kind.DIRECT, 10), Profile.CAR, PLACE, null, 9)
+        // A folder where the new file is to be written.
+        val inTheWay = java.io.File(app.filesDir, "walks/9.json.new").apply { mkdirs() }
+        store.save(trip)
+        store.finish(trip, io.github.norobb.longcut.data.Walk(9, 10, Profile.CAR, "", trip.route, 500.0, true))
+        assertEquals(9L, store.session()?.started)
+        assertNull(store.walk(9))
+        inTheWay.delete()
+        store.save(null as io.github.norobb.longcut.data.Session?)
+    }
+
+    @Test fun `an interrupted trip comes back beneath the destination the car asked for`() {
+        app.store.save(io.github.norobb.longcut.data.Session(route(Kind.DIRECT, 10), Profile.CAR, PLACE, null, System.currentTimeMillis()))
+        connect(Intent(androidx.car.app.CarContext.ACTION_NAVIGATE, Uri.parse("geo:38.8436,0.1108")))
+        until { screens.screenStack.any { it is CarGuideScreen } }
+        assertTrue(top is CarRouteScreen)
+        screens.pop()
+        assertTrue(top is CarGuideScreen)
     }
 
     @Test fun `a new route is announced in words while it is computed`() {
@@ -496,6 +664,15 @@ class CarTest {
         val s = Step(0, 0.0, Turn.ROUNDABOUT, "Carrer de la Mar", exit = 3, angle = 270)
         val m = maneuver(car, s)
         assertEquals(listOf(Maneuver.TYPE_ROUNDABOUT_ENTER_AND_EXIT_CCW_WITH_ANGLE, 3, 270), listOf(m.type, m.roundaboutExitNumber, m.roundaboutExitAngle))
+        // The picture says the same as the number.
+        fun picture(angle: Int) = s.copy(angle = angle).icon
+        assertEquals(
+            listOf(R.drawable.ic_t_roundabout_90, R.drawable.ic_t_roundabout_180, R.drawable.ic_t_roundabout_270, R.drawable.ic_t_roundabout_360, R.drawable.ic_t_roundabout),
+            listOf(90, 180, 270, 360, 0).map(::picture),
+        )
+        assertEquals(listOf(R.drawable.ic_t_roundabout_45, R.drawable.ic_t_roundabout_45, R.drawable.ic_t_roundabout_90, R.drawable.ic_t_roundabout_360), listOf(1, 67, 68, 338).map(::picture))
+        assertEquals(R.drawable.ic_t_roundabout_270, m.icon!!.icon!!.resId)
+        assertEquals(R.drawable.ic_t_roundabout_90, maneuver(car, s.copy(angle = 90)).icon!!.icon!!.resId)
         val session = io.github.norobb.longcut.data.Session(route(Kind.DIRECT, 10, listOf(s)), Profile.CAR, PLACE, null, 1)
         val told = trip(car, GuideState(session, view = NavView(HERE, 0.0, step = 0, stepDistM = 0.0, leftM = 1500.0, leftS = 600.0)))!!
         assertEquals("Carrer de la Mar", told.steps.single().road.toString())
@@ -723,7 +900,7 @@ class CarTest {
         idle()
         click(rows(template()).first())
         assertNotNull(Guide.state.value)
-        assertNull(app.store.session())
+        assertNull(kotlinx.coroutines.runBlocking { app.store.session() })
         controller.moveToState(Lifecycle.State.DESTROYED)
         assertNull(Guide.state.value)
         assertTrue(!Guide.simulating)

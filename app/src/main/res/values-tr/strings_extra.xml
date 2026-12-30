@@ -32,7 +32,7 @@
     <string name="search_missing">%1$s bu haritada yok</string>
     <string name="settings_internet">İnternet</string>
     <string name="settings_online">Çevrimiçi arama</string>
-    <string name="settings_online_hint">Yazdığınız metin, yaklaşık bölgeyle (yaklaşık 10 km) birlikte Photon’a gidebilir: haritalarınızda sonuç yoksa, varsa da bu adda bir yerleşim yeri aramak için. İspanya’daki adresler ayrıca CartoCiudad’a gider. Yapay zekâ aramasında, yapay zekânın metninizden çıkardığı arama metinleri de oraya gider.</string>
+    <string name="settings_online_hint">Yazdığınız metin, yaklaşık bölgeyle (yaklaşık 10 km) birlikte Photon’a gidebilir: haritalarınızda sonuç yoksa, varsa da bu adda bir yerleşim yeri aramak için. İspanya’daki adresler ayrıca CartoCiudad’a gider. Yapay zekâ aramasında, yapay zekânın metninizden çıkardığı arama metinleri de oraya gider. Çevrimiçi arama açıkken, indirilmiş haritanın olmadığı yerde yol boyunca arama yapmak, ilerideki en çok üç noktayı yaklaşık 10 km’ye yuvarlayarak Photon’a gönderir.</string>
     <string name="settings_places">Fotoğraflar ve yorumlar</string>
     <string name="settings_places_hint">Bir yer açıldığında konumu Wikimedia Commons ve Mangrove\'a gönderilir.</string>
     <string name="place_outside">İndirdiğiniz bölgelerin dışında.</string>

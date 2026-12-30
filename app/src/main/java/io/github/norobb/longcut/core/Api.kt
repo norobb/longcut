@@ -74,6 +74,19 @@ data class RouteReq(
     @SerialName("tz_s") val tzS: Int? = null,
 )
 
+/** [line] is the running route or a piece of it, untouched; with stops ahead ask once for each piece between them. At most 200 points in [at]. */
+@Serializable
+data class DetoursReq(
+    val profile: Profile,
+    val time: Long,
+    val line: List<LatLon>,
+    val at: List<LatLon>,
+    val live: List<Live> = emptyList(),
+    val avoid: List<Avoid> = emptyList(),
+    /** As in [RouteReq]. */
+    @SerialName("tz_s") val tzS: Int? = null,
+)
+
 /** Stau oder Sperrung als Linie in Fahrtrichtung. */
 @Serializable
 data class Live(val line: List<LatLon>, val closed: Boolean = false, @SerialName("delay_s") val delayS: Double = 0.0)

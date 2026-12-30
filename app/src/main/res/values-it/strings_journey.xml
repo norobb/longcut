@@ -45,6 +45,10 @@
     <string name="steps_now">Torna alla prossima svolta</string>
     <string name="guide_more">Svolte, altri percorsi, tappe</string>
     <string name="stop_hint">Tocca un luogo per fermarti lì.</string>
+    <string name="stop_search">Cerca lungo il percorso</string>
+    <string name="stop_in">tra %1$s</string>
+    <string name="stop_beside">a %1$s dal percorso</string>
+    <string name="stop_unsearched">Non è stato possibile cercare su tutto il percorso: manca una mappa scaricata e la ricerca online è disattivata, non ha risposto o ne conosce solo una parte.</string>
     <string name="voice_slow">Più lento</string>
     <string name="voice_fast">Più veloce</string>
     <string name="voice_auto">Voce di sistema: automatica</string>
@@ -56,7 +60,7 @@
     <string name="widget_places_description">Le tue mete più probabili, con un tocco.</string>
     <string name="widget_places_empty">Salva un luogo in Longcut e comparirà qui.</string>
     <string name="drive_camera_list">Elenco ufficiale degli autovelox in Spagna</string>
-    <string name="drive_camera_list_who">Aggiunge gli autovelox fissi e i tutor della DGT. L’elenco intero si carica una volta a settimana e resta qui; la DGT vede il tuo indirizzo IP, non dove guidi. Senza Catalogna e Paesi Baschi.</string>
+    <string name="drive_camera_list_who">Aggiunge gli autovelox fissi e i tutor della DGT. L’elenco intero si carica una volta a settimana e resta qui; la DGT vede il tuo indirizzo IP, non dove guidi. Senza Catalogna e Paesi Baschi. Mostrati e annunciati solo all’interno delle regioni scaricate.</string>
     <string name="guide_say_roundabout">Alla rotonda, prendi la %1$s uscita</string>
     <plurals name="saved_added">
         <item quantity="one">%d nuovo luogo salvato.</item>

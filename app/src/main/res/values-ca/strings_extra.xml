@@ -32,7 +32,7 @@
     <string name="search_missing">%1$s no és en aquest mapa</string>
     <string name="settings_internet">Internet</string>
     <string name="settings_online">Cerca en línia</string>
-    <string name="settings_online_hint">El text que escrius es pot enviar a Photon amb la zona aproximada (uns 10 km): si els teus mapes no tenen resultat i, si no, per buscar una població amb aquest nom. A Espanya, les adreces s’envien també a CartoCiudad. Amb la cerca amb IA, també s’hi envien els textos que la IA treu del teu.</string>
+    <string name="settings_online_hint">El text que escrius es pot enviar a Photon amb la zona aproximada (uns 10 km): si els teus mapes no tenen resultat i, si no, per buscar una població amb aquest nom. A Espanya, les adreces s’envien també a CartoCiudad. Amb la cerca amb IA, també s’hi envien els textos que la IA treu del teu. Amb la cerca en línia activada, cercar al llarg del recorregut on no tens cap mapa descarregat envia a Photon fins a tres punts més endavant, arrodonits a uns 10 km.</string>
     <string name="settings_places">Fotos i opinions</string>
     <string name="settings_places_hint">En obrir un lloc, la seva posició s\'envia a Wikimedia Commons i Mangrove.</string>
     <string name="place_outside">Fora de les regions que has baixat.</string>

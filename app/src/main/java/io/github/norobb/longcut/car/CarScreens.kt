@@ -48,6 +48,9 @@ import io.github.norobb.longcut.data.Session
 import io.github.norobb.longcut.data.Spot
 import io.github.norobb.longcut.data.canLocate
 import io.github.norobb.longcut.nav.Guide
+import io.github.norobb.longcut.nav.Stop
+import io.github.norobb.longcut.nav.place
+import io.github.norobb.longcut.ui.ahead
 import io.github.norobb.longcut.ui.distance
 import io.github.norobb.longcut.ui.label
 import io.github.norobb.longcut.ui.minutes
@@ -61,6 +64,8 @@ import io.github.norobb.longcut.ui.search.words
 import io.github.norobb.longcut.ui.text
 import io.github.norobb.longcut.widget.ROUND_MINUTES
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -241,11 +246,20 @@ class CarSearchScreen(ctx: CarContext, private val trips: CarTrips, private val 
         }
     }
 
+    /** While guiding to where a stop can be added, words are looked for on the way first. */
+    private val along get() = Guide.state.value?.session?.swappable == true
+
+    private fun searchAlong() = screenManager.push(CarStopsScreen(carContext, trips, null, query.trim()))
+
     override fun onGetTemplate(): Template {
+        carPlaces.value = emptyList()
         val b = SearchTemplate.Builder(object : SearchTemplate.SearchCallback {
             override fun onSearchTextChanged(searchText: String) { if (searchText != query) search(searchText, 300) }
             // Dictated or confirmed: now, even where the same text is still waiting for typing to rest.
-            override fun onSearchSubmitted(searchText: String) { if (searchText != query || busy) search(searchText, 0) }
+            override fun onSearchSubmitted(searchText: String) {
+                if (searchText != query || busy) search(searchText, 0)
+                if (along && searchText.isNotBlank()) searchAlong()
+            }
         }).setHeaderAction(Action.BACK).setShowKeyboardByDefault(start.isBlank()).setSearchHint(carContext.getString(R.string.search_hint)).setInitialSearchText(query)
         // A loading template in between makes hosts take the keyboard away while one types. So the old list stays,
         // and only a screen that has nothing at all to show waits.
@@ -261,8 +275,11 @@ class CarSearchScreen(ctx: CarContext, private val trips: CarTrips, private val 
         val list = ItemList.Builder()
         // Without the web the list may lack the very place: say so instead of "nothing found".
         val failed = web.failed && !busy
-        if (query.isNotBlank()) list.setNoItemsMessage(carContext.getString(if (busy) R.string.search_online_asking else if (failed) R.string.search_online_failed else message))
-        val shown = found.distinctBy { it.first.hit.at }.take(carContext.listLimit - if (failed) 1 else 0)
+        val note = carContext.getString(if (busy) R.string.search_online_asking else if (failed) R.string.search_online_failed else message)
+        if (query.isNotBlank()) list.setNoItemsMessage(note)
+        val onWay = along && query.isNotBlank()
+        if (onWay) list.addItem(row(carContext.getString(R.string.stop_search), ::searchAlong).addText(query.trim()).setImage(carContext.icon(R.drawable.ic_route, CarColor.DEFAULT)).setBrowsable(true).build())
+        val shown = found.distinctBy { it.first.hit.at }.take(carContext.listLimit - (if (failed) 1 else 0) - if (onWay) 1 else 0)
         shown.forEach { (s, source) ->
             list.addItem(
                 carContext.placeRow(s, source) { hit ->
@@ -271,7 +288,8 @@ class CarSearchScreen(ctx: CarContext, private val trips: CarTrips, private val 
                 },
             )
         }
-        if (failed && shown.isNotEmpty()) list.addItem(Row.Builder().setTitle(carContext.getString(R.string.search_online_failed)).build())
+        // The host shows its message only for a list without any row.
+        if (if (shown.isEmpty()) onWay else failed) list.addItem(Row.Builder().setTitle(note).build())
         return b.setItemList(list.build()).build()
     }
 }
@@ -279,6 +297,8 @@ class CarSearchScreen(ctx: CarContext, private val trips: CarTrips, private val 
 /** Routenwahl zu [to], ohne Ziel Rundwege von [roundMin] Minuten. */
 class CarRouteScreen(ctx: CarContext, private val trips: CarTrips, private val to: Hit?, private val roundMin: Int? = null) : Screen(ctx) {
     private var routes: List<Route>? = null
+    /** [to] as a stop of the running trip. */
+    private var stop: Stop? = null
     private var failed: Int? = null
 
     init { if (canLocate(ctx)) load() }
@@ -288,10 +308,15 @@ class CarRouteScreen(ctx: CarContext, private val trips: CarTrips, private val t
         failed = null
         lifecycleScope.launch {
             try {
-                val from = trips.here()
-                if (from == null) failed = R.string.route_no_location
-                else routes = trips.routes(from, to, roundMin).sortedBy { it.kind }
-                    .also { if (it.isEmpty()) failed = if (to == null) R.string.route_err_round else R.string.err_no_route }
+                coroutineScope {
+                    val guide = Guide.state.value?.takeIf { it.session.swappable }
+                    val detour = async { if (guide == null || to == null) null else trips.detours(guide, listOf(to.place())).firstOrNull() }
+                    val from = trips.here()
+                    if (from == null) failed = R.string.route_no_location
+                    else routes = trips.routes(from, to, roundMin).sortedBy { it.kind }
+                        .also { if (it.isEmpty()) failed = if (to == null) R.string.route_err_round else R.string.err_no_route }
+                    stop = detour.await()
+                }
             } catch (e: CoreError) {
                 failed = e.err.text
             }
@@ -323,6 +348,16 @@ class CarRouteScreen(ctx: CarContext, private val trips: CarTrips, private val t
         val base = (found.firstOrNull { it.kind == Kind.DIRECT } ?: found.minBy { it.durS }).durS
         val res = carContext.resources
         val list = ItemList.Builder()
+        val running = Guide.state.value
+        if (to != null && running?.session?.swappable == true) list.addItem(
+            row(res.getString(R.string.car_add_stop)) {
+                Guide.stopAt(carContext, to.at)
+                carContext.toGuidance()
+            }.setImage(carContext.icon(R.drawable.ic_route, CarColor.DEFAULT)).apply {
+                stop?.let { addText(res.ahead(it, running.view?.state?.m ?: 0.0)) }
+                running.session.to?.let { addText(res.getString(R.string.car_then_on, it.named(res).name)) }
+            }.build(),
+        )
         found.forEach { route ->
             val item = row(res.getString(route.kind.label)) { start(route) }
                 .addText("${res.minutes(route.durS)}, ${res.distance(route.lenM)}")
@@ -333,13 +368,6 @@ class CarRouteScreen(ctx: CarContext, private val trips: CarTrips, private val t
             }
             list.addItem(item.build())
         }
-        val running = Guide.state.value?.session
-        if (to != null && running?.swappable == true) list.addItem(
-            row(res.getString(R.string.car_add_stop)) {
-                Guide.stopAt(carContext, to.at)
-                carContext.toGuidance()
-            }.setImage(carContext.icon(R.drawable.ic_route, CarColor.DEFAULT)).apply { running.to?.let { addText(res.getString(R.string.car_then_on, it.named(res).name)) } }.build(),
-        )
         return carContext.mapList(title, Action.BACK) { setSingleList(list.build()) }
     }
 

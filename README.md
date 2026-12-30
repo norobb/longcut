@@ -1020,7 +1020,7 @@ No account needed, no tracker, no server of ours. Signing in with Google is opti
 
 | Feature | Out of the box | Talks to | What goes out |
 |---|:-:|---|---|
-| Online search: when the region has nothing fitting, for a town of the name typed, and for the AI search | on | [Photon](https://photon.komoot.io) | What you typed or the AI made of it, the app language, your position or the named town rounded to 0.1° |
+| Online search: when the region has nothing fitting, for a town of the name typed, and for the AI search | on | [Photon](https://photon.komoot.io) | What you typed or the AI made of it, the app language, your position or the named town rounded to 0.1°. A search along the route where no region lies: up to three points of the next 40 km, rounded to 0.1°, with the kinds of places or the words searched for |
 | Spanish house numbers, part of online search | on | [CartoCiudad](https://www.cartociudad.es) | The address you typed, sometimes with the town |
 | Photos and reviews, when a place page opens | on | [Wikimedia Commons](https://commons.wikimedia.org), [Mangrove](https://mangrove.reviews) | The place's coordinates |
 | Update check for the app and for your regions, at most daily at start; downloads on Wi-Fi | on | GitHub | Ordinary requests, among them for the regions you have |

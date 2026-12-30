@@ -68,16 +68,14 @@ import io.github.norobb.longcut.ui.AppModel
 import io.github.norobb.longcut.ui.distance
 import io.github.norobb.longcut.ui.minutes
 import io.github.norobb.longcut.ui.placeIcon
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.withContext
 
 @Composable
 fun WalkPage(m: AppModel, id: Long) {
     var walk by remember(id) { mutableStateOf<Walk?>(null) }
     var sharing by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(id) {
-        walk = withContext(Dispatchers.IO) { m.store.walks().firstOrNull { it.id == id } }
+        walk = m.store.walk(id)
         if (walk == null) m.back()
     }
     WalkContent(

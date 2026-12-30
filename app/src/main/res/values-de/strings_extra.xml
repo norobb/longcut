@@ -32,7 +32,7 @@
     <string name="search_missing">%1$s fehlt in dieser Karte</string>
     <string name="settings_internet">Internet</string>
     <string name="settings_online">Onlinesuche</string>
-    <string name="settings_online_hint">Dein Suchtext kann mit der groben Gegend (rund 10 km) an Photon gehen: wenn deine Karten nichts Passendes haben, und sonst, um nach einem Ort dieses Namens zu fragen. Adressen in Spanien gehen auch an CartoCiudad. Bei der KI-Suche gehen auch die Suchtexte dorthin, die die KI aus deinem macht.</string>
+    <string name="settings_online_hint">Dein Suchtext kann mit der groben Gegend (rund 10 km) an Photon gehen: wenn deine Karten nichts Passendes haben, und sonst, um nach einem Ort dieses Namens zu fragen. Adressen in Spanien gehen auch an CartoCiudad. Bei der KI-Suche gehen auch die Suchtexte dorthin, die die KI aus deinem macht. Ist die Onlinesuche an, schickt eine Suche entlang der Strecke, wo keine Karte geladen ist, bis zu drei Punkte davon voraus an Photon, auf rund 10 km gerundet.</string>
     <string name="settings_places">Fotos und Bewertungen</string>
     <string name="settings_places_hint">Beim Öffnen eines Orts geht seine Position an Wikimedia Commons und Mangrove.</string>
     <string name="place_outside">Außerhalb deiner geladenen Regionen.</string>

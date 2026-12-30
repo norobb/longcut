@@ -114,6 +114,8 @@ class GuideService : Service() {
     private var known = emptySet<String>()
     /** What the refused offer would have saved. */
     private var refusedS: Int? = null
+    /** Not before this another plan on a long way with no region here, see [worthPlanning]. */
+    private var costlyAfter = 0L
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -144,9 +146,6 @@ class GuideService : Service() {
             CHOOSE -> if (job != null) { intent.getStringExtra(KIND)?.let { k -> Kind.entries.find { it.name == k } }?.let(::choose); return START_STICKY }
             STOP_AT -> if (job != null) { intent.getDoubleArrayExtra(AT)?.toList()?.takeIf { it.size == 2 }?.let(::stopAt); return START_STICKY }
         }
-        // Neustart durch das System: Der Prozess ist neu, der Zustand liegt nur noch in der Session.
-        if (Guide.state.value == null) app.store.session()?.takeUnless { expired(it, System.currentTimeMillis()) }
-            ?.let { Guide.state.value = GuideState(it, voice = app.store.settings().voice) }
         try {
             // Muss auch dann kommen, wenn gleich wieder beendet wird.
             startForeground(ID, notification(Guide.state.value), ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION)
@@ -156,14 +155,24 @@ class GuideService : Service() {
             stopSelf()
             return START_NOT_STICKY
         }
-        if (Guide.state.value == null) { stopSelf(); return START_NOT_STICKY }
-        run()
+        if (Guide.state.value != null) run()
+        // Neustart durch das System: Der Prozess ist neu, der Zustand liegt nur noch in der Session.
+        else scope.launch {
+            val session = app.store.session()?.takeUnless { expired(it, System.currentTimeMillis()) }
+            // Set meanwhile: whoever did that has started the service too.
+            if (Guide.state.value != null) return@launch
+            if (session == null) return@launch stopSelf()
+            Guide.state.value = GuideState(session, voice = app.store.settings().voice)
+            run()
+        }
         return START_STICKY
     }
 
     private fun run() {
         job?.cancel()
         pending = null
+        camerasFor = null
+        costlyAfter = 0
         job = scope.launch {
             lastFix = SystemClock.elapsedRealtime()
             nav.withLock { restart() }
@@ -295,8 +304,8 @@ class GuideService : Service() {
         if (to != toldFor) told = 0
         lastArrival = now
         toldFor = to
-        val left = view.leftS + ahead(s.traffic, s.session.route.line, view.state.m).delayS
         scope.launch(job!!) {
+            val left = view.leftS + withContext(Dispatchers.Default) { ahead(s.traffic, s.session.route.line, view.state.m) }.delayS
             val key = KeyVault(File(filesDir, TOMTOM_FILE)).loadText().orEmpty()
             val hours = hoursOf(app.core, to, regions, app.store.settings().onlineMap, key) ?: return@launch
             val at = System.currentTimeMillis() / 1000 + left.toLong()
@@ -326,11 +335,11 @@ class GuideService : Service() {
         replace(fix, back = s.session.shared) { it.view?.offRoute == true }
     }
 
-    private suspend fun fresh(s: GuideState, fix: Fix, kind: Kind = s.session.route.kind, via: List<LatLon> = openVias(s.session)): Route? =
+    private suspend fun fresh(s: GuideState, fix: Fix, kind: Kind = s.session.route.kind, via: List<LatLon>? = null): Route? =
         try { app.ask(s, fix.at, kind, via).firstOrNull() } catch (_: CoreError) { null }
 
     /** Another way to the destination; shortens a scenic one that got far longer. */
-    private suspend fun other(s: GuideState, fix: Fix, kind: Kind, via: List<LatLon>, asked: Boolean): Route? {
+    private suspend fun other(s: GuideState, fix: Fix, kind: Kind, via: List<LatLon>?, asked: Boolean): Route? {
         // Whoever asked for this very way or stop gets it, however long it takes: the old way still holds.
         if (asked) return fresh(s, fix, kind, via)
         // Both at once: if the wished kind takes too long, the direct way is there already. What comes too late is dropped,
@@ -367,13 +376,16 @@ class GuideService : Service() {
         null
     }
 
+    /** One downloaded region holds the way between both. */
+    private fun local(a: LatLon, b: LatLon) = regions.any { it.contains(a) && it.contains(b) }
+
     /** A wrong turn on a long way with no region here: back to it a bit further on, not the whole of it anew. */
     private suspend fun rejoined(s: GuideState, fix: Fix, change: Change): Pair<Route, Double>? {
         // A new wish asks for a new way.
         if (change.kind != null || change.via != null || s.view?.offRoute != true) return null
         val line = s.session.route.line
         val end = line.lastOrNull() ?: return null
-        if (regions.any { it.contains(fix.at) && it.contains(end) }) return null
+        if (local(fix.at, end)) return null
         val to = wayBackOn(line, fix.at, s.session.state?.m ?: 0.0, openVias(s.session)) ?: return null
         // No lead: a way of one's own is shared whole.
         return leadBack(s, fix, to)?.let { it.first to 0.0 }
@@ -388,8 +400,10 @@ class GuideService : Service() {
         pending = change
         // Kind des laufenden Jobs: stirbt mit der Führung, hält aber die Standorte nicht auf.
         scope.launch(job!!) {
-            val found = if (back) leadBack(s, fix) else rejoined(s, fix, change)
-                ?: other(s, fix, change.kind ?: s.session.route.kind, change.via ?: openVias(s.session), asked = s.view?.offRoute != true)?.let { it to 0.0 }
+            val found = withContext(Dispatchers.Default) {
+                if (back) leadBack(s, fix) else rejoined(s, fix, change)
+                    ?: other(s, fix, change.kind ?: s.session.route.kind, change.via, asked = s.view?.offRoute != true)?.let { it to 0.0 }
+            }
             app.core.release()
             nav.withLock {
                 if (pending !== change) return@withLock
@@ -408,18 +422,23 @@ class GuideService : Service() {
                     return@withLock
                 }
                 val (route, lead) = found
-                val walked = head(cur.session.route, cur.session.state?.m ?: 0.0)
-                val session = cur.session.copy(route = route, state = carried(cur.session.state), done = joined(cur.session.done, walked), via = change.via ?: openVias(cur.session), lead = lead)
+                val (session, jam) = withContext(Dispatchers.Default) {
+                    val walked = head(cur.session.route, cur.session.state?.m ?: 0.0)
+                    cur.session.copy(route = route, state = carried(cur.session.state), done = joined(cur.session.done, walked), via = change.via ?: openVias(cur.session), lead = lead) to
+                        ahead(cur.traffic, route.line, 0.0).delayS
+                }
                 val view = try { app.core.navStart(route, session.profile, session.state) } catch (_: CoreError) { null }
+                if (view == null) restart()
+                // Read again after all that waiting. Ended or another trip meanwhile: the old one must not come back. Muted: stays so.
+                val live = Guide.state.value?.takeIf { it.session.started == cur.session.started } ?: return@withLock
                 if (view == null) {
-                    restart()
-                    Guide.state.value = cur.copy(rerouting = false)
+                    Guide.state.value = live.copy(rerouting = false)
                     return@withLock
                 }
-                baselineS = ahead(cur.traffic, route.line, 0.0).delayS
-                Guide.state.value = cur.copy(session = session, view = view, rerouting = false, cameras = emptyList(), alert = null, offer = null)
+                baselineS = jam
+                Guide.state.value = live.copy(session = session, view = view, rerouting = false, cameras = emptyList(), alert = null, offer = null)
                 if (!Guide.simulating) app.store.save(session)
-                if (cur.voice && !warningsOnly) announcer.say(getString(if (back) R.string.guide_to_shared else R.string.guide_new_route))
+                if (live.voice && !warningsOnly) announcer.say(getString(if (back) R.string.guide_to_shared else R.string.guide_new_route))
                 announcer.buzz(Buzz.TICK)
             }
             // Only now: whoever asks during the swap still finds what was asked for here.
@@ -450,23 +469,28 @@ class GuideService : Service() {
     }
 
     /** Blitzer zum aktuellen Standort. Liefert die Ansage, wenn gerade eine fällig ist. */
-    private suspend fun watch(s: GuideState): Pair<String, Boolean>? {
+    private fun watch(s: GuideState): Pair<String, Boolean>? {
         if (s.session.profile != Profile.CAR) return null
         val view = s.view ?: return null
         val route = s.session.route
         if (route !== camerasFor) {
             camerasFor = route
             alerts.reset()
-            val own = try { app.core.cameras(CameraReq(route = Line(route.line))) } catch (_: CoreError) { emptyList() }
-            cameras = if (!app.store.settings().cameraList) own else withContext(Dispatchers.Default) { withListed(own, app.cameraList.all(), route.line) }
+            cameras = emptyList()
+            // Along a long route this takes a while, and neither the next fix nor an announcement waits for it.
+            scope.launch(job!!) {
+                val own = try { app.core.cameras(CameraReq(route = Line(route.line))) } catch (_: CoreError) { emptyList() }
+                val all = if (!app.store.settings().cameraList) own else withContext(Dispatchers.Default) { withListed(own, app.cameraList.all(), route.line) }
+                if (route === camerasFor) cameras = all
+            }
         }
-        val on = app.store.settings().warnsAt(countryAt(regions, view.at))
+        val allowed = allowedCameras(cameras, regions, view.at, app.store.settings()::warnsAt)
         val fix = s.fix
         val kmh = (fix?.speed ?: 0.0) * 3.6
-        val alert = if (!on || s.aside || fix == null) null else alerts.next(
-            cameraPoints(cameras), view.state.m, kmh, limitAt(route, view.state.m).limitKmh, fix.elapsedMs / 1000.0,
+        val alert = if (allowed.isEmpty() || s.aside || fix == null) null else alerts.next(
+            cameraPoints(allowed), view.state.m, kmh, limitAt(route, view.state.m).limitKmh, fix.elapsedMs / 1000.0,
         )
-        Guide.state.value = (Guide.state.value ?: return null).copy(cameras = if (on) cameras else emptyList(), alert = alert)
+        Guide.state.value = (Guide.state.value ?: return null).copy(cameras = allowed, alert = alert)
         if (alert == null || !alert.playTone || alert.stage == AlertStage.Passed) return null
         announcer.buzz(Buzz.ALERT)
         val near = alert.stage == AlertStage.Near
@@ -485,9 +509,11 @@ class GuideService : Service() {
         val now = SystemClock.elapsedRealtime()
         if (s.aside || pending != null || now - lastTraffic < TRAFFIC_MS) return
         lastTraffic = now
-        val box = boxAhead(s.session.route.line, view.state.m) ?: return
-        app.motorways = roads(s.session.route, view.step)
         scope.launch(job!!) {
+            val box = withContext(Dispatchers.Default) {
+                app.motorways = roads(s.session.route, view.step)
+                boxAhead(s.session.route.line, view.state.m)
+            } ?: return@launch
             live.refresh(box)
             consider()
         }
@@ -500,16 +526,28 @@ class GuideService : Service() {
         val events = live.state.value.events
         val with = s.copy(traffic = events)
         Guide.state.value = with
-        val here = ahead(events, s.session.route.line, view.state.m)
+        val here = withContext(Dispatchers.Default) { ahead(events, s.session.route.line, view.state.m) }
+        if (Guide.state.value?.session?.route !== s.session.route) return
         baselineS = minOf(baselineS, here.delayS)
-        if (s.offer != null && here.known.isEmpty() && here.delayS < 120) Guide.state.value = with.copy(offer = null)
+        if (s.offer != null && here.known.isEmpty() && here.delayS < 120) Guide.state.value = Guide.state.value?.copy(offer = null)
         // Ein Rundweg hat kein Ziel, zu dem man anders käme.
         if (!s.session.swappable || s.offer != null) return
         val sudden = worthAsking(here, baselineS, known, view.leftS)
-        if (!sudden && !worthLooking(here)) return
-        val other = fresh(with, fix) ?: return
-        val saved = gain(here, view.leftS, ahead(events, other.line, 0.0), other.durS) ?: return
-        if (!sudden && !mayOffer(saved, refusedS)) return
+        // Roads from the net for all of a long way are hundreds of megabytes: not every few minutes, also not after a failure.
+        val costly = view.leftM >= LONG_M && !local(fix.at, s.session.route.line.last())
+        val now = SystemClock.elapsedRealtime()
+        if (!worthPlanning(sudden, here, baselineS, costly, rested = now >= costlyAfter)) return
+        if (costly) costlyAfter = now + COSTLY_REST_MS
+        val other = try { fresh(with, fix) } finally { app.core.release() } ?: return
+        val saved = gain(here, view.leftS, withContext(Dispatchers.Default) { ahead(events, other.line, 0.0) }, other.durS)
+        if (saved == null || !sudden && !mayOffer(saved, refusedS)) {
+            // Turned down on its merits: there is no need to ask about the same again. An offer is marked where it is made.
+            if (costly) {
+                baselineS = here.delayS
+                known = known + here.known
+            }
+            return
+        }
         nav.withLock {
             val cur = Guide.state.value ?: return
             if (cur.session.route !== s.session.route || pending != null || cur.view?.offRoute != false) return
@@ -604,7 +642,7 @@ class GuideService : Service() {
             else -> getString(R.string.guide_note_step, if (v.stepDistM < 20) getString(R.string.guide_now) else resources.distance(v.stepDistM), resources.instruction(step))
         }
         val text = s.offer?.let { resources.offerSentence(it) } ?: if (s.weakGps) getString(R.string.guide_weak_gps) else rest
-        val icon = if (v.offRoute && !s.approaching) R.drawable.ic_warning else step?.turn?.icon?.takeUnless { s.approaching } ?: R.drawable.ic_t_straight
+        val icon = if (v.offRoute && !s.approaching) R.drawable.ic_warning else step?.icon?.takeUnless { s.approaching } ?: R.drawable.ic_t_straight
         val short = if (s.aside) "" else if (v.stepDistM < 20) getString(R.string.guide_now) else resources.distance(v.stepDistM)
         val progress = (total - v.leftM.toInt()).coerceIn(0, total)
         return if (s.rerouting || s.aside || step == null) Lines(title, text, short, icon, progress, total)

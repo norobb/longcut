@@ -18,7 +18,7 @@ struct CarStep: Equatable {
 
     init(_ step: Step) {
         text = instruction(step)
-        icon = step.turn.icon
+        icon = step.icon
     }
 }
 
@@ -47,7 +47,7 @@ func carDestination(_ to: Hit?) -> String {
     return name.trimmingCharacters(in: .whitespaces).isEmpty ? text("kind_round") : name
 }
 
-enum CarAlertKind { case offer, camera }
+enum CarAlertKind { case offer, camera, failed }
 
 enum CarAlertChange: Equatable {
     case show(CarAlertKind, title: String, subtitle: String?)
@@ -58,6 +58,7 @@ enum CarAlertChange: Equatable {
 struct CarAlerts {
     private var offer: Offer?
     private var camera: String?
+    private var failed = false
 
     mutating func follow(_ s: GuideState?) -> [CarAlertChange] {
         var out: [CarAlertChange] = []
@@ -79,6 +80,10 @@ struct CarAlerts {
             } else {
                 out.append(.dismiss(.camera))
             }
+        }
+        if (s?.failed ?? false) != failed {
+            failed.toggle()
+            out.append(failed ? .show(.failed, title: text("err_internal"), subtitle: nil) : .dismiss(.failed))
         }
         return out
     }

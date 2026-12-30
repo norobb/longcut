@@ -31,7 +31,7 @@ let POI_KINDS = ["viewpoint", "beach", "park", "historic", "attraction", "water"
 let mapImageNames: [String] = POI_KINDS.flatMap { ["poi-\($0)", "poi-\($0)-done"] }
     + SHOP_ICONS.map { "shop-\($0)" }
     + TrafficKind.allCases.map { "traffic-\($0.rawValue)" }
-    + ["camera", "me", "me-dir", vehicleImageName, "start", "pin"]
+    + ["camera", "me", "me-dir", vehicleImageName, "start", "stop", "pin"]
 
 /// The marks of a route's highlights; those behind the metre `passed` light up, nil = not under way.
 func routeMarks(_ pois: [RoutePoi], passed: Double?) -> [Mark] {

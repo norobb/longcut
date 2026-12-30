@@ -82,6 +82,10 @@ internal data class RoadCell(val x: Int, val y: Int) {
             }
             return cells.sortedWith(compareBy({ it.y }, { it.x }))
         }
+
+        /** The sections a known way runs through, with [radius] metres to each side. */
+        fun beside(line: List<LatLon>, radius: Double): List<RoadCell> =
+            line.zipWithNext().flatMapTo(HashSet()) { (a, b) -> corridor(listOf(a, b), radius) }.sortedWith(compareBy({ it.y }, { it.x }))
     }
 }
 
@@ -327,11 +331,13 @@ internal class RoadStore(private val fetch: (RoadRange) -> RoadReply = ::fetchRa
 
     /**
      * [far] sections keep only their bigger roads. [have] spares a repeated plan the sections it has read.
-     * [progress] goes from 0 to 1 while the missing ones arrive.
+     * [progress] goes from 0 to 1 while the missing ones arrive. Gates and parks close for whoever walks or rides there:
+     * around [hoursNear], or around all sections if they are few, their hours come along.
      */
     suspend fun packet(
         ids: List<RoadCell>, profile: Profile, country: String,
-        have: MutableMap<RoadCell, ByteArray> = HashMap(), progress: (Float) -> Unit = {}, far: (RoadCell) -> Boolean = { false },
+        have: MutableMap<RoadCell, ByteArray> = HashMap(), progress: (Float) -> Unit = {}, hoursNear: List<RoadCell> = emptyList(),
+        far: (RoadCell) -> Boolean = { false },
     ): ByteArray = coroutineScope {
         val mode = when (profile) { Profile.FOOT -> 0; Profile.BIKE -> 1; Profile.CAR -> 2; Profile.SCOOTER -> 3 }
         val iso = country.uppercase().takeIf { it.length == 2 && it.all { c -> c in 'A'..'Z' } } ?: "--"
@@ -359,13 +365,15 @@ internal class RoadStore(private val fetch: (RoadRange) -> RoadReply = ::fetchRa
             }
         }.awaitAll()
         val total = 4 + ids.sumOf { 12 + have.getValue(it).size }
-        val packet = ByteBuffer.allocate(total).order(ByteOrder.LITTLE_ENDIAN)
+        // In the same array from the start: adding them later would hold all the roads twice.
+        val hours = if (profile == Profile.CAR || hoursNear.isEmpty()) byteArrayOf() else hoursSection(ids, hoursNear)
+        val packet = ByteBuffer.allocate(total + hours.size).order(ByteOrder.LITTLE_ENDIAN)
         packet.put(0).put(iso.encodeToByteArray()).put(mode.toByte())
         // The top bit of x marks a far section for the core.
         ids.forEach { id ->
             val data = have.getValue(id)
             packet.putInt(if (far(id)) id.x or Int.MIN_VALUE else id.x).putInt(id.y).putInt(data.size).put(data)
         }
-        packet.array()
+        packet.put(hours).array()
     }
 }

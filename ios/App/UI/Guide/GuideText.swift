@@ -55,7 +55,7 @@ func turnSign(_ s: GuideState) -> TurnSign {
     let step = s.session.route.steps[v.step]
     let now = !s.aside && v.stepDistM < NOW_M
     // "Now" flips the colours, so that one also sees it from the corner of the eye.
-    return TurnSign(point: step.turn.point, icon: step.turn.icon, big: now ? text("guide_now") : distance(v.stepDistM),
+    return TurnSign(point: step.turn.point, icon: step.icon, big: now ? text("guide_now") : distance(v.stepDistM),
                     action: turnText(step), look: now ? .now : .blaze)
 }
 

@@ -1,6 +1,7 @@
 package io.github.norobb.longcut.ui.guide
 
 import android.Manifest
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.ui.input.pointer.pointerInput
@@ -166,20 +167,34 @@ fun GuideOverlay(m: AppModel, map: MapState) {
         Guide.following.value = false
         s.session.route.line.getOrNull(s.session.route.steps[look].i)?.let { map.go(it, zoom = 17.0, tilt = 0.0) }
     }
-    LaunchedEffect(following) { if (following) m.lookStep = null }
+    LaunchedEffect(following) { if (following) { m.lookStep = null; m.stopSearch = null } }
     DisposableEffect(Unit) { onDispose { m.lookStep = null } }
     var more by rememberSaveable { mutableStateOf(false) }
-    if (more) MoreSheet(s, onClose = { more = false }, onShare = { sharing = true }, onStep = { m.lookStep = it })
+    if (more) MoreSheet(s, onClose = { more = false }, onShare = { sharing = true }, onStep = { m.lookStep = it }, onFind = { m.lookStep = null; m.findStops(it) })
+    val search = m.stopSearch
+    BackHandler(search != null && m.pages.size == 1, m::closeStops)
+    // Past the last hit there may be more: the search reached only so far.
+    val passed = search?.found?.isNotEmpty() == true && search.ahead(s.view?.state?.m ?: 0.0)?.isEmpty() == true
+    LaunchedEffect(search?.kind, search?.q, s.session.route, passed) { m.findStops(s) }
+    LaunchedEffect(search?.found) {
+        val hits = search?.found.orEmpty()
+        if (hits.isEmpty()) return@LaunchedEffect
+        // The list takes its height first; the map shows them all beside it.
+        delay(200)
+        inset?.let { map.inset = it.toIntArray() }
+        map.fit(hits.map { it.place.at } + listOf(s.place))
+    }
     GuideContent(
         s, following, look = look,
         onLook = { i -> if (i == null || i <= (s.view?.step ?: 0)) Guide.following.value = true else m.lookStep = i },
         onMore = { more = true },
-        lower = m.settings.headingUp,
+        lower = m.settings.headingUp && search == null,
         onVoice = { on -> Guide.voice(on); m.update { it.copy(voice = on) } },
         onStop = { Guide.stop(ctx) },
         onCenter = { Guide.following.value = true },
         onInset = { inset = it },
         onAnswer = { Guide.answer(ctx, it) },
+        panel = search?.let { q -> { StopsPanel(s, q, onStop = m::stopAt, onClose = m::closeStops) } },
     )
 }
 
@@ -252,11 +267,14 @@ fun GuideContent(
     onLook: (Int?) -> Unit = {},
     /** The own position in the lower third, to see far ahead; north up it stays in the middle. */
     lower: Boolean = true,
+    /** In place of the controls below, at most so high that the map stays in view. */
+    panel: (@Composable () -> Unit)? = null,
 ) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val land = maxWidth > maxHeight
         // Handy quer: wenig Höhe, also Anzeige nebeneinander und alles eine Nummer kleiner.
         val low = maxHeight < 500.dp
+        val screen = maxHeight
         val density = LocalDensity.current
         val w = with(density) { maxWidth.roundToPx() }
         val h = with(density) { maxHeight.roundToPx() }
@@ -274,8 +292,11 @@ fun GuideContent(
         Column(column, verticalArrangement = Arrangement.SpaceBetween, horizontalAlignment = Alignment.CenterHorizontally) {
             Box(Modifier.weight(1f, fill = false).widthIn(max = 600.dp).onSizeChanged { top = it }) { Signpost(s, land, low, onAnswer, look, onLook) }
             Column(Modifier.widthIn(max = 600.dp).onSizeChanged { bottom = it }, horizontalAlignment = Alignment.CenterHorizontally) {
-                if (!land) Extras(s, following, onCenter)
-                Controls(s, land, low, now, armed, onVoice, onStop, onMore)
+                if (panel != null) Box(Modifier.heightIn(max = screen * if (land) 0.6f else 0.4f)) { panel() }
+                else {
+                    if (!land) Extras(s, following, onCenter)
+                    Controls(s, land, low, now, armed, onVoice, onStop, onMore)
+                }
             }
         }
         // Quer ist links kein Platz mehr: Warnung und Vorschlag stehen rechts oben, der Rest rechts unten.
@@ -332,12 +353,12 @@ private fun Signpost(s: GuideState, land: Boolean, low: Boolean, onAnswer: (Bool
                 TurnPlate(point(angle), R.drawable.ic_t_straight, angle, res.distance(s.toStart), stringResource(R.string.guide_to_start), low)
             }
             off -> {
-                val angle = wayBack(route.line, s.fix?.at ?: v.at, s.heading).toFloat()
+                val angle = wayBack(route.line, s.fix?.at ?: v.at, s.heading, v.state.m).toFloat()
                 TurnPlate(point(angle), R.drawable.ic_t_straight, angle, res.distance(v.offM), stringResource(R.string.guide_off_route), low, Sign.rowan, Sign.ground)
             }
             step != null -> Box(Modifier.leafing(look ?: v.step, v.step, route.steps.lastIndex, onLook)) {
                 TurnPlate(
-                    point(step.turn), step.turn.icon, 0f, if (now) stringResource(R.string.guide_now) else res.distance(far), res.turnText(step), low,
+                    point(step.turn), step.icon, 0f, if (now) stringResource(R.string.guide_now) else res.distance(far), res.turnText(step), low,
                     // „Jetzt“ kippt die Farben, damit man es auch aus dem Augenwinkel sieht. A later turn is no order yet: a quiet board.
                     if (now) Sign.ink else if (look != null) Sign.sheet else Sign.blaze, if (now) Sign.ground else if (look != null) Sign.ink else Sign.onBlaze,
                 )
@@ -479,7 +500,7 @@ private fun Then(next: Step) {
     val res = LocalContext.current.resources
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.semantics(mergeDescendants = true) {}) {
         Text(stringResource(R.string.guide_then), style = MaterialTheme.typography.titleMedium)
-        Icon(painterResource(next.turn.icon), null, Modifier.size(32.dp))
+        Icon(painterResource(next.icon), null, Modifier.size(32.dp))
         Text(res.turnText(next), style = MaterialTheme.typography.titleMedium)
     }
 }

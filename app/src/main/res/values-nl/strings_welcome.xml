@@ -15,7 +15,7 @@
     <string name="welcome_permission_title">Mag Longcut mee?</string>
     <string name="welcome_permission_body">Je kunt op allebei nee zeggen en toch routes plannen.</string>
     <string name="welcome_location">Locatie</string>
-    <string name="welcome_location_why">Om te plannen vanaf waar je bent en je te leiden. Je exacte locatie blijft op je telefoon. Staat ‘Livekaart en routes’ aan, dan ziet OpenFreeMap welk deel van de kaart je bekijkt en krijgt BRouter (brouter.de) verzoeken om wegdelen langs je route. Voor openingstijden ziet Overpass (OpenStreetMap) ongeveer waar je bestemming is en, te voet of op de fiets, je route. Staan die er niet, dan haalt Longcut de website van je bestemming op.</string>
+    <string name="welcome_location_why">Om te plannen vanaf waar je bent en je te leiden. Je exacte locatie blijft op je telefoon. Staat ‘Livekaart en routes’ aan, dan ziet OpenFreeMap welk deel van de kaart je bekijkt en krijgt BRouter (brouter.de) verzoeken om wegdelen langs je route. Voor openingstijden ziet Overpass (OpenStreetMap) ongeveer waar je bestemming is en, te voet of op de fiets, je route. Staan die er niet, dan haalt Longcut de website van je bestemming op. Met online zoeken aan stuurt zoeken langs de route, waar je geen kaart hebt gedownload, maximaal drie punten verderop naar Photon, afgerond op ongeveer 10 km.</string>
     <string name="welcome_location_allow">Locatie toestaan</string>
     <string name="welcome_location_denied">Niet toegestaan. Kies zelf je startpunt of sta het later toe in de Android-instellingen. Begeleiding vraagt precieze locatie.</string>
     <string name="welcome_notify">Meldingen</string>

@@ -38,8 +38,6 @@ import io.github.norobb.longcut.core.RoutePoi
 import io.github.norobb.longcut.data.Walk
 import io.github.norobb.longcut.data.forget
 import io.github.norobb.longcut.data.learn
-import io.github.norobb.longcut.map.cut
-import io.github.norobb.longcut.map.running
 import io.github.norobb.longcut.ui.AppModel
 import io.github.norobb.longcut.ui.Sign
 import io.github.norobb.longcut.ui.beautyColor
@@ -89,17 +87,29 @@ private fun DrawScope.line(points: List<LatLon>, at: (LatLon) -> Offset, color: 
     drawPath(path, color, style = Stroke(width, cap = StrokeCap.Round, join = StrokeJoin.Round, pathEffect = dash))
 }
 
+/** As much of a way as a small picture can show: at most about [most] points, in pieces with their beauty. */
+fun shape(route: Route, most: Int = 200): List<Pair<Int, List<LatLon>>> {
+    val step = route.line.size / most + 1
+    var start = route.segs.firstOrNull()?.i ?: 0
+    return route.segs.mapIndexedNotNull { n, s ->
+        val end = route.segs.getOrNull(n + 1)?.i ?: route.line.lastIndex
+        // Too short to be seen: it becomes part of the next one.
+        if (end - start < step && n < route.segs.lastIndex) return@mapIndexedNotNull null
+        val part = route.line.subList(start, end + 1)
+        start = end
+        s.beauty to part.filterIndexed { i, _ -> i % step == 0 || i == part.lastIndex }
+    }
+}
+
 /** Die Form eines Wegs, nach Schönheit eingefärbt. Rein dekorativ, der Text daneben trägt die Angaben. */
 @Composable
 fun RouteShape(route: Route, modifier: Modifier = Modifier) {
     val colors = Sign
-    val parts = remember(route) {
-        val at = running(route.line)
-        route.segs.mapIndexed { n, s -> s.beauty to cut(route.line, at, at[s.i], at[route.segs.getOrNull(n + 1)?.i ?: route.line.lastIndex]) }
-    }
+    val parts = remember(route) { shape(route) }
     Canvas(modifier) {
-        if (route.line.size < 2) return@Canvas
-        val at = projector(route.line, 4.dp.toPx())
+        val all = parts.flatMap { it.second }
+        if (all.size < 2) return@Canvas
+        val at = projector(all, 4.dp.toPx())
         parts.forEach { (b, p) -> line(p, at, beautyColor(b, colors), 4.dp.toPx()) }
     }
 }

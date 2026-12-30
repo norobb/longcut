@@ -15,7 +15,7 @@ struct LongcutApp: App {
         _model = State(initialValue: model)
         CrashLog.shared.keep { model.crashFound() }
         // Also when iOS starts the app for a button of the Live Activity.
-        GuideIntent.handler = { model.guideAction($0) }
+        GuideIntent.handler = { await model.guideAction($0) }
     }
 
     var body: some Scene {

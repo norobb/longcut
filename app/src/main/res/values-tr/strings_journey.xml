@@ -45,6 +45,10 @@
     <string name="steps_now">Sıradaki dönüşe geri git</string>
     <string name="guide_more">Dönüşler, diğer yollar, duraklar</string>
     <string name="stop_hint">Orada durmak için bir yere dokun.</string>
+    <string name="stop_search">Rota boyunca ara</string>
+    <string name="stop_in">%1$s sonra</string>
+    <string name="stop_beside">rotanın %1$s yanında</string>
+    <string name="stop_unsearched">Yolun tamamı aranamadı: indirilmiş harita eksik, çevrimiçi arama da kapalı, yanıt vermedi ya da yalnızca bir kısmını biliyor.</string>
     <string name="voice_slow">Daha yavaş</string>
     <string name="voice_fast">Daha hızlı</string>
     <string name="voice_auto">Sistem sesi: otomatik</string>
@@ -56,7 +60,7 @@
     <string name="widget_places_description">En olası hedeflerin, tek dokunuşla.</string>
     <string name="widget_places_empty">Longcut’ta bir yer kaydet, burada görünsün.</string>
     <string name="drive_camera_list">İspanya’nın resmî radar listesi</string>
-    <string name="drive_camera_list_who">DGT’nin sabit radarlarını ve ortalama hız kontrollerini ekler. Tüm liste haftada bir yüklenir ve burada kalır; DGT IP adresini görür, nerede sürdüğünü değil. Katalonya ve Bask Ülkesi hariç.</string>
+    <string name="drive_camera_list_who">DGT’nin sabit radarlarını ve ortalama hız kontrollerini ekler. Tüm liste haftada bir yüklenir ve burada kalır; DGT IP adresini görür, nerede sürdüğünü değil. Katalonya ve Bask Ülkesi hariç. Yalnızca indirilmiş bölgelerin içinde gösterilir ve duyurulur.</string>
     <string name="guide_say_roundabout">Döner kavşakta %1$s çıkıştan çık</string>
     <plurals name="saved_added">
         <item quantity="one">%d yeni yer kaydedildi.</item>

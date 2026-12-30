@@ -3,8 +3,11 @@
 
 use crate::api::{Kind, LatLon, Profile, Route, RoutePoi, Seg, Speed, Step, Turn, Warn, Why};
 use crate::cost::{Ctx, bearing, dist};
-use crate::format::{Class, Edge, PoiKind, REV, feat, flag};
+use crate::format::{Class, Edge, PoiKind, REV, access, feat, flag};
 use crate::route::{Piece, Region, angle, bearing_deg, deg, project};
+
+/// So far from the ring its arms are looked at: behind the splitter islands, mostly before the next junction.
+const ARM_M: f64 = 30.0;
 
 /// A piece of edge with everything the following steps need.
 struct Part<'a> {
@@ -85,7 +88,7 @@ pub fn running(line: &[LatLon]) -> Vec<f64> {
 }
 
 /// Part of a line between two length fractions; `from > to` reverses the direction.
-fn cut(line: &[LatLon], from: f64, to: f64) -> Vec<LatLon> {
+pub(crate) fn cut(line: &[LatLon], from: f64, to: f64) -> Vec<LatLon> {
     if from > to {
         let mut v = cut(line, to, from);
         v.reverse();
@@ -265,15 +268,17 @@ fn steps(r: &Region, ctx: &Ctx, parts: &[Part], line: &[LatLon], at: &[f64]) -> 
         let text = |at: Option<u32>| at.map_or(String::new(), |at| r.g.string(at).to_string());
         Step { i: i as u32, m: at[i], turn, name: named(p), class: p.e.class, exit, angle: 0, ring_m: 0.0, exit_ref: text(sign.map(|s| s.exit)), destination: text(sign.map(|s| s.dest)), speeds: vec![] }
     };
-    let enters = |a: &Part, b: &Part| ctx.profile != Profile::Foot && !b.push && b.e.has(flag::ROUNDABOUT) && !a.e.has(flag::ROUNDABOUT);
+    let rings = |p: &Part| ctx.profile != Profile::Foot && !p.push && p.e.has(flag::ROUNDABOUT);
+    let enters = |a: &Part, b: &Part| rings(b) && !a.e.has(flag::ROUNDABOUT);
     let Some(first) = parts.first() else { return vec![] };
     let mut v = vec![step(0, Turn::Depart, first, 0)];
 
     // Where the last turn was done.
     let mut from = 0.0;
-    let mut k = 1;
+    // Whoever sets off in the middle of a roundabout, after a new route, still has to find the exit.
+    let mut k = usize::from(!rings(first));
     while k < parts.len() {
-        let (a, b) = (&parts[k - 1], &parts[k]);
+        let (a, b) = (&parts[k.saturating_sub(1)], &parts[k]);
         let m = at[b.i0];
         // Exits often branch off so flatly that the angle alone says nothing.
         let motorway = |p: &Part| p.e.class == Class::Motorway as u8 && !p.e.has(flag::MOTORWAY_LINK);
@@ -292,14 +297,18 @@ fn steps(r: &Region, ctx: &Ctx, parts: &[Part], line: &[LatLon], at: &[f64]) -> 
             continue;
         }
         let special = special(a, b, ctx);
-        if enters(a, b) {
+        if k == 0 || enters(a, b) {
             let mut exit = 0u8;
             let mut j = k;
             while j < parts.len() && parts[j].e.has(flag::ROUNDABOUT) {
                 let n = if parts[j].rev { parts[j].e.a } else { parts[j].e.b };
+                let leaves = parts.get(j + 1).is_some_and(|p| !p.e.has(flag::ROUNDABOUT));
                 if r.g.out(n).iter().any(|h| {
-                    let e = &r.g.edges()[(h.edge & !REV) as usize];
-                    !e.has(flag::ROUNDABOUT) && ctx.allowed(e, h.edge & REV != 0)
+                    let (e, rev) = (&r.g.edges()[(h.edge & !REV) as usize], h.edge & REV != 0);
+                    // Nobody behind the wheel counts a driveway or the way into a car park, unless that is where to go.
+                    // The streets of an industrial area are marked the same way, but have a name.
+                    let minor = ctx.profile == Profile::Car && e.class == Class::Service as u8 && e.access(rev) & access::CAR == 0 && r.g.string(e.name).is_empty();
+                    !e.has(flag::ROUNDABOUT) && ctx.allowed(e, rev) && (leaves || !minor)
                 }) {
                     exit = exit.saturating_add(1);
                 }
@@ -307,17 +316,14 @@ fn steps(r: &Region, ctx: &Ctx, parts: &[Part], line: &[LatLon], at: &[f64]) -> 
             }
             if j < parts.len() {
                 let end = at[parts[j].i0];
-                // Summed along the way: the directions at both ends cannot tell a very sharp first exit from turning back.
-                let ring = (b.i0 + 1..=parts[j].i0).filter(|i| at[*i] - at[i - 1] > 0.5).map(|i| bearing_deg(line[i - 1], line[i]));
+                // Seen from the middle: where entry and exit are lanes of their own, they bend away from the direction of the road.
                 // A turn or another ring close by is no part of this one.
-                let into = bearing_deg(point_at(line, at, if m - from > 1.0 { from.max(m - look) } else { (m - look).max(0.0) }), point_at(line, at, m));
+                let into = point_at(line, at, if m - from > 1.0 { from.max(m - ARM_M) } else { (m - ARM_M).max(0.0) });
                 let out = |to: f64| bearing_deg(point_at(line, at, end), point_at(line, at, to));
-                let stop = parts[j..].windows(2).map(|w| (w, at[w[1].i0])).take_while(|(_, p)| *p < end + look)
+                let stop = parts[j..].windows(2).map(|w| (w, at[w[1].i0])).take_while(|(_, p)| *p < end + ARM_M)
                     .find(|(w, p)| p - end > 1.0 && (enters(&w[0], &w[1]) || decision(r, ctx, &w[0], &w[1]) && angle(out(*p), after(*p)).abs() >= 30.0))
                     .map_or(total, |(_, p)| p);
-                let ways: Vec<f64> = std::iter::once(into).chain(ring).chain([out((end + look).min(stop))]).collect();
-                let turned: f64 = ways.windows(2).map(|w| angle(w[0], w[1])).sum();
-                let angle = (180.0 - turned).round().clamp(1.0, 360.0) as u16;
+                let angle = middle(r, ctx, b).filter(|_| k > 0).map_or(0, |c| around(c, into, &line[b.i0..=parts[j].i0], point_at(line, at, (end + ARM_M).min(stop))));
                 v.push(Step { angle, ring_m: (end - m) as f32, ..step(b.i0, Turn::Roundabout, &parts[j], exit) });
                 from = end;
             }
@@ -368,6 +374,45 @@ fn steps(r: &Region, ctx: &Ctx, parts: &[Part], line: &[LatLon], at: &[f64]) -> 
         limits(parts, at, &mut v);
     }
     v
+}
+
+/// Middle of the ring that begins with `first`, `None` if it does not close.
+fn middle(r: &Region, ctx: &Ctx, first: &Part) -> Option<LatLon> {
+    let start = if first.rev { first.e.b } else { first.e.a };
+    let (mut sum, mut len, mut h) = ([0.0; 2], 0.0, half(first));
+    for _ in 0..64 {
+        let line = r.g.line(h & !REV, h & REV != 0);
+        for w in line.windows(2) {
+            let (p, q) = (deg(w[0]), deg(w[1]));
+            let m = dist(p, q);
+            len += m;
+            (0..2).for_each(|k| sum[k] += (p[k] + q[k]) / 2.0 * m);
+        }
+        let e = &r.g.edges()[(h & !REV) as usize];
+        let n = if h & REV != 0 { e.a } else { e.b };
+        if n == start {
+            return (len > 0.0).then(|| sum.map(|s| s / len));
+        }
+        h = r.g.out(n).iter().map(|x| x.edge).find(|x| {
+            let e = &r.g.edges()[(x & !REV) as usize];
+            x & !REV != h & !REV && e.has(flag::ROUNDABOUT) && ctx.allowed(e, x & REV != 0)
+        })?;
+    }
+    None
+}
+
+/// Degrees driven around `c` from the arm at `from` over `ring` to the one at `to`, 1..=360, see `Step::angle`.
+fn around(c: LatLon, from: LatLon, ring: &[LatLon], to: LatLon) -> u16 {
+    let way: Vec<LatLon> = [&[from], ring, &[to]].concat();
+    let ahead: Vec<f64> = way.windows(2).filter(|w| dist(w[0], w[1]) > 0.5).map(|w| bearing_deg(w[0], w[1])).collect();
+    let driven = 180.0 - ahead.windows(2).map(|w| angle(w[0], w[1])).sum::<f64>();
+    // The arms alone cannot tell a very sharp first exit from turning back; how far the wheel was turned can, even where
+    // a road runs straight through the ring and the arm lies across from the entry.
+    // shortcut: driven clockwise, in left-hand traffic, it is only turned into the picture of a ring to the right.
+    let arms = -angle(bearing_deg(c, from), bearing_deg(c, to));
+    let seen = arms + 360.0 * ((driven - arms) / 360.0).round();
+    // Nobody drives more than once around: then the arms are of no use.
+    (if (-30.0..390.0).contains(&seen) { seen } else { driven }).round().clamp(1.0, 360.0) as u16
 }
 
 fn half(p: &Part) -> u32 {

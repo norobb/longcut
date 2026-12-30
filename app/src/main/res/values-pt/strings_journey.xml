@@ -45,6 +45,10 @@
     <string name="steps_now">Voltar à próxima viragem</string>
     <string name="guide_more">Viragens, outros percursos, paragens</string>
     <string name="stop_hint">Toca num local para parar lá.</string>
+    <string name="stop_search">Procurar ao longo do percurso</string>
+    <string name="stop_in">daqui a %1$s</string>
+    <string name="stop_beside">a %1$s do percurso</string>
+    <string name="stop_unsearched">Não foi possível procurar em todo o percurso: falta um mapa descarregado e a pesquisa online está desligada, não respondeu ou só conhece uma parte.</string>
     <string name="voice_slow">Mais lento</string>
     <string name="voice_fast">Mais rápido</string>
     <string name="voice_auto">Voz do sistema: automática</string>
@@ -56,7 +60,7 @@
     <string name="widget_places_description">Os teus destinos mais prováveis, com um toque.</string>
     <string name="widget_places_empty">Guarda um local no Longcut e ele aparece aqui.</string>
     <string name="drive_camera_list">Lista oficial de radares de Espanha</string>
-    <string name="drive_camera_list_who">Acrescenta os radares fixos e de troço da DGT. A lista completa é carregada uma vez por semana e fica aqui; a DGT vê o teu endereço IP, não por onde conduzes. Sem a Catalunha nem o País Basco.</string>
+    <string name="drive_camera_list_who">Acrescenta os radares fixos e de troço da DGT. A lista completa é carregada uma vez por semana e fica aqui; a DGT vê o teu endereço IP, não por onde conduzes. Sem a Catalunha nem o País Basco. Só são mostrados e anunciados dentro das regiões descarregadas.</string>
     <string name="guide_say_roundabout">Na rotunda, sai na %1$s saída</string>
     <plurals name="saved_added">
         <item quantity="one">%d local novo guardado.</item>

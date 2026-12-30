@@ -45,6 +45,10 @@
     <string name="steps_now">Zurück zur nächsten Abbiegung</string>
     <string name="guide_more">Abbiegungen, andere Wege, Stopps</string>
     <string name="stop_hint">Tippe auf einen Ort, um dort Halt zu machen.</string>
+    <string name="stop_search">Entlang der Route suchen</string>
+    <string name="stop_in">in %1$s</string>
+    <string name="stop_beside">%1$s neben der Route</string>
+    <string name="stop_unsearched">Die Strecke ließ sich nicht ganz durchsuchen: Es fehlt eine geladene Karte, und die Onlinesuche ist aus, hat nicht geantwortet oder kennt nur einen Teil davon.</string>
     <string name="voice_slow">Langsamer</string>
     <string name="voice_fast">Schneller</string>
     <string name="voice_auto">Systemstimme: automatisch gewählt</string>
@@ -56,7 +60,7 @@
     <string name="widget_places_description">Deine wahrscheinlichsten Ziele, je ein Tipp.</string>
     <string name="widget_places_empty">Merke dir einen Ort in Longcut, dann steht er hier.</string>
     <string name="drive_camera_list">Amtliche Blitzerliste für Spanien</string>
-    <string name="drive_camera_list_who">Ergänzt die festen Blitzer und Abschnittskontrollen der DGT. Die ganze Liste wird einmal je Woche geladen und bleibt hier; die DGT sieht deine IP-Adresse, nicht wo du fährst. Ohne Katalonien und das Baskenland.</string>
+    <string name="drive_camera_list_who">Ergänzt die festen Blitzer und Abschnittskontrollen der DGT. Die ganze Liste wird einmal je Woche geladen und bleibt hier; die DGT sieht deine IP-Adresse, nicht wo du fährst. Ohne Katalonien und das Baskenland. Angezeigt und angesagt wird nur innerhalb geladener Regionen.</string>
     <string name="guide_say_roundabout">Im Kreisverkehr die %1$s Ausfahrt nehmen</string>
     <plurals name="saved_added">
         <item quantity="one">%d neuer Ort gemerkt.</item>

@@ -29,7 +29,7 @@ func guideNote(_ s: GuideState, now: Int) -> GuideNote {
     if v.offRoute && !s.approaching {
         note.icon = "ic_warning"
     } else {
-        note.icon = (s.approaching ? nil : step?.turn.icon) ?? "ic_t_straight"
+        note.icon = (s.approaching ? nil : step?.icon) ?? "ic_t_straight"
     }
     note.short = s.aside ? "" : near
     let total = max(s.session.route.lenM, 1)

@@ -29,8 +29,10 @@ struct WalkPage: View {
         }
         .background(Sign.ground.color.ignoresSafeArea())
         .navigationBarTitleDisplayMode(.inline)
-        .onAppear {
-            walk = model.store.walks().first { $0.id == id }
+        .task {
+            let found = await model.store.walk(id)
+            if Task.isCancelled { return }
+            walk = found
             if walk == nil { model.back() }
         }
         .sheet(isPresented: $sharing) { shareSheet }

@@ -5,7 +5,7 @@ struct GuideIntent: LiveActivityIntent {
     static var title: LocalizedStringResource = "guide_end"
     static var isDiscoverable = false
     /// Set by the app at its start.
-    @MainActor static var handler: ((GuideAction) -> Void)?
+    @MainActor static var handler: (@MainActor (GuideAction) async -> Void)?
 
     @Parameter(title: "Action") var action: String
 
@@ -13,11 +13,9 @@ struct GuideIntent: LiveActivityIntent {
 
     init(_ action: GuideAction) { self.action = action.rawValue }
 
-    func perform() async throws -> some IntentResult {
-        let asked = GuideAction(rawValue: action)
-        await MainActor.run {
-            if let asked { GuideIntent.handler?(asked) }
-        }
+    /// Returns only once it is done: iOS may suspend the app right after.
+    @MainActor func perform() async throws -> some IntentResult {
+        if let asked = GuideAction(rawValue: action) { await GuideIntent.handler?(asked) }
         return .result()
     }
 }

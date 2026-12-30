@@ -31,6 +31,11 @@ import Foundation
         return await askOnline(q, last(), appLanguage, local)
     }
 
+    /// At most `n` places on the way, of a kind or found by words, see `along`.
+    func along(_ s: GuideState, _ kind: Category?, _ q: String, _ n: Int) async -> [Stop]? {
+        await Longcut.along(core, store.settings, s, cats: kind?.cats ?? [], q: q, n)
+    }
+
     func routes(from: LatLon, to: Hit?, roundMin: Int?) async throws -> [Route] {
         let s = store.settings
         let now = unixMs() / 1000
@@ -104,6 +109,11 @@ struct CarSection: Equatable {
         let detail = [hit.area, source ?? ""].filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty }.joined(separator: ", ")
         return CarRow(title: hit.name, detail: detail.isEmpty ? nil : detail, hit: hit)
     }
+}
+
+/// Places on the way at metre `m` of the route, with what each costs.
+func carStops(_ found: [Stop], _ m: Double) -> [CarRow] {
+    found.map { CarRow(title: $0.place.title, detail: stopLines($0, m).joined(separator: ", "), icon: placeIcon($0.place.kind)) }
 }
 
 /// The key of what went wrong.

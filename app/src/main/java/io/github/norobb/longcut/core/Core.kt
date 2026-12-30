@@ -3,21 +3,25 @@ package io.github.norobb.longcut.core
 import io.github.norobb.longcut.data.RoadCell
 import io.github.norobb.longcut.data.RoadStore
 import io.github.norobb.longcut.data.around
-import io.github.norobb.longcut.data.hoursSection
 import io.github.norobb.longcut.data.widen
 import io.github.norobb.longcut.map.meters
 import io.github.norobb.longcut.ui.place.offsetAt
 import io.github.norobb.longcut.ui.place.zoneAt
 import java.io.File
+import java.io.IOException
+import java.security.MessageDigest
 import kotlin.math.abs
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.KSerializer
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.nullable
 import kotlinx.serialization.builtins.serializer
@@ -32,54 +36,94 @@ class CoreError(val err: Err) : Exception(err.name)
 
 val AppJson = Json { ignoreUnknownKeys = true; explicitNulls = false; encodeDefaults = true }
 
+/** What the core answers, read straight into its type: as a tree of elements first, three long routes would be there twice. */
+@Serializable
+private class Reply<T>(val ok: T? = null, val err: JsonElement? = null)
+
 /** Alle Aufrufe an den Kern. Rechnet nie im Main-Thread und wirft [CoreError]. */
 class Core(root: File) {
     private val raw: (ByteArray) -> ByteArray? = connect(root)
 
     suspend fun regions() = call("regions", NONE, ListSerializer(Meta.serializer()))
     suspend fun reload() = call("reload", NONE, ListSerializer(Meta.serializer()))
-    suspend fun search(r: SearchReq) = call("search", enc(SearchReq.serializer(), r), ListSerializer(Hit.serializer()))
-    suspend fun places(r: PlacesReq) = call("places", enc(PlacesReq.serializer(), r), ListSerializer(Place.serializer()))
-    suspend fun place(r: PlaceReq) = call("place", enc(PlaceReq.serializer(), r), Place.serializer().nullable)
+    suspend fun search(r: SearchReq) = call("search", { enc(SearchReq.serializer(), r) }, ListSerializer(Hit.serializer()))
+    suspend fun places(r: PlacesReq) = call("places", { enc(PlacesReq.serializer(), r) }, ListSerializer(Place.serializer()))
+    suspend fun place(r: PlaceReq) = call("place", { enc(PlaceReq.serializer(), r) }, Place.serializer().nullable)
     suspend fun hours(spec: String, time: Long, tzS: Int, country: String, at: LatLon) = call(
         "hours",
-        JsonObject(place(at) + mapOf("spec" to JsonPrimitive(spec), "time" to JsonPrimitive(time), "tz_s" to JsonPrimitive(tzS), "country" to JsonPrimitive(country))),
+        { JsonObject(place(at) + mapOf("spec" to JsonPrimitive(spec), "time" to JsonPrimitive(time), "tz_s" to JsonPrimitive(tzS), "country" to JsonPrimitive(country))) },
         Status.serializer(),
     )
-    suspend fun reverse(at: LatLon) = call("reverse", place(at), Hit.serializer().nullable)
-    suspend fun sun(at: LatLon, time: Long) = call("sun", JsonObject(place(at) + ("time" to JsonPrimitive(time))), Sun.serializer())
+    suspend fun reverse(at: LatLon) = call("reverse", { place(at) }, Hit.serializer().nullable)
+    suspend fun sun(at: LatLon, time: Long) = call("sun", { JsonObject(place(at) + ("time" to JsonPrimitive(time))) }, Sun.serializer())
     suspend fun navStart(route: Route, profile: Profile, state: NavState?) = call(
         "nav_start",
-        buildJsonObject {
-            put("route", enc(Route.serializer(), route))
-            put("profile", enc(Profile.serializer(), profile))
-            state?.let { put("state", enc(NavState.serializer(), it)) }
+        {
+            buildJsonObject {
+                put("route", enc(Route.serializer(), route))
+                put("profile", enc(Profile.serializer(), profile))
+                state?.let { put("state", enc(NavState.serializer(), it)) }
+            }
         },
         NavView.serializer().nullable,
     )
-    suspend fun navFix(fix: Fix) = call("nav_fix", enc(Fix.serializer(), fix), NavView.serializer())
+    suspend fun navFix(fix: Fix) = call("nav_fix", { enc(Fix.serializer(), fix) }, NavView.serializer())
     suspend fun navStop() { call("nav_stop", NONE, JsonElement.serializer().nullable) }
 
     /** [progress] is told how far the loading of roads is, 0 to 1, and [COMPUTING] while the core works on them. */
     suspend fun route(r: RouteReq, online: Boolean = false, country: String = "", progress: (Float) -> Unit = {}) =
-        plan("route", enc(RouteReq.serializer(), r.copy(tzS = regions().zoneAt(r.from).offsetAt(r.time))), online, listOf(r.from) + r.via + listOf(r.to), r.profile, country, progress = progress)
+        plan("route", { enc(RouteReq.serializer(), r.copy(tzS = regions().zoneAt(r.from).offsetAt(r.time))) }, online, listOf(r.from) + r.via + listOf(r.to), r.profile, country, progress = progress)
+
+    /**
+     * How many seconds longer the way gets with a stop at each point, null where none leads there and back. Where no region
+     * knows the way, the roads of the trip answer or, with [online], those loaded around this piece alone.
+     */
+    suspend fun detours(r: DetoursReq, online: Boolean, country: String): List<Double?> = withContext(Dispatchers.Default) {
+        val params = enc(DetoursReq.serializer(), r.copy(tzS = regions().zoneAt(r.line.first()).offsetAt(r.time)))
+        try {
+            return@withContext call("detours", { params }, EXTRA)
+        } catch (e: CoreError) {
+            if (e.err != Err.OUTSIDE_REGION) throw e
+        }
+        val req = request("detours", params)
+        fun ask(handle: Long) = decode(Native.call(handle, req) ?: throw CoreError(Err.INTERNAL), EXTRA)
+        // A trip being planned may hold the lock for long.
+        withTimeoutOrNull(ROADS_MS) {
+            lock.withLock {
+                if (transient == 0L) return@withLock null
+                try { ask(transient) } catch (e: CoreError) { if (e.err != Err.OUTSIDE_REGION) throw e else null }
+            }
+        }?.let { return@withContext it }
+        if (!online) throw CoreError(Err.OUTSIDE_REGION)
+        // shortcut: without the hours of gates and parks, the figure would wait for another service; load them once walkers miss it.
+        val packet = try {
+            withTimeoutOrNull(ROADS_MS) { roads.packet(RoadCell.beside(r.line, DETOUR_M), r.profile, country) }
+        } catch (_: IOException) {
+            null
+        } ?: throw CoreError(Err.ROADS)
+        // On its own and closed again: the trip's roads stay for the next question about it.
+        val handle = open(packet)
+        try { ask(handle) } finally { Native.close(handle) }
+    }
+
     /** Kennt die Bibliothek das noch nicht, ist es ein [CoreError]. */
-    suspend fun cameras(r: CameraReq) = call("cameras", enc(CameraReq.serializer(), r), ListSerializer(Camera.serializer()))
+    suspend fun cameras(r: CameraReq) = call("cameras", { enc(CameraReq.serializer(), r) }, ListSerializer(Camera.serializer()))
     suspend fun round(r: RoundReq, online: Boolean = false, country: String = "", progress: (Float) -> Unit = {}): Routes {
         val speed = when (r.profile) { Profile.FOOT -> 0.48; Profile.BIKE, Profile.SCOOTER -> 1.15; Profile.CAR -> 2.2 }
-        return plan("round", enc(RoundReq.serializer(), r.copy(tzS = regions().zoneAt(r.from).offsetAt(r.time))), online, listOf(r.from), r.profile, country, r.durS * speed, progress)
+        return plan("round", { enc(RoundReq.serializer(), r.copy(tzS = regions().zoneAt(r.from).offsetAt(r.time))) }, online, listOf(r.from), r.profile, country, r.durS * speed, progress)
     }
 
     private val roads = RoadStore()
     private val lock = Mutex()
     private val guiding = Mutex()
+    /** Checksum of the roads in [transient]; they themselves are up to a hundred megabytes. */
     private var previous: ByteArray? = null
     private var transient = 0L
     /** The trip whose way over land [transient] holds: asked again (traffic, a wish) it answers without loading anew. */
     private var guidedFor: Triple<List<LatLon>, Profile, String>? = null
 
     /** Frees the graph of a long way once nobody will ask about it again: it takes hundreds of megabytes. */
-    suspend fun release() = lock.withLock { if (guidedFor != null) drop() }
+    suspend fun release() = withContext(NonCancellable + Dispatchers.Default) { lock.withLock { if (guidedFor != null) drop() } }
 
     suspend fun warm(at: LatLon) {
         try {
@@ -92,15 +136,15 @@ class Core(root: File) {
     }
 
     private suspend fun plan(
-        method: String, params: JsonElement, online: Boolean, points: List<LatLon>, profile: Profile, country: String, radius: Double? = null,
+        method: String, params: suspend () -> JsonElement, online: Boolean, points: List<LatLon>, profile: Profile, country: String, radius: Double? = null,
         progress: (Float) -> Unit = {},
     ): Routes = withContext(Dispatchers.Default) {
+        val req = request(method, params())
         try {
-            return@withContext call(method, params, Routes.serializer())
+            return@withContext decode(raw(req) ?: throw CoreError(Err.INTERNAL), Routes.serializer())
         } catch (e: CoreError) {
             if (!online || e.err != Err.OUTSIDE_REGION) throw e
         }
-        val req = request(method, params)
         // A second attempt must not take the bar back.
         var top = 0f
         val report = { share: Float ->
@@ -126,18 +170,18 @@ class Core(root: File) {
                         val ids = RoadCell.corridor(points, radius, wide)
                         // A broad strip with every small road outgrows a phone: the way over land keeps only the big ones far off.
                         if (radius == null && ids.size > THIN_FROM) break
-                        var packet = roads.packet(ids, profile, country, progress = { report(it * 0.95f) })
-                        // Gates and parks close for whoever walks or rides there.
-                        if (profile != Profile.CAR) packet += hoursSection(ids, points.map(RoadCell::containing))
+                        var packet = roads.packet(ids, profile, country, progress = { report(it * 0.95f) }, hoursNear = points.map(RoadCell::containing))
+                        val sum = MessageDigest.getInstance("SHA-256").digest(packet)
                         report(COMPUTING)
                         // Never swap the graph under another caller. Navigation keeps its own installed engine.
                         return@withContext lock.withLock {
                             currentCoroutineContext().ensureActive()
-                            if (!packet.contentEquals(previous)) {
+                            if (!sum.contentEquals(previous)) {
                                 drop()
                                 transient = open(packet)
-                                previous = packet
+                                previous = sum
                             }
+                            packet = byteArrayOf() // The core has its own copy, and working on it takes long.
                             currentCoroutineContext().ensureActive()
                             routes(transient, req)
                         }
@@ -196,14 +240,14 @@ class Core(root: File) {
             val ids = around(legs, wide)
             // A short way fits whole.
             val thin = ids.size > THIN_FROM
-            var packet = roads.packet(ids, profile, country, have, { report(0.2f + 0.75f * it) }) { id ->
+            var packet = roads.packet(ids, profile, country, have, { report(0.2f + 0.75f * it) }, hoursNear = full) { id ->
                 thin && full.none { maxOf(abs(it.x - id.x), abs(it.y - id.y)) <= 5 }
             }
-            if (profile != Profile.CAR) packet += hoursSection(ids, full)
             report(COMPUTING)
             val found = lock.withLock {
                 currentCoroutineContext().ensureActive()
                 val handle = open(packet)
+                packet = byteArrayOf() // The core has its own copy, and working on it takes long.
                 try {
                     val answer = try {
                         routes(handle, req)
@@ -249,12 +293,13 @@ class Core(root: File) {
     }
 
     /** The code for a link. */
-    suspend fun share(r: ShareReq) = withContext(Dispatchers.Default) { call("share", enc(ShareReq.serializer(), r), Code.serializer()).code }
+    suspend fun share(r: ShareReq) = call("share", { enc(ShareReq.serializer(), r) }, Code.serializer()).code
     /** Throws for anything damaged, cut off or from a newer version. */
-    suspend fun openShare(code: String) = call("open_share", enc(Code.serializer(), Code(code)), SharedTrip.serializer())
+    suspend fun openShare(code: String) = call("open_share", { enc(Code.serializer(), Code(code)) }, SharedTrip.serializer())
 
-    private suspend fun <T> call(method: String, p: JsonElement, out: KSerializer<T>): T = withContext(Dispatchers.Default) {
-        val req = request(method, p)
+    /** [p] is written down in here: a long route is megabytes, too much for the caller's thread. */
+    private suspend fun <T> call(method: String, p: suspend () -> JsonElement, out: KSerializer<T>): T = withContext(Dispatchers.Default) {
+        val req = request(method, p())
         decode(raw(req) ?: throw CoreError(Err.INTERNAL), out)
     }
 
@@ -262,23 +307,31 @@ class Core(root: File) {
         /** As progress: the roads are there, the core works and cannot say how far it is. */
         const val COMPUTING = -1f
 
+        /** So long a list waits for roads before it does without the time of a detour. */
+        private const val ROADS_MS = 4_000L
+        /** Roads loaded to each side of a way to measure detours from it. */
+        private const val DETOUR_M = 2_000.0
+        private val EXTRA = ListSerializer(Double.serializer().nullable)
+
         /** Straight-line metres from which a trip is planned over land right away. */
         private const val GUIDED_FROM_M = 400_000.0
         /** Sections from which only the bigger roads are kept far from the stops. */
         private const val THIN_FROM = 1200
 
         private fun request(method: String, p: JsonElement) = buildJsonObject { put("m", method); put("p", p) }.toString().encodeToByteArray()
-        private val NONE = JsonObject(emptyMap())
+        private val NONE: suspend () -> JsonElement = { JsonObject(emptyMap()) }
         private fun place(at: LatLon) = buildJsonObject { put("at", enc(ListSerializer(kotlinx.serialization.serializer<Double>()), at)) }
         private fun <T> enc(s: KSerializer<T>, v: T) = AppJson.encodeToJsonElement(s, v)
 
         /** Was sich nicht lesen lässt, etwa ein neuer Wert aus einem neueren Kern, ist ein [CoreError] und kein Absturz. */
         fun <T> decode(bytes: ByteArray, out: KSerializer<T>): T = try {
-            val o = AppJson.parseToJsonElement(bytes.decodeToString()) as JsonObject
-            o["err"]?.let { e ->
+            val reply = AppJson.decodeFromString(Reply.serializer(out), bytes.decodeToString())
+            reply.err?.let { e ->
                 throw CoreError(runCatching { AppJson.decodeFromJsonElement(Err.serializer(), e) }.getOrDefault(Err.INTERNAL))
             }
-            AppJson.decodeFromJsonElement(out, o.getValue("ok"))
+            if (reply.ok == null && !out.descriptor.isNullable) throw CoreError(Err.INTERNAL)
+            @Suppress("UNCHECKED_CAST")
+            reply.ok as T
         } catch (e: CoreError) {
             throw e
         } catch (e: RuntimeException) {

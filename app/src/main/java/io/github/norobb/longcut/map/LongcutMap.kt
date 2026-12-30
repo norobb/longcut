@@ -300,8 +300,8 @@ fun LongcutMap(
         style?.addImage(VEHICLE, vehicleBitmap(ctx.resources.displayMetrics.density, vehicle, vehicleColor(vehicleColour, colors), colors))
     }
     LaunchedEffect(style, me) { if (me != null) put(SRC_ME, meJson(me)) }
-    LaunchedEffect(style, traffic) { put(SRC_TRAFFIC, trafficJson(traffic)) }
-    LaunchedEffect(style, cameras) { put(SRC_CAMERAS, camerasJson(cameras)) }
+    LaunchedEffect(style, traffic) { val text = withContext(Dispatchers.Default) { trafficJson(traffic) }; put(SRC_TRAFFIC, text) }
+    LaunchedEffect(style, cameras) { val text = withContext(Dispatchers.Default) { camerasJson(cameras) }; put(SRC_CAMERAS, text) }
     LaunchedEffect(style, shops) { put(SRC_SHOPS, shopsJson(shops)) }
     LaunchedEffect(style, picked) { put(SRC_PICK, polygonJson(picked)) }
 }

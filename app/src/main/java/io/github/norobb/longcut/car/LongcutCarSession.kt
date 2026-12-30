@@ -40,6 +40,8 @@ class LongcutCarSession(
     /** What the car's cluster was told last. */
     private var told: Any? = null
     private val alerts by lazy { CarAlerts(carContext) }
+    /** What the car asked for last. */
+    private var asked: Intent? = null
 
     private val screens get() = carContext.getCarService(ScreenManager::class.java)
     private val navigation get() = carContext.getCarService(NavigationManager::class.java)
@@ -60,9 +62,16 @@ class LongcutCarSession(
             // Test drive for the store review (NF-7): `adb shell dumpsys activity service … AUTO_DRIVE`.
             override fun onAutoDriveEnabled() { Guide.simulating = true }
         })
-        Guide.resume(carContext)
+        asked = intent
+        val interrupted = Guide.state.value == null
+        val resumed = Guide.resume(carContext)
         // Nicht „immediate“: erst wenn der erste Bildschirm liegt.
-        lifecycleScope.launch(Dispatchers.Main) { Guide.state.collect(::follow) }
+        lifecycleScope.launch(Dispatchers.Main) {
+            resumed.join()
+            // An interrupted trip has just come back: its guidance belongs beneath the destination asked for meanwhile.
+            Guide.state.value?.takeIf { interrupted }?.let { follow(it); asked?.let(::target)?.let(screens::push) }
+            Guide.state.collect(::follow)
+        }
         val home = CarHomeScreen(carContext, trips)
         val target = target(intent) ?: return home
         screens.push(home)
@@ -72,6 +81,7 @@ class LongcutCarSession(
     }
 
     override fun onNewIntent(intent: Intent) {
+        asked = intent
         target(intent)?.let {
             if (screens.screenStack.any { s -> s is CarGuideScreen }) while (screens.top !is CarGuideScreen) screens.pop()
             else screens.popToRoot()

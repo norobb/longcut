@@ -1,6 +1,6 @@
 <resources>
     <string name="guide_turn_desc">%1$s, in %2$s</string>
-    <string name="location_why">Damit die Wege dort beginnen, wo du bist, und die Führung dich findet. Dein genauer Standort bleibt auf dem Handy. Ist „Live-Karte und Routen“ an, sieht OpenFreeMap, welchen Kartenausschnitt du ansiehst, und BRouter (brouter.de) erhält Anfragen für Straßenabschnitte entlang deiner Strecke.</string>
+    <string name="location_why">Damit die Wege dort beginnen, wo du bist, und die Führung dich findet. Dein genauer Standort bleibt auf dem Handy. Ist „Live-Karte und Routen“ an, sieht OpenFreeMap, welchen Kartenausschnitt du ansiehst, und BRouter (brouter.de) erhält Anfragen für Straßenabschnitte entlang deiner Strecke. Ist die Onlinesuche an, schickt eine Suche entlang der Strecke, wo keine Karte geladen ist, bis zu drei Punkte davon voraus an Photon, auf rund 10 km gerundet.</string>
     <string name="mic_why">Damit du ein Ziel oder einen Wunsch sagen kannst, statt zu tippen.</string>
     <string name="speech_why">Damit aus dem, was du sagst, Text wird.</string>
     <string name="map_label">Karte</string>

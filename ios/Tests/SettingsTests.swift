@@ -71,7 +71,7 @@ final class SettingsTests: XCTestCase {
         XCTAssertEqual(w.route.steps, [])
     }
 
-    @MainActor func testStoreKeepsItsFiles() throws {
+    @MainActor func testStoreKeepsItsFiles() async throws {
         let dir = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent(UUID().uuidString, isDirectory: true)
         defer { units = .auto }
         let store = Store(dir: dir)
@@ -100,13 +100,62 @@ final class SettingsTests: XCTestCase {
         XCTAssertNil(again.favourites.first?.distM)
         XCTAssertEqual(again.recents().count, 12)
         XCTAssertEqual(again.recents().first?.name, "13")
-        XCTAssertEqual(again.session()?.likes, [.view])
-        XCTAssertEqual(again.walks().map(\.id), [9, 1])
+        let session = await again.session(), walks = await again.walks()
+        XCTAssertEqual(session?.likes, [.view])
+        XCTAssertEqual(walks.map(\.id), [9, 1])
         XCTAssertEqual(again.asked.first?.q, "Vik")
         again.setFavourite([1, 2], nil)
         again.save(Session?.none)
         XCTAssertEqual(Store(dir: dir).favourites, [])
-        XCTAssertNil(Store(dir: dir).session())
+        let left = await Store(dir: dir).session()
+        XCTAssertNil(left)
+    }
+
+    @MainActor func testOfSeveralSavesTheLastCountsAndTheLookBackReplacesTheSession() async throws {
+        let dir = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent(UUID().uuidString, isDirectory: true)
+        let store = Store(dir: dir)
+        // Long enough that writing it takes longer than asking for it.
+        let line = (0..<20_000).map { [38 + Double($0) * 1e-4, 0.1] }
+        let segs = (0..<2_000).map { Seg(i: $0 * 10, beauty: $0 % 100, lenM: 1, durS: 1, f: []) }
+        let route = Route(kind: .direct, durS: 1, lenM: 2, upM: 0, downM: 0, beauty: 0, line: line, segs: segs)
+        for i in 1...20 { store.save(Session(route: route, profile: .car, started: i)) }
+        var session = await store.session()
+        XCTAssertEqual(session?.started, 20)
+
+        let walk = Walk(id: 5, end: 6, profile: .car, to: "a", route: route, walkedM: 1, arrived: true)
+        store.finish(walk)
+        session = await store.session()
+        XCTAssertNil(session)
+        // A guidance started right after is not the one that ended.
+        store.finish(walk)
+        store.save(Session(route: route, profile: .car, started: 21))
+        session = await store.session()
+        XCTAssertEqual(session?.started, 21)
+        store.save(Session(route: route, profile: .car, started: 22))
+        store.save(nil as Session?)
+        session = await store.session()
+        XCTAssertNil(session)
+
+        // Whole on its own page, small in the list, with its ends and in order.
+        let whole = await store.walk(5)
+        XCTAssertEqual(whole, walk)
+        let list = await store.walks()
+        let small = try XCTUnwrap(list.first).route
+        XCTAssertEqual(small.line.count, 300)
+        XCTAssertEqual([small.line.first, small.line.last], [line.first, line.last])
+        let starts = small.segs.map(\.i)
+        XCTAssertEqual(starts.first, 0)
+        XCTAssertTrue(zip(starts, starts.dropFirst()).allSatisfy { $0 < $1 } && starts.allSatisfy(small.line.indices.contains))
+        store.delete(walk)
+        let gone = await store.walks()
+        XCTAssertEqual(gone, [])
+
+        // On a disk that takes no look back the session stays.
+        try FileManager.default.removeItem(at: dir.appendingPathComponent("walks"))
+        store.save(Session(route: route, profile: .car, started: 23))
+        store.finish(walk)
+        session = await store.session()
+        XCTAssertEqual(session?.started, 23)
     }
 
     func testChosenUnitsBeatTheLanguage() {

@@ -1,6 +1,6 @@
 <resources>
     <string name="guide_turn_desc">%1$s, za %2$s</string>
-    <string name="location_why">Aby planować z miejsca, w którym jesteś, i prowadzić cię. Twoja dokładna lokalizacja zostaje w telefonie. Po włączeniu opcji „Mapa i trasy online” OpenFreeMap widzi, jaki obszar mapy oglądasz, a BRouter (brouter.de) otrzymuje zapytania o odcinki dróg wzdłuż twojej trasy.</string>
+    <string name="location_why">Aby planować z miejsca, w którym jesteś, i prowadzić cię. Twoja dokładna lokalizacja zostaje w telefonie. Po włączeniu opcji „Mapa i trasy online” OpenFreeMap widzi, jaki obszar mapy oglądasz, a BRouter (brouter.de) otrzymuje zapytania o odcinki dróg wzdłuż twojej trasy. Przy włączonym wyszukiwaniu w sieci szukanie wzdłuż trasy tam, gdzie nie ma pobranej mapy, wysyła do Photon maksymalnie trzy dalsze punkty trasy, zaokrąglone do ok. 10 km.</string>
     <string name="mic_why">Aby powiedzieć cel lub życzenie zamiast je wpisywać.</string>
     <string name="speech_why">Aby zamienić to, co mówisz, na tekst.</string>
     <string name="map_label">Mapa</string>

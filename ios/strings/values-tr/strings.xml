@@ -1,6 +1,6 @@
 <resources>
     <string name="guide_turn_desc">%1$s, %2$s sonra</string>
-    <string name="location_why">Bulunduğun yerden plan yapmak ve sana yol göstermek için. Tam konumun telefonunda kalır. “Canlı harita ve rotalar” açıkken OpenFreeMap hangi harita alanına baktığını görür, BRouter (brouter.de) ise yolculuğun boyunca uzanan yol kesimleri için istek alır.</string>
+    <string name="location_why">Bulunduğun yerden plan yapmak ve sana yol göstermek için. Tam konumun telefonunda kalır. “Canlı harita ve rotalar” açıkken OpenFreeMap hangi harita alanına baktığını görür, BRouter (brouter.de) ise yolculuğun boyunca uzanan yol kesimleri için istek alır. Çevrimiçi arama açıkken, indirilmiş haritanın olmadığı yerde yol boyunca arama yapmak, ilerideki en çok üç noktayı yaklaşık 10 km’ye yuvarlayarak Photon’a gönderir.</string>
     <string name="mic_why">Bir hedefi ya da dileği yazmak yerine söylemek için.</string>
     <string name="speech_why">Söylediklerini yazıya çevirmek için.</string>
     <string name="map_label">Harita</string>

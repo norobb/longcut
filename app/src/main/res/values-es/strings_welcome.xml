@@ -14,7 +14,7 @@
     <string name="welcome_permission_title">¿Puede acompañarte Longcut?</string>
     <string name="welcome_permission_body">Puedes rechazar ambos y seguir planificando rutas.</string>
     <string name="welcome_location">Ubicación</string>
-    <string name="welcome_location_why">Para planear desde donde estás y guiarte. Tu ubicación exacta no sale del móvil. Con «Mapa y rutas en línea» activado, OpenFreeMap ve qué zona del mapa miras y BRouter (brouter.de) recibe solicitudes de tramos de carretera a lo largo de tu recorrido. Para los horarios, Overpass (OpenStreetMap) ve aproximadamente dónde está tu destino y, a pie o en bici, tu camino. Si no hay ninguno, Longcut consulta la web de tu destino.</string>
+    <string name="welcome_location_why">Para planear desde donde estás y guiarte. Tu ubicación exacta no sale del móvil. Con «Mapa y rutas en línea» activado, OpenFreeMap ve qué zona del mapa miras y BRouter (brouter.de) recibe solicitudes de tramos de carretera a lo largo de tu recorrido. Para los horarios, Overpass (OpenStreetMap) ve aproximadamente dónde está tu destino y, a pie o en bici, tu camino. Si no hay ninguno, Longcut consulta la web de tu destino. Con la búsqueda en línea activada, buscar a lo largo del recorrido donde no tienes un mapa descargado envía a Photon hasta tres puntos más adelante, redondeados a unos 10 km.</string>
     <string name="welcome_location_allow">Permitir ubicación</string>
     <string name="welcome_location_denied">No permitida. Elige tú el punto de partida o permítela después en los ajustes de Android. La guía necesita la ubicación precisa.</string>
     <string name="welcome_notify">Notificaciones</string>

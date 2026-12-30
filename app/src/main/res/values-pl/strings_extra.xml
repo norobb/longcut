@@ -32,7 +32,7 @@
     <string name="search_missing">%1$s nie ma na tej mapie</string>
     <string name="settings_internet">Internet</string>
     <string name="settings_online">Wyszukiwanie w sieci</string>
-    <string name="settings_online_hint">Wpisany tekst może trafić do Photon razem z przybliżoną okolicą (ok. 10 km): gdy twoje mapy nic nie znajdują, a w innych przypadkach po to, by poszukać miejscowości o tej nazwie. W Hiszpanii adresy trafiają także do CartoCiudad. Przy wyszukiwaniu z AI trafiają tam też teksty, które AI układa z twojego.</string>
+    <string name="settings_online_hint">Wpisany tekst może trafić do Photon razem z przybliżoną okolicą (ok. 10 km): gdy twoje mapy nic nie znajdują, a w innych przypadkach po to, by poszukać miejscowości o tej nazwie. W Hiszpanii adresy trafiają także do CartoCiudad. Przy wyszukiwaniu z AI trafiają tam też teksty, które AI układa z twojego. Przy włączonym wyszukiwaniu w sieci szukanie wzdłuż trasy tam, gdzie nie ma pobranej mapy, wysyła do Photon maksymalnie trzy dalsze punkty trasy, zaokrąglone do ok. 10 km.</string>
     <string name="settings_places">Zdjęcia i opinie</string>
     <string name="settings_places_hint">Po otwarciu miejsca jego położenie trafia do Wikimedia Commons i Mangrove.</string>
     <string name="place_outside">Poza pobranymi regionami.</string>

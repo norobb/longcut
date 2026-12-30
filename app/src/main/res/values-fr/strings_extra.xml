@@ -32,7 +32,7 @@
     <string name="search_missing">%1$s n\'est pas dans cette carte</string>
     <string name="settings_internet">Internet</string>
     <string name="settings_online">Recherche en ligne</string>
-    <string name="settings_online_hint">Le texte saisi peut être envoyé à Photon avec la zone approximative (environ 10 km) : si vos cartes ne trouvent rien, et sinon pour chercher une ville de ce nom. En Espagne, les adresses sont aussi envoyées à CartoCiudad. Avec la recherche par IA, les textes que l’IA tire du vôtre y vont aussi.</string>
+    <string name="settings_online_hint">Le texte saisi peut être envoyé à Photon avec la zone approximative (environ 10 km) : si vos cartes ne trouvent rien, et sinon pour chercher une ville de ce nom. En Espagne, les adresses sont aussi envoyées à CartoCiudad. Avec la recherche par IA, les textes que l’IA tire du vôtre y vont aussi. Avec la recherche en ligne, une recherche le long du trajet là où aucune carte n’est téléchargée envoie à Photon jusqu’à trois points plus loin, arrondis à environ 10 km.</string>
     <string name="settings_places">Photos et avis</string>
     <string name="settings_places_hint">À l\'ouverture d\'un lieu, sa position est envoyée à Wikimedia Commons et Mangrove.</string>
     <string name="place_outside">Hors de vos régions téléchargées.</string>

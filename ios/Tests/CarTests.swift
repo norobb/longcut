@@ -169,6 +169,25 @@ private final class Phone: GuidePlatform, Announcing {
         ])
     }
 
+    func testAStopThatFailedIsSaidOnceAndGoesAway() async {
+        var s = state()
+        var alerts = CarAlerts()
+        XCTAssertEqual(alerts.follow(s), [])
+        s.failed = true
+        XCTAssertEqual(alerts.follow(s), [.show(.failed, title: text("err_internal"), subtitle: nil)])
+        XCTAssertEqual(alerts.follow(s), [])
+        XCTAssertEqual(alerts.follow(nil), [.dismiss(.failed)])
+    }
+
+    func testPlacesOnTheWaySayWhatTheyCost() async {
+        let place = Place(id: "a", name: "Shell", kind: "fuel", area: "Dénia", at: PLACE.at)
+        let rows = carStops([Stop(place: place, m: 5000, offM: 40, extraS: 240)], 2000)
+        XCTAssertEqual(rows.map(\.title), ["Shell"])
+        XCTAssertEqual(rows[0].detail, "\(text("stop_in", distance(3000))), \(text("route_extra", minutes(240))), Dénia")
+        // Every kind has a picture of its own or the plain mark.
+        XCTAssertEqual(stopKinds(.car).map(\.icon), ["ic_fuel", "ic_charging", "ic_parking", "ic_restaurant", "ic_toilets"])
+    }
+
     func testDistancesFollowTheUnits() async {
         XCTAssertEqual(carDistance(44, nil), Measurement(value: 40, unit: UnitLength.meters))
         XCTAssertEqual(carDistance(1500, nil), Measurement(value: 1.5, unit: UnitLength.kilometers))

@@ -39,6 +39,7 @@ import io.github.norobb.longcut.map.Shot
 import io.github.norobb.longcut.map.Travel
 import io.github.norobb.longcut.map.VEHICLE
 import io.github.norobb.longcut.map.camerasJson
+import io.github.norobb.longcut.map.drawnFrom
 import io.github.norobb.longcut.map.icons
 import io.github.norobb.longcut.map.mapColors
 import io.github.norobb.longcut.map.mapStyle
@@ -56,6 +57,7 @@ import io.github.norobb.longcut.nav.Lens
 import io.github.norobb.longcut.nav.LimitSign
 import io.github.norobb.longcut.nav.Track
 import io.github.norobb.longcut.nav.aimOf
+import io.github.norobb.longcut.nav.allowedCameras
 import io.github.norobb.longcut.nav.facing
 import io.github.norobb.longcut.nav.limitSign
 import io.github.norobb.longcut.nav.mapCameras
@@ -115,6 +117,8 @@ class MapLibrePane(private val ctx: Context, private val dpi: Float = ctx.resour
     /** What the slow sources show, so that a fix does not write a long route again. */
     private var lines: Any? = null
     private var points: Any? = null
+    /** What is still to be written, by source. Only the newest counts: a slow phone must not fall behind. */
+    private val waiting = LinkedHashMap<String, () -> String>()
     private var writing: Job? = null
 
     // TextureView: Eine SurfaceView bliebe auf einem virtuellen Display leer.
@@ -150,16 +154,23 @@ class MapLibrePane(private val ctx: Context, private val dpi: Float = ctx.resour
             load()
         }
         scope.launch {
-            files = try { mapFiles(ctx, app.core.reload()) } catch (_: CoreError) { emptyList() }
+            val regions = try { app.core.reload() } catch (_: CoreError) { emptyList() }
+            files = mapFiles(ctx, regions)
             load()
+            app.loadCameras(regions)
         }
         scope.launch {
             fixes(ctx, 1_000).collect {
                 here = it
                 carHere = it
-                if (state == null) aim()
+                if (state == null) {
+                    aim()
+                    // Another country may allow other cameras.
+                    draw()
+                }
             }
         }
+        scope.launch { app.cameras.collect { draw() } }
     }
 
     override fun style(dark: Boolean) {
@@ -198,7 +209,9 @@ class MapLibrePane(private val ctx: Context, private val dpi: Float = ctx.resour
     }
 
     override fun show(state: GuideState?, area: Rect, preview: List<Route>, places: List<Mark>) {
-        if (this.preview !== preview) heldUntil = 0
+        if (this.preview !== preview || this.places != places) heldUntil = 0
+        // Back from the places to the road.
+        if (places.isEmpty() && this.places.isNotEmpty()) lens.reset()
         if (state?.session?.route !== this.state?.session?.route) {
             track = state?.let { Track(it.session.route.line) }
             seenAt = -1
@@ -213,6 +226,8 @@ class MapLibrePane(private val ctx: Context, private val dpi: Float = ctx.resour
         this.places = places
         if (this.area != area) {
             this.area = Rect(area)
+            // What is shown as a whole has to fit into the new one.
+            points = null
             safe.layoutParams = FrameLayout.LayoutParams(area.width(), area.height(), Gravity.TOP or Gravity.LEFT).apply {
                 leftMargin = area.left
                 topMargin = area.top
@@ -296,6 +311,8 @@ class MapLibrePane(private val ctx: Context, private val dpi: Float = ctx.resour
             s.getSourceAs<GeoJsonSource>(SRC_ME)?.setGeoJson(meJson(me))
         }
         if (now < heldUntil) return
+        // They are looked at as a whole, see [overview].
+        if (places.isNotEmpty()) return
         if (g != null) {
             val look = lens.next(shot ?: return, pose.heading, set.headingUp, false, now)
             // Der Standort liegt im unteren Drittel des freien Ausschnitts.
@@ -303,7 +320,7 @@ class MapLibrePane(private val ctx: Context, private val dpi: Float = ctx.resour
             val c = CameraPosition.Builder().target(LatLng(pose.at[0], pose.at[1])).tilt(look.tilt).bearing(look.bearing).padding(insets(if (set.headingUp) area.height() / 3.0 else 0.0))
             look.zoom?.let(c::zoom)
             m.cameraPosition = c.build()
-        } else if (preview.isEmpty() && places.isEmpty()) {
+        } else if (preview.isEmpty()) {
             m.cameraPosition = CameraPosition.Builder().tilt(0.0).bearing(0.0).target(LatLng(pose.at[0], pose.at[1])).zoom(15.0).padding(insets()).build()
         }
     }
@@ -320,8 +337,7 @@ class MapLibrePane(private val ctx: Context, private val dpi: Float = ctx.resour
             s.addImage(VEHICLE, vehicleBitmap(dpi, set.vehicle, vehicleColor(set.vehicleColour, colors), colors))
         }
         val g = state
-        // Twenty metres of line under the car are not worth writing a whole route for.
-        val done = ((g?.view?.state?.m ?: 0.0) / 20).toInt()
+        val done = drawnFrom(g?.view?.state?.m ?: 0.0, g?.session?.route?.lenM ?: 0.0)
         val nextLines = listOf(g?.session?.route?.let(System::identityHashCode), g?.offer?.route?.let(System::identityHashCode), done, preview.map(System::identityHashCode))
         val fresh = nextLines != lines
         if (fresh) lines = nextLines
@@ -329,30 +345,37 @@ class MapLibrePane(private val ctx: Context, private val dpi: Float = ctx.resour
         val routes = when {
             !fresh -> null
             g == null -> preview.mapIndexed { i, r -> MapRoute(r, i == 0) }
-            else -> listOfNotNull(g.offer?.route?.let { MapRoute(it, false) }, MapRoute(route!!, true, from = g.view?.state?.m ?: 0.0))
+            else -> listOfNotNull(g.offer?.route?.let { MapRoute(it, false) }, MapRoute(route!!, true, from = done))
         }
-        val nextPoints = listOf(route?.let(System::identityHashCode), preview.firstOrNull()?.let(System::identityHashCode), places, g?.session?.via, g?.cameras?.size, g?.traffic?.let(System::identityHashCode))
+        val (regions, known) = app.cameras.value
+        val cameras = (g?.view?.at ?: here?.at)?.let { allowedCameras(known, regions, it, set::warnsAt) }.orEmpty()
+        val nextPoints = listOf(route?.let(System::identityHashCode), preview.firstOrNull()?.let(System::identityHashCode), places, g?.session?.via, cameras, g?.traffic?.let(System::identityHashCode))
         val freshPoints = nextPoints != points
         if (freshPoints) points = nextPoints
         if (routes == null && !freshPoints) return
-        val before = writing
-        writing = scope.launch {
-            before?.join()
-            val texts = withContext(Dispatchers.Default) {
-                listOfNotNull(
-                    routes?.let { SRC_ROUTES to routesJson(it) },
-                    if (!freshPoints) null else SRC_PLACES to marksJson(
-                        places + route?.pois.orEmpty().map { Mark(it.at, "poi-${it.kind}", it.name) } + g?.session?.via.orEmpty().map { Mark(it, "stop") } +
-                            listOfNotNull((route ?: preview.firstOrNull())?.let { Mark(it.line.last(), "pin", pin = true) }),
-                    ),
-                    if (!freshPoints) null else SRC_TRAFFIC to trafficJson(g?.mapTraffic().orEmpty()),
-                    if (!freshPoints) null else SRC_CAMERAS to camerasJson(g?.mapCameras().orEmpty()),
+        if (routes != null) waiting[SRC_ROUTES] = { routesJson(routes) }
+        if (freshPoints) {
+            val places = places
+            val ahead = preview.firstOrNull()
+            waiting[SRC_PLACES] = {
+                marksJson(
+                    places + route?.pois.orEmpty().map { Mark(it.at, "poi-${it.kind}", it.name) } + g?.session?.via.orEmpty().map { Mark(it, "stop") } +
+                        listOfNotNull((route ?: ahead)?.let { Mark(it.line.last(), "pin", pin = true) }),
                 )
             }
-            if (style !== s) return@launch
-            texts.forEach { (id, json) -> s.getSourceAs<GeoJsonSource>(id)?.setGeoJson(json) }
+            waiting[SRC_TRAFFIC] = { trafficJson(g?.mapTraffic().orEmpty()) }
+            waiting[SRC_CAMERAS] = { camerasJson(cameras.mapCameras()) }
         }
-        if (g == null) overview(m)
+        if (writing?.isActive != true) writing = scope.launch {
+            while (waiting.isNotEmpty()) {
+                val next = waiting.toList()
+                waiting.clear()
+                val texts = withContext(Dispatchers.Default) { next.map { (id, json) -> id to json() } }
+                // Another style than when it was asked for: that one has everything drawn anew right after.
+                texts.forEach { (id, json) -> style?.getSourceAs<GeoJsonSource>(id)?.setGeoJson(json) }
+            }
+        }
+        if (g == null || places.isNotEmpty()) overview(m)
     }
 
     private fun insets(top: Double = 0.0) = doubleArrayOf(
@@ -360,11 +383,12 @@ class MapLibrePane(private val ctx: Context, private val dpi: Float = ctx.resour
         (view.width - area.right).coerceAtLeast(0).toDouble(), (view.height - area.bottom).coerceAtLeast(0).toDouble(),
     )
 
-    /** North up: all previewed routes or places. */
+    /** North up: all previewed routes or places; while driving the places alone. */
     private fun overview(m: MapLibreMap) {
         if (SystemClock.elapsedRealtime() < heldUntil) return
-        val shown = if (preview.isNotEmpty()) preview.flatMap { it.line } else places.map { it.at } + listOfNotNull(here?.at)
-        if (shown.size < 2 || view.width == 0 || preview.isEmpty() && places.isEmpty()) return
+        val g = state
+        val shown = if (g == null && preview.isNotEmpty()) preview.flatMap { it.line } else if (places.isEmpty()) return else places.map { it.at } + listOfNotNull(g?.place ?: here?.at)
+        if (shown.size < 2 || view.width == 0) return
         val (l, t, r, b) = insets().map { it.toInt() + 40 }
         m.cameraPosition = CameraPosition.Builder().tilt(0.0).bearing(0.0).padding(doubleArrayOf(0.0, 0.0, 0.0, 0.0)).build()
         m.moveCamera(CameraUpdateFactory.newLatLngBounds(LatLngBounds.Builder().includes(shown.map { LatLng(it[0], it[1]) }).build(), l, t, r, b))

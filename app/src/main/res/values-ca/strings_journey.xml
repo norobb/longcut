@@ -45,6 +45,10 @@
     <string name="steps_now">Torna al pròxim gir</string>
     <string name="guide_more">Girs, altres camins, parades</string>
     <string name="stop_hint">Toca un lloc per parar-t’hi.</string>
+    <string name="stop_search">Cerca al llarg de la ruta</string>
+    <string name="stop_in">d’aquí a %1$s</string>
+    <string name="stop_beside">a %1$s de la ruta</string>
+    <string name="stop_unsearched">No s’ha pogut cercar en tot el recorregut: falta un mapa descarregat, i la cerca en línia està desactivada, no ha respost o només en coneix una part.</string>
     <string name="voice_slow">Més lent</string>
     <string name="voice_fast">Més ràpid</string>
     <string name="voice_auto">Veu del sistema: automàtica</string>
@@ -56,7 +60,7 @@
     <string name="widget_places_description">Les teves destinacions més probables, amb un toc.</string>
     <string name="widget_places_empty">Desa un lloc a Longcut i apareixerà aquí.</string>
     <string name="drive_camera_list">Llista oficial de radars d’Espanya</string>
-    <string name="drive_camera_list_who">Afegeix els radars fixos i de tram de la DGT. La llista completa es carrega un cop per setmana i es queda aquí; la DGT veu la teva adreça IP, no per on condueixes. Sense Catalunya ni el País Basc.</string>
+    <string name="drive_camera_list_who">Afegeix els radars fixos i de tram de la DGT. La llista completa es carrega un cop per setmana i es queda aquí; la DGT veu la teva adreça IP, no per on condueixes. Sense Catalunya ni el País Basc. Només es mostren i s’anuncien dins de les regions baixades.</string>
     <string name="guide_say_roundabout">A la rotonda, agafa la %1$s sortida</string>
     <plurals name="saved_added">
         <item quantity="one">%d lloc nou desat.</item>

@@ -16,39 +16,86 @@ struct Ahead: Equatable {
     var closed: Bool { !closedIds.isEmpty }
 }
 
-/// Metres from the start at which `p` lies on the route, or nil.
-private func project(_ line: [LatLon], _ at: [Double], _ p: LatLon, _ fromM: Double) -> Double? {
-    var best = NEAR_M
-    var found: Double? = nil
-    let east = cos(p[0] * .pi / 180)
-    for i in line.indices.dropFirst() {
-        if at[i] < fromM { continue }
-        let ax = (line[i - 1][1] - p[1]) * east * 111_195
-        let ay = (line[i - 1][0] - p[0]) * 111_195
-        let dx = (line[i][1] - line[i - 1][1]) * east * 111_195
-        let dy = (line[i][0] - line[i - 1][0]) * 111_195
-        let len = dx * dx + dy * dy
-        let t = len > 0 ? min(max(-(ax * dx + ay * dy) / len, 0), 1) : 0
-        let off = hypot(ax + t * dx, ay + t * dy)
-        let m = at[i - 1] + t * (at[i] - at[i - 1])
-        if off <= best && m >= fromM {
-            best = off
-            found = m
+/// Side of a cell of `RouteIndex` in degrees, about 2 km.
+private let CELL = 0.02
+/// `NEAR_M` in degrees, enough for east and west up to 80° of latitude.
+private let MARGIN = 0.0021
+
+/// The route sorted into cells. The reports for a trip across a continent have tens of thousands of points, and comparing
+/// each with every piece of the route froze the app.
+struct RouteIndex {
+    private let route: [LatLon]
+    private let at: [Double]
+    /// Per cell the pieces, by the number of their end point and in order, that pass through it or close by.
+    private var cells: [Int: [Int]] = [:]
+
+    init(_ route: [LatLon]) {
+        self.route = route
+        at = running(route)
+        for i in route.indices.dropFirst() {
+            let a = route[i - 1], b = route[i]
+            for y in Self.cell(min(a[0], b[0]) - MARGIN)...Self.cell(max(a[0], b[0]) + MARGIN) {
+                for x in Self.cell(min(a[1], b[1]) - MARGIN)...Self.cell(max(a[1], b[1]) + MARGIN) {
+                    cells[Self.key(y, x), default: []].append(i)
+                }
+            }
         }
     }
-    return found
-}
 
-/// A line only counts if it runs along in driving direction: the other carriageway and a crossing road are not meant.
-private func onRoute(_ line: [LatLon], _ route: [LatLon], _ at: [Double], _ fromM: Double) -> Bool {
-    let hits = line.compactMap { project(route, at, $0, fromM) }
-    return line.count == 1 ? hits.count == 1 : hits.count >= 2 && hits[hits.count - 1] > hits[0]
+    /// The last one built: every few minutes the same route is asked about again.
+    private static let last = Last()
+    private final class Last: @unchecked Sendable {
+        let lock = NSLock()
+        var index: RouteIndex?
+    }
+
+    static func of(_ route: [LatLon]) -> RouteIndex {
+        last.lock.withLock {
+            if let index = last.index, index.route == route { return index }
+            let new = RouteIndex(route)
+            last.index = new
+            return new
+        }
+    }
+
+    private static func cell(_ deg: Double) -> Int { Int((deg / CELL).rounded(.down)) }
+
+    private static func key(_ y: Int, _ x: Int) -> Int { y * 100_000 + x }
+
+    /// Metres from the start at which `p` lies on the route, not before `fromM`, or nil.
+    func project(_ p: LatLon, _ fromM: Double) -> Double? {
+        var best = NEAR_M
+        var found: Double? = nil
+        let east = cos(p[0] * .pi / 180)
+        for i in cells[Self.key(Self.cell(p[0]), Self.cell(p[1]))] ?? [] {
+            if at[i] < fromM { continue }
+            let ax = (route[i - 1][1] - p[1]) * east * 111_195
+            let ay = (route[i - 1][0] - p[0]) * 111_195
+            let dx = (route[i][1] - route[i - 1][1]) * east * 111_195
+            let dy = (route[i][0] - route[i - 1][0]) * 111_195
+            let len = dx * dx + dy * dy
+            let t = len > 0 ? min(max(-(ax * dx + ay * dy) / len, 0), 1) : 0
+            let off = hypot(ax + t * dx, ay + t * dy)
+            let m = at[i - 1] + t * (at[i] - at[i - 1])
+            if off <= best && m >= fromM {
+                best = off
+                found = m
+            }
+        }
+        return found
+    }
+
+    /// A line only counts if it runs along in driving direction: the other carriageway and a crossing road are not meant.
+    func covers(_ line: [LatLon], _ fromM: Double) -> Bool {
+        let hits = line.compactMap { project($0, fromM) }
+        return line.count == 1 ? hits.count == 1 : hits.count >= 2 && hits[hits.count - 1] > hits[0]
+    }
 }
 
 func ahead(_ events: [LiveEvent], _ route: [LatLon], _ fromM: Double) -> Ahead {
     if events.isEmpty { return Ahead() }
-    let at = running(route)
-    let mine = events.filter { onRoute($0.line, route, at, fromM) }
+    let index = RouteIndex.of(route)
+    let mine = events.filter { index.covers($0.line, fromM) }
     return Ahead(delayS: mine.reduce(0) { $0 + ($1.delayS ?? 0) }, closedIds: Set(mine.filter(\.closed).map(\.id)))
 }
 
@@ -87,11 +134,12 @@ func roads(_ route: Route, _ fromStep: Int) -> [String] {
 
 /// Box around the rest of the route.
 func boxAhead(_ line: [LatLon], _ fromM: Double) -> BBox? {
-    let at = running(line)
-    let rest = line.indices.filter { at[$0] >= fromM }.map { line[$0] }
-    guard !rest.isEmpty else { return nil }
-    let lat = rest.map { $0[0] }, lon = rest.map { $0[1] }
-    return BBox(south: lat.min()!, west: lon.min()!, north: lat.max()!, east: lon.max()!)
+    var box: BBox?
+    for (m, p) in zip(running(line), line) where m >= fromM {
+        let b = box ?? BBox(south: p[0], west: p[1], north: p[0], east: p[1])
+        box = BBox(south: min(b.south, p[0]), west: min(b.west, p[1]), north: max(b.north, p[0]), east: max(b.east, p[1]))
+    }
+    return box
 }
 
 func limitAt(_ route: Route, _ m: Double) -> Speed? { route.steps.flatMap(\.speeds).last { $0.m <= m } }
@@ -131,7 +179,17 @@ func cameraPoints(_ cameras: [Camera]) -> [CameraPoint] {
 let MPH: Set<String> = ["US", "GB"]
 
 func countryAt(_ regions: [Meta], _ at: LatLon) -> String {
-    regions.first { $0.bbox.count == 4 && $0.covers(at) }?.country ?? ""
+    regions.first { $0.covers(at) }?.country ?? ""
+}
+
+/// The cameras that may be shown and announced to a driver at `at`: none where that is off, and never one that stands
+/// where it is off. In overlapping regions every country has to allow it; one outside all of them counts as of no country.
+func allowedCameras(_ all: [Camera], _ regions: [Meta], _ at: LatLon, _ warns: (String) -> Bool) -> [Camera] {
+    if !warns(countryAt(regions, at)) { return [] }
+    return all.filter { c in
+        let here = regions.filter { $0.covers(c.at) }.map(\.country)
+        return (here.isEmpty ? [""] : here).allSatisfy(warns)
+    }
 }
 
 /// Test drive: where a car on `route` is after `m` metres.
@@ -156,8 +214,9 @@ func mapTraffic(_ events: [LiveEvent]) -> [Traffic] {
 func withTraffic(_ live: LiveFeed?, _ settings: Settings, _ profile: Profile, _ first: [Route],
                  _ again: ([Live]) async throws -> [Route]) async rethrows -> [Route]? {
     guard let live, profile == .car, !first.isEmpty, settings.liveTraffic else { return nil }
-    live.motorways = Array(Set(first.flatMap { roads($0, 0) }))
-    guard let box = boxAhead(first.flatMap(\.line), 0) else { return nil }
+    let (motorways, box) = await offMain { (Array(Set(first.flatMap { roads($0, 0) })), boxAhead(first.flatMap(\.line), 0)) }
+    live.motorways = motorways
+    guard let box else { return nil }
     let inTime = await withTaskGroup(of: Bool.self) { group in
         group.addTask { await live.refresh(box); return true }
         group.addTask { try? await Task.sleep(for: .seconds(15)); return false }
@@ -166,7 +225,9 @@ func withTraffic(_ live: LiveFeed?, _ settings: Settings, _ profile: Profile, _ 
         return done
     }
     let events = live.events
-    guard inTime, first.contains(where: { let a = ahead(events, $0.line, 0); return a.closed || a.delayS > 0 }) else { return nil }
+    guard inTime else { return nil }
+    let slowed = await offMain { first.contains { let a = ahead(events, $0.line, 0); return a.closed || a.delayS > 0 } }
+    guard slowed else { return nil }
     let better = try await again(liveFor(events))
     return better.isEmpty ? nil : better
 }

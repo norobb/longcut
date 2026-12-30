@@ -36,10 +36,12 @@ fun fitLine(line: List<LatLon>, w: Float, h: Float): List<Pair<Float, Float>> {
     val k = cos(Math.toRadians(line[0][0]))
     val xs = line.map { it[1] * k }
     val ys = line.map { -it[0] }
-    val dx = xs.max() - xs.min()
-    val dy = ys.max() - ys.min()
+    val x0 = xs.min()
+    val y0 = ys.min()
+    val dx = xs.max() - x0
+    val dy = ys.max() - y0
     val s = minOf(if (dx > 0) w / dx else Double.MAX_VALUE, if (dy > 0) h / dy else Double.MAX_VALUE).takeIf { it < Double.MAX_VALUE } ?: 0.0
     return xs.indices.map {
-        ((w - dx * s) / 2 + (xs[it] - xs.min()) * s).toFloat() to ((h - dy * s) / 2 + (ys[it] - ys.min()) * s).toFloat()
+        ((w - dx * s) / 2 + (xs[it] - x0) * s).toFloat() to ((h - dy * s) / 2 + (ys[it] - y0) * s).toFloat()
     }
 }

@@ -336,6 +336,23 @@ pub struct GapReq {
     pub line: Vec<LatLon>,
 }
 
+/// How much longer the way gets with a stop at each point: leave the route, go there, come back to it.
+#[derive(Serialize, Deserialize, Clone, Debug, Default)]
+#[serde(default)]
+pub struct DetoursReq {
+    pub profile: Profile,
+    pub time: i64,
+    /// Line of a route this core gave, or a part of it, also from a link. With stops ahead ask once for each piece between them:
+    /// coming back behind a stop would save the way to it.
+    pub line: Vec<LatLon>,
+    /// At most 200.
+    pub at: Vec<LatLon>,
+    /// These three as in `RouteReq`.
+    pub live: Vec<Live>,
+    pub avoid: Vec<Avoid>,
+    pub tz_s: Option<i32>,
+}
+
 // ---- Places ----
 
 #[derive(Serialize, Deserialize, Clone, Debug, Default)]

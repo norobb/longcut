@@ -100,7 +100,7 @@ fun rejoin(line: List<LatLon>, at: LatLon, passed: Double, lead: Double): Double
     if (passed <= lead) lead else nearest(line, at, passed, passed + REJOIN_M)?.m ?: passed
 
 /** With this much left of a way loaded from the net, a wrong turn leads back to it: planning it anew takes long. */
-private const val LONG_M = 50_000.0
+internal const val LONG_M = 50_000.0
 /** How far ahead the way is joined again. */
 private const val AHEAD_M = 10_000.0
 /** Farther off than this the old way is given up. */
@@ -245,9 +245,12 @@ fun spokenMeters(m: Double): Int =
 fun heading(a: LatLon, b: LatLon) =
     (Math.toDegrees(atan2((b[1] - a[1]) * cos(Math.toRadians(a[0])), b[0] - a[0])) + 360) % 360
 
-/** Winkel zum nächsten Punkt der Linie, bezogen auf die Blickrichtung: 0 = voraus, 90 = rechts. */
-fun wayBack(line: List<LatLon>, at: LatLon, looking: Double): Double {
-    val near = nearest(line, at) ?: return 0.0
+/**
+ * Winkel zum nächsten Punkt der Linie, bezogen auf die Blickrichtung: 0 = voraus, 90 = rechts.
+ * Only looked for around [passed], the progress: this is asked with every fix, and a line may be thousands of kilometres long.
+ */
+fun wayBack(line: List<LatLon>, at: LatLon, looking: Double, passed: Double = 0.0): Double {
+    val near = nearest(line, at, passed - LOST_M, passed + LOST_M) ?: return 0.0
     return (heading(at, near.at) - looking + 360) % 360
 }
 

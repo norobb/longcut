@@ -1,6 +1,6 @@
 <resources>
     <string name="guide_turn_desc">%1$s, d’aquí a %2$s</string>
-    <string name="location_why">Per planificar des d’on ets i guiar-te. La teva ubicació exacta es queda al telèfon. Amb “Mapa i rutes en línia” activat, OpenFreeMap veu quina zona del mapa mires i BRouter (brouter.de) rep sol·licituds de trams de carretera al llarg del teu recorregut.</string>
+    <string name="location_why">Per planificar des d’on ets i guiar-te. La teva ubicació exacta es queda al telèfon. Amb “Mapa i rutes en línia” activat, OpenFreeMap veu quina zona del mapa mires i BRouter (brouter.de) rep sol·licituds de trams de carretera al llarg del teu recorregut. Amb la cerca en línia activada, cercar al llarg del recorregut on no tens cap mapa descarregat envia a Photon fins a tres punts més endavant, arrodonits a uns 10 km.</string>
     <string name="mic_why">Per dir una destinació o un desig en lloc d’escriure’l.</string>
     <string name="speech_why">Per convertir en text el que dius.</string>
     <string name="map_label">Mapa</string>

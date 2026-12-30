@@ -20,7 +20,7 @@ fun access(fine: Boolean, coarse: Boolean, blocked: Boolean, enabled: Boolean, h
 /** Ab dieser Genauigkeit in Metern ist der Punkt auf der Karte nur noch eine Gegend. */
 const val INACCURATE_M = 100.0
 
-fun Meta.contains(at: List<Double>) = at[0] in bbox[0]..bbox[2] && at[1] in bbox[1]..bbox[3]
+fun Meta.contains(at: List<Double>) = bbox.size == 4 && at[0] in bbox[0]..bbox[2] && at[1] in bbox[1]..bbox[3]
 
 /** `regions == null`: noch nicht gelesen, also nichts behaupten. */
 fun notice(access: Access, here: Fix?, regions: List<Meta>?, dismissed: Set<Notice>, live: Boolean = false): Notice? = listOfNotNull(

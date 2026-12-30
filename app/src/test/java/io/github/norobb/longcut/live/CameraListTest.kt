@@ -3,6 +3,7 @@ package io.github.norobb.longcut.live
 import io.github.norobb.longcut.core.Camera
 import io.github.norobb.longcut.core.CameraType
 import io.github.norobb.longcut.nav.cameraPoints
+import io.github.norobb.longcut.nav.troubles
 import java.io.ByteArrayInputStream
 import java.io.IOException
 import java.time.Instant
@@ -43,6 +44,34 @@ class CameraListTest {
         val section = cameraPoints(all).last()
         assertEquals(CameraKind.Average, section.kind)
         assertEquals(2_224.0, section.endM!! - section.routeM, 5.0)
+    }
+
+    @Test fun onARoadDrivenOutAndBackTheWayOutCounts() {
+        val back = line + line.asReversed().drop(1)
+        val list = listOf(
+            Camera(listOf(41.0205, -1.0)), Camera(listOf(41.05, -1.0)),
+            Camera(listOf(41.06, -1.0), kind = CameraType.SECTION, end = listOf(41.08, -1.0)),
+        )
+        val all = withListed(emptyList(), list, back)
+        assertEquals(listOf(2_279.0, 5_560.0, 6_672.0), all.map { it.m!! }, 5.0)
+        assertEquals(8_896.0, all.last().endM!!, 5.0)
+        val report = LiveEvent("a", LiveKind.Accident, listOf(listOf(41.0205, -1.0)), source = "t")
+        assertEquals(2_279.0, troubles(listOf(report), back, 0.0).single().second, 5.0)
+    }
+
+    // Each camera of the list was compared with every piece of the route: half a minute on a phone, with guidance waiting.
+    @Test(timeout = 5_000) fun aWholeListAlongAVeryLongRouteIsQuick() {
+        val road = (0..50_000).map { listOf(41.0, -5.0 + it * 0.0003) }
+        val list = List(3_000) { Camera(listOf(if (it % 3 == 0) 41.0 else 41.003, -5.0 + it * 0.0045)) }
+        assertEquals(1_000, withListed(emptyList(), list, road).size)
+    }
+
+    @Test fun withoutARouteTheListAddsWhatIsNew() {
+        val known = Camera(listOf(41.02, -1.0), 90)
+        val new = Camera(listOf(41.05, -1.0))
+        // About 220 m from the known one, then 3 km.
+        assertEquals(listOf(known, new), withListed(listOf(known), listOf(Camera(listOf(41.022, -1.0)), new)))
+        assertEquals(listOf(known), withListed(listOf(known), emptyList()))
     }
 
     private fun assertEquals(want: List<Double>, got: List<Double>, slack: Double) {

@@ -57,7 +57,9 @@ import io.github.norobb.longcut.data.visiblePois
 import io.github.norobb.longcut.ui.sign.PlainButton
 import io.github.norobb.longcut.ui.sign.Plate
 import java.io.File
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** Teilen als Link oder GPX. [hide] = Start und Ziel anfangs verbergen (eigene Wege). */
 @Composable
@@ -92,9 +94,15 @@ fun ShareSheet(
                 }
             },
             onGpx = {
-                // Der Zielname würde das verborgene Ziel verraten.
-                val name = if (hideEnd && canTrim(route.line)) generic else title
-                sendGpx(ctx, gpx(name, trim(route.line, hideStart, hideEnd), visiblePois(route, hideStart, hideEnd)))
+                scope.launch {
+                    val file = withContext(Dispatchers.IO) {
+                        // Der Zielname würde das verborgene Ziel verraten.
+                        val name = if (hideEnd && canTrim(route.line)) generic else title
+                        val text = gpx(name, trim(route.line, hideStart, hideEnd), visiblePois(route, hideStart, hideEnd))
+                        File(File(ctx.cacheDir, "share").apply { mkdirs() }, "longcut.gpx").apply { writeText(text) }
+                    }
+                    sendGpx(ctx, file)
+                }
             },
         )
     }
@@ -102,9 +110,7 @@ fun ShareSheet(
 
 private fun send(ctx: Context, i: Intent) = ctx.startActivity(Intent.createChooser(i, null))
 
-private fun sendGpx(ctx: Context, text: String) {
-    val file = File(File(ctx.cacheDir, "share").apply { mkdirs() }, "longcut.gpx")
-    file.writeText(text)
+private fun sendGpx(ctx: Context, file: File) {
     val uri = FileProvider.getUriForFile(ctx, "${ctx.packageName}.share", file)
     val i = Intent(Intent.ACTION_SEND).setType("application/gpx+xml").putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     // Ohne ClipData erhält die Vorschau im Teilen-Dialog kein Leserecht.

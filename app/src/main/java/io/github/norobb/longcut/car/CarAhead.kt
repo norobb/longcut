@@ -10,6 +10,7 @@ import androidx.car.app.model.Template
 import androidx.lifecycle.lifecycleScope
 import io.github.norobb.longcut.R
 import io.github.norobb.longcut.core.Route
+import io.github.norobb.longcut.live.LiveEvent
 import io.github.norobb.longcut.map.Mark
 import io.github.norobb.longcut.nav.Guide
 import io.github.norobb.longcut.nav.GuideState
@@ -18,17 +19,21 @@ import io.github.norobb.longcut.nav.cameraPoints
 import io.github.norobb.longcut.nav.label
 import io.github.norobb.longcut.nav.shown
 import io.github.norobb.longcut.nav.speedUnit
-import io.github.norobb.longcut.nav.troubles
+import io.github.norobb.longcut.nav.reportsAhead
+import io.github.norobb.longcut.ui.ahead
+import io.github.norobb.longcut.ui.differs
 import io.github.norobb.longcut.ui.distance
 import io.github.norobb.longcut.ui.label
 import io.github.norobb.longcut.ui.minutes
 import io.github.norobb.longcut.ui.place.Category
 import io.github.norobb.longcut.ui.place.hit
 import io.github.norobb.longcut.ui.place.placeMark
+import io.github.norobb.longcut.ui.place.stopMark
 import io.github.norobb.longcut.ui.place.title
 import io.github.norobb.longcut.ui.placeIcon
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.launch
-import kotlin.math.roundToInt
 
 /** What a driver stops for. */
 internal val CAR_KINDS = listOf(Category.FUEL, Category.CHARGING, Category.PARKING, Category.RESTAURANT, Category.TOILETS)
@@ -55,10 +60,21 @@ class CarKindsScreen(ctx: CarContext, private val trips: CarTrips) : Screen(ctx)
 
 /** On the way: the nearest reports and cameras, then the kinds of places. */
 class CarAheadScreen(ctx: CarContext, private val trips: CarTrips) : Screen(ctx) {
+    /** The reports ahead and the state they were looked up for. */
+    private var known: Pair<GuideState, List<Pair<LiveEvent, Double>>>? = null
+
     override fun onGetTemplate(): Template {
         carPlaces.value = emptyList()
         val s = Guide.state.value
-        val warnings = s?.let { carContext.warnings(it) }.orEmpty().take((carContext.listLimit - CAR_KINDS.size).coerceAtLeast(1))
+        val reports = known?.takeIf { (of, _) -> of.traffic === s?.traffic && of.session.route === s.session.route }?.second
+        if (s != null && s.traffic.isNotEmpty() && reports == null) {
+            lifecycleScope.launch {
+                known = s to reportsAhead(s)
+                invalidate()
+            }
+            return carContext.mapList(carContext.getString(R.string.car_ahead), Action.BACK) { setLoading(true) }
+        }
+        val warnings = s?.let { carContext.warnings(it, reports.orEmpty()) }.orEmpty().take((carContext.listLimit - CAR_KINDS.size).coerceAtLeast(1))
         return carContext.mapList(carContext.getString(R.string.car_ahead), Action.BACK) {
             setSingleList(ItemList.Builder().apply {
                 warnings.forEach(::addItem)
@@ -69,9 +85,10 @@ class CarAheadScreen(ctx: CarContext, private val trips: CarTrips) : Screen(ctx)
 }
 
 /** Reports and, where announcing them is switched on, cameras ahead, nearest first. */
-internal fun CarContext.warnings(s: GuideState): List<Row> {
+internal fun CarContext.warnings(s: GuideState, reports: List<Pair<LiveEvent, Double>>): List<Row> {
     val m = s.view?.state?.m ?: return emptyList()
-    val reports = troubles(s.traffic, s.session.route.line, m).map { (e, far) ->
+    val events = reports.filter { it.second > m }.map { (e, at) ->
+        val far = at - m
         far to Row.Builder().setTitle(getString(e.label)).setImage(icon(if (e.closed) R.drawable.ic_close else R.drawable.ic_warning, CarColor.DEFAULT))
             .addText(listOfNotNull(resources.distance(far), e.delayS?.takeIf { it >= 60 }?.let { "+" + resources.minutes(it.toDouble()) }, e.road).joinToString(", ")).build()
     }
@@ -81,37 +98,49 @@ internal fun CarContext.warnings(s: GuideState): List<Row> {
         far to Row.Builder().setTitle(getString(R.string.drive_camera)).setImage(icon(R.drawable.ic_camera, CarColor.DEFAULT))
             .addText(listOfNotNull(resources.distance(far), limit).joinToString(", ")).build()
     }
-    return (reports + cameras).sortedBy { it.first }.map { it.second }
+    return (events + cameras).sortedBy { it.first }.map { it.second }
 }
 
-/** Places of one kind, on the map and in the list: along the route while guiding, else around the car. */
-class CarStopsScreen(ctx: CarContext, private val trips: CarTrips, private val kind: Category) : Screen(ctx) {
+/** Places of one kind or found by words, on the map and in the list: along the route while guiding, else around the car. */
+class CarStopsScreen(ctx: CarContext, private val trips: CarTrips, private val kind: Category?, private val text: String = "") : Screen(ctx) {
     private var found: List<Stop>? = null
+    private var busy = true
 
     init {
         lifecycleScope.launch {
-            found = trips.places(kind, Guide.state.value)
-            invalidate()
+            Guide.state.distinctUntilChangedBy { it?.session?.route }.collectLatest { s ->
+                val known = found.orEmpty()
+                if (busy) found = trips.places(kind, text, s, carContext.listLimit)
+                // Another route: the same rows with new figures. Other rows would count as one more step for the host.
+                else if (s != null && known.isNotEmpty()) found = trips.detours(s, known.map { it.place })
+                busy = false
+                invalidate()
+            }
         }
     }
 
     override fun onGetTemplate(): Template {
-        val title = carContext.getString(kind.label)
-        val list = found ?: return carContext.mapList(title, Action.BACK) { setLoading(true) }
+        val title = kind?.let { carContext.getString(it.label) } ?: text
+        if (busy) return carContext.mapList(title, Action.BACK) { setLoading(true) }
         val s = Guide.state.value
         val res = carContext.resources
-        val shown = list.take(carContext.listLimit)
-        carPlaces.value = shown.map { placeMark(it.place) }
+        val shown = found.orEmpty()
+        carPlaces.value = shown.map { if (s == null) placeMark(it.place) else res.stopMark(it) }
         return carContext.mapList(title, Action.BACK) {
             setSingleList(ItemList.Builder().apply {
                 // A list without rows needs words, or the host draws nothing.
-                if (shown.isEmpty()) setNoItemsMessage(carContext.getString(if (s == null) R.string.places_none else R.string.car_none_ahead))
+                if (shown.isEmpty()) setNoItemsMessage(carContext.getString(if (s == null) R.string.places_none else if (found == null) R.string.stop_unsearched else R.string.car_none_ahead))
                 shown.forEach { stop ->
-                    val far = if (s == null) stop.m else stop.m - (s.view?.state?.m ?: 0.0)
+                    val place = stop.place
                     addItem(
-                        row(stop.place.title(res)) { screenManager.push(CarRouteScreen(carContext, trips, stop.place.hit(res))) }
-                            .addText(listOfNotNull(res.distance(far), stop.place.addr.ifBlank { stop.place.area }.ifBlank { null }).joinToString(", "))
-                            .setImage(carContext.icon(kind.icon, CarColor.DEFAULT)).build(),
+                        row(place.title(res)) {
+                            if (Guide.state.value?.session?.swappable == true) {
+                                Guide.stopAt(carContext, place.at)
+                                carContext.toGuidance()
+                            } else screenManager.push(CarRouteScreen(carContext, trips, place.hit(res)))
+                        }.addText(if (s == null) res.distance(stop.m) else res.ahead(stop, s.view?.state?.m ?: 0.0))
+                            .apply { place.addr.ifBlank { place.area }.ifBlank { null }?.let(::addText) }
+                            .setImage(carContext.icon(kind?.icon ?: placeIcon(place.kind), CarColor.DEFAULT)).build(),
                     )
                 }
             }.build())
@@ -150,15 +179,5 @@ class CarWaysScreen(ctx: CarContext, private val trips: CarTrips) : Screen(ctx) 
                 }
             }.build())
         }
-    }
-}
-
-/** "4 min quicker", "3 min longer" or "about as long". */
-internal fun android.content.res.Resources.differs(seconds: Double): String {
-    val min = (seconds / 60).roundToInt()
-    return when {
-        min == 0 -> getString(R.string.route_same)
-        min > 0 -> getString(R.string.route_extra, minutes(min * 60.0))
-        else -> getString(R.string.way_quicker, minutes(-min * 60.0))
     }
 }

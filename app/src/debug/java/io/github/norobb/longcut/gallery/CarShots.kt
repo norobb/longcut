@@ -13,7 +13,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import io.github.norobb.longcut.car.MapLibrePane
-import io.github.norobb.longcut.core.Camera
 import io.github.norobb.longcut.core.Fake
 import io.github.norobb.longcut.core.Fix
 import io.github.norobb.longcut.core.NavState
@@ -61,7 +60,6 @@ private fun CarMap(guided: Boolean, off: Boolean = false, kmh: Double = 45.0, li
                     NavView(at, track.bearing(m), away > 0, away * 150_000, step, route.steps[step].m - m, track.length - m, 300.0, state = NavState(m = m)),
                     fix = Fix(here, 5.0, now, v, heading, now), heading = heading, seenAt = now,
                     traffic = listOf(LiveEvent("a", LiveKind.Accident, listOf(track.point(420.0)), source = "gallery")),
-                    cameras = listOf(Camera(track.point(300.0), 40, m = 300.0)),
                 ),
                 area, emptyList(),
             )

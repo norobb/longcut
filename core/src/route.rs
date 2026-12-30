@@ -1,6 +1,6 @@
 //! From two points to finished routes: snap, build the subgraph, solve.
 
-use crate::api::{Camera, CameraKind, CameraReq, Err, GapReq, Kind, LatLon, Live, Profile, RoundReq, Route, RouteReq, Routes, Taste, Warn};
+use crate::api::{Camera, CameraKind, CameraReq, DetoursReq, Err, GapReq, Kind, LatLon, Live, Profile, RoundReq, Route, RouteReq, Routes, Taste, Warn};
 use crate::cost::{Ctx, bearing, dist};
 use crate::describe;
 use crate::format::{Class, Edge, Graph, Hours, Node, REV, access, camera};
@@ -128,6 +128,16 @@ pub struct Piece {
     pub to: f32,
     /// Duration in seconds including turns and traffic.
     pub t: f32,
+}
+
+impl Piece {
+    fn half(&self) -> u32 {
+        self.edge | if self.rev { REV } else { 0 }
+    }
+    /// Fraction of the edge between the end of this piece and the node ahead.
+    fn left(&self) -> f32 {
+        if self.rev { self.to } else { 1.0 - self.to }
+    }
 }
 
 /// What holds for a request while driving on.
@@ -928,6 +938,266 @@ impl Region {
         let behind = near(self.goals(&q, to).iter().map(|g| (g.state, g.rest)).collect(), true)?;
         let end = r.line.len() - 1;
         Ok([ahead.iter().rposition(|&b| b).unwrap_or(0), behind.iter().position(|&b| b).unwrap_or(end)])
+    }
+
+    /// The pieces of edge under the line of a route from this graph, `None` if it came from another one. A shared line will
+    /// do: its points are rounded, and those on a straight stretch are missing.
+    /// The seconds are without turns and traffic; stretches no edge fits are guessed and added to the next piece.
+    fn trace(&self, ctx: &Ctx, line: &[LatLon]) -> Option<Vec<Piece>> {
+        const OFF: f64 = 1.5;
+        let at = describe::running(line);
+        let last = line.len() - 1;
+        let snap = |p: LatLon, edge: u32| {
+            let mut s = None;
+            self.snap_edge(p, edge, None, &mut s);
+            s.filter(|s| s.off_m <= OFF)
+        };
+        // How far beside the line `p` lies, about `m` metres from its start.
+        let beside = |p: LatLon, m: f64, slack: f64| {
+            let i = at.partition_point(|x| *x < m - slack).max(1);
+            (i..=last).take_while(|&i| at[i - 1] <= m + slack).filter_map(|i| {
+                let (t, off) = project(p, line[i - 1], line[i]);
+                let here = at[i - 1] + t * (at[i] - at[i - 1]);
+                (off <= OFF && (here - m).abs() <= slack).then_some((off, here))
+            }).min_by(|a, b| a.0.total_cmp(&b.0))
+        };
+        // Drives on from `m` over the half-edge: the piece, where on the line it ends and how far beside it lies.
+        let drive = |h: u32, from: f32, m: f64| {
+            let (edge, rev) = (h & !REV, h & REV != 0);
+            let e = &self.g.edges()[edge as usize];
+            let len = e.len_dm as f64 / 10.0;
+            let slack = 2.0 + 0.03 * len;
+            let node: f32 = if rev { 0.0 } else { 1.0 };
+            // The line may end in the middle of it.
+            let to = if len * f64::from((node - from).abs()) > at[last] - m + OFF { snap(line[last], edge)?.frac } else { node };
+            let pts = describe::cut(&self.g.line(edge, false).into_iter().map(deg).collect::<Vec<_>>(), f64::from(from), f64::from(to));
+            let (mut d, mut off, mut end) = (0.0, 0f64, m);
+            for w in pts.windows(2) {
+                d += dist(w[0], w[1]);
+                let b = beside(w[1], m + d, slack)?;
+                (off, end) = (off.max(b.0), b.1);
+            }
+            let t = ctx.time(e, rev).filter(|_| end > m + 0.01 && (to > from) != rev)? * (to - from).abs();
+            Some((Piece { edge, rev, from, to, t }, end, off))
+        };
+        let (mut out, mut lost, mut owed) = (vec![], 0.0, 0.0);
+        let (mut m, mut node) = (0.0, None);
+        while m < at[last] - 0.01 {
+            // On from the last junction; at the start and behind a gap from the middle of any edge there.
+            let best = |all: Vec<(u32, f32)>| all.into_iter().filter_map(|(h, from)| drive(h, from, m)).min_by(|a, b| a.2.total_cmp(&b.2));
+            let p = describe::point_at(line, &at, m);
+            let anew = || {
+                let (y, x) = self.grid.cell(Node { lat: (p[0] * 1e7).round() as i32, lon: (p[1] * 1e7).round() as i32 });
+                best(self.grid.at(y, x).iter().filter_map(|&i| snap(p, i)).flat_map(|s| [(s.edge, s.frac), (s.edge | REV, s.frac)]).collect())
+            };
+            let on = node.and_then(|n| best(self.g.out(n).iter().map(|x| (x.edge, if x.edge & REV != 0 { 1.0 } else { 0.0 })).collect()));
+            match on.or_else(anew) {
+                Some((p, end, _)) => {
+                    node = Some(self.head(p.half()));
+                    out.push(Piece { t: p.t + std::mem::take(&mut owed), ..p });
+                    m = end;
+                }
+                None => {
+                    let next = at[at.partition_point(|x| *x < m + 0.01).min(last)];
+                    lost += next - m;
+                    owed += ((next - m) / pace(ctx.profile)) as f32;
+                    (m, node) = (next, None);
+                }
+            }
+        }
+        // An overlapping region knows a part of the line, but not what lies along the rest.
+        (!out.is_empty() && lost <= 0.1 * at[last]).then_some(out)
+    }
+
+    /// Seconds more for leaving the line for each point and coming back to it, wherever that is quickest.
+    /// `None`: no way there and back, or more than 40 minutes for both.
+    pub fn detours(&self, r: &DetoursReq) -> Result<Vec<Option<f64>>, Err> {
+        const FAR: f32 = 1200.0;
+        // A stretch that is not the quickest was taken for its beauty: missing it is no time saved, the more it takes the more
+        // is lost. At 1.0 a stop on the quickest way would be free, however much is missed; higher figures than this are
+        // further off from what planning anew gives.
+        const MISSED: f32 = 1.5;
+        let ([start, .., goal], 0..=200) = (&r.line[..], r.at.len()) else { return Err(Err::BadRequest) };
+        let ctx = Ctx { avoid: r.avoid.clone(), ..Ctx::new(r.profile, Taste::default(), r.time, *start) };
+        let way = self.trace(&ctx, &r.line).ok_or(Err::OutsideRegion)?;
+        let (Some(first), Some(last)) = (way.first(), way.last()) else { return Err(Err::OutsideRegion) };
+        // What the line needs is open: both its ends and the destination-only ways it runs over.
+        let only = |p: &Piece| self.g.edges()[p.edge as usize].access(p.rev) & access::CAR == 0;
+        let mine: Vec<u32> = way.iter().filter(|p| p.edge == first.edge || p.edge == last.edge || only(p)).map(|p| p.edge).collect();
+        let mut q = self.query(&ctx, &mine, &r.live);
+        let most = 4.0 * dist(*start, *goal) / pace(r.profile) + 3600.0;
+        q.shut = self.shut(*start, *goal, most, r.profile, &Clock { time: r.time, tz_s: r.tz_s, late: &HashSet::new() });
+        if !r.avoid.is_empty() {
+            q.shut.extend(self.g.edges().iter().zip(0..).filter(|(e, _)| ctx.avoided(e)).map(|(_, i)| i));
+        }
+        way.iter().for_each(|p| _ = q.shut.remove(&p.edge));
+
+        // Seconds from the start for each place where one can leave the line and come back to it: start, junctions, end.
+        // Doors of the line: (state, seconds between it and the line, which place).
+        let key = |h: u32| if q.car() { state(h) } else { self.head(h) };
+        let (mut at, mut all, mut leave) = (vec![0f32], 0f32, vec![]);
+        for (k, p) in way.iter().enumerate() {
+            let h = p.half();
+            let turn = if q.car() && k > 0 { self.turn(&q, way[k - 1].half(), h).unwrap_or(0.0) } else { 0.0 };
+            let jam = q.live.get(&h).copied().filter(|d| d.is_finite()).unwrap_or(0.0);
+            all += turn + p.t + jam * (p.from - p.to).abs();
+            if p.left() < 1e-3 {
+                leave.push((key(h), 0.0, at.len()));
+                at.push(all);
+            }
+        }
+        let (mut back, last_at) = (leave.clone(), at.len());
+        at.push(all);
+        let [from, to] = [(first, first.from, start), (last, last.to, goal)].map(|(p, frac, &at)| Snap { edge: p.edge, frac, at, off_m: 0.0 });
+        // At first only onward in a car, on foot also back; the end can be passed or reached from the other side.
+        leave.extend(self.starts(&q, from).iter().filter(|s| !q.car() || s.2 == first.half()).map(|s| (s.0, s.1, 0)));
+        leave.push((key(last.half()), self.time(&q, last.half()).unwrap_or(0.0) * last.left(), last_at));
+        back.extend(self.goals(&q, to).iter().map(|g| (g.state, g.rest, last_at)));
+        // At a junction itself every way out of it and into it is open.
+        if !q.car() && (if first.rev { 1.0 - first.from } else { first.from }) < 1e-3 {
+            leave.push((self.tail(first.half()), 0.0, 0));
+        }
+        if last.left() < 1e-3 {
+            back.extend(self.g.out(self.head(last.half())).iter().map(|x| (key(x.edge ^ REV), 0.0, last_at)));
+        }
+
+        // For each stop the way from the line to its nearest door, `turned`: from there back to it. As (seconds, place on the
+        // line): the one with which the whole trip is quickest, or with `near` the shortest one. Also the seconds per state.
+        let sweep = |q: &Query, turned: bool, near: bool, slow: &[f32], doors: &[Vec<(u32, f32)>]| {
+            let mut seeds: HashMap<u32, (f32, f32, usize)> = HashMap::new();
+            for &(n, w, k) in if turned { &back } else { &leave } {
+                let v = w + if near { 0.0 } else if turned { all - at[k] + MISSED * slow[k] } else { at[k] - MISSED * slow[k] };
+                let s = seeds.entry(n).or_insert((v, w, k));
+                if v < s.0 {
+                    *s = (v, w, k);
+                }
+            }
+            let mut open: HashMap<u32, Vec<(usize, f32)>> = HashMap::new();
+            doors.iter().enumerate().for_each(|(i, d)| d.iter().for_each(|&(n, t)| open.entry(n).or_default().push((i, t))));
+            let mut best = vec![(f32::INFINITY, 0); doors.len()];
+            let (mut cap, mut left) = (if near { FAR } else { all + MISSED * slow[last_at] + FAR }, doors.iter().filter(|d| !d.is_empty()).count());
+            let least = if near || turned { 0.0 } else { all };
+            let d = self.reach(q, &seeds.iter().map(|(n, s)| (*n, s.0)).collect::<Vec<_>>(), turned, |n, t| {
+                for &(i, rest) in open.get(&n).filter(|_| t <= cap).into_iter().flatten() {
+                    left -= usize::from(best[i].0.is_infinite());
+                    if t + rest < best[i].0 {
+                        best[i] = (t + rest, n);
+                    }
+                }
+                if left == 0 {
+                    cap = cap.min(best.iter().map(|b| b.0).filter(|b| b.is_finite()).fold(least, f32::max));
+                    left = usize::MAX;
+                }
+                t <= cap
+            }).ok_or(Err::TooFar)?;
+            let found: Vec<Option<(f32, usize)>> = best.iter().map(|&(t, mut n)| {
+                // Back along the way found, to where it left the line.
+                let mut seen = HashSet::new();
+                while t.is_finite() && seen.insert(n) {
+                    let mut before = (f32::INFINITY, n);
+                    self.next(q, n, !turned, |m, _, turn, time| {
+                        let v = d[m as usize] + turn + time;
+                        if v < before.0 && !seen.contains(&m) {
+                            before = (v, m);
+                        }
+                    });
+                    if let Some(s) = seeds.get(&n).filter(|s| s.0 <= before.0) {
+                        return Some((t - s.0 + s.1, s.2));
+                    }
+                    n = before.1;
+                }
+                None
+            }).collect();
+            Ok((d, found))
+        };
+        let local = q.local.clone();
+        // Both on the same edge: straight there.
+        let direct = |q: &Query, a: Snap, b: Snap| {
+            let h = a.edge | if a.frac > b.frac { REV } else { 0 };
+            self.time(q, h).filter(|_| a.edge == b.edge).map(|t| t * (a.frac - b.frac).abs())
+        };
+        let ask = |q: &mut Query, stops: &[Snap]| {
+            let (mut there, mut home, mut near) = (vec![], vec![], vec![]);
+            for &s in stops {
+                // What only this stop needs is open for no other: its own edge, and the destination-only ways around it.
+                let mut own = if q.car() { self.local_ways(&[s.edge]) } else { HashSet::new() };
+                own.retain(|i| !local.contains(i));
+                q.local.extend(&own);
+                let shut = q.shut.remove(&s.edge);
+                let closed: Vec<u32> = [s.edge, s.edge | REV].into_iter().filter(|h| q.live.get(h).is_some_and(|d| d.is_infinite())).collect();
+                closed.iter().for_each(|h| _ = q.live.remove(h));
+                let hidden = |n: u32| q.car() && {
+                    let (i, rev) = (half(n) & !REV, half(n) & REV != 0);
+                    i == s.edge && (shut || !closed.is_empty()) || own.contains(&i) && self.g.edges()[i as usize].access(rev) & access::CAR == 0
+                };
+                // A piece of free road among them is cut off as well.
+                let inside = |n: u32| hidden(n) || q.car() && {
+                    let (e, main) = (&self.g.edges()[(half(n) & !REV) as usize], self.main_net());
+                    !(main[e.a as usize] && main[e.b as usize])
+                };
+                let doors = |seeds: Vec<(u32, f32)>, turned| {
+                    if !seeds.iter().any(|x| inside(x.0)) {
+                        return Ok(seeds);
+                    }
+                    let mut out = vec![];
+                    self.reach(q, &seeds, turned, |n, t| {
+                        if !hidden(n) {
+                            out.push((n, t));
+                        }
+                        inside(n) && t <= FAR
+                    }).map(|_| out).ok_or(Err::TooFar)
+                };
+                there.push(doors(self.goals(q, s).iter().map(|g| (g.state, g.rest)).collect(), true)?);
+                home.push(doors(self.starts(q, s).iter().map(|s| (s.0, s.1)).collect(), false)?);
+                let ahead = !q.car() || (s.frac < from.frac) == first.rev;
+                near.push([direct(q, from, s).filter(|_| ahead).map(|t| (t, 0)), direct(q, s, to).map(|t| (t, last_at))]);
+                own.iter().for_each(|i| _ = q.local.remove(i));
+                q.shut.extend(shut.then_some(s.edge));
+                q.live.extend(closed.iter().map(|&h| (h, f32::INFINITY)));
+            }
+            let (quick, go) = sweep(q, false, false, &vec![0.0; at.len()], &there)?;
+            // How much later than by the quickest way one is at each place of the line.
+            let mut slow = vec![0f32; at.len()];
+            leave.iter().for_each(|l| slow[l.2] = slow[l.2].max(at[l.2] + l.1 - quick[l.0 as usize]));
+            back.iter().filter(|b| b.2 == last_at).for_each(|b| slow[last_at] = slow[last_at].max(all - quick[b.0 as usize] - b.1));
+            (1..slow.len()).for_each(|k| slow[k] = slow[k].max(slow[k - 1]));
+            let (mut go, mut come) = (vec![go], vec![sweep(q, true, false, &slow, &home)?.1]);
+            // On the quickest way that is all there is to know.
+            if slow[last_at] > 1.0 {
+                go.extend([sweep(q, false, false, &slow, &there)?.1, sweep(q, false, true, &slow, &there)?.1]);
+                come.push(sweep(q, true, true, &slow, &home)?.1);
+            }
+            let extra = |k: usize| {
+                let ways = |by: &[Vec<Option<(f32, usize)>>], own| by.iter().map(|b| b[k]).chain([own]).flatten().collect::<Vec<(f32, usize)>>();
+                let (go, come) = (ways(&go, near[k][0]), ways(&come, near[k][1]));
+                go.iter().flat_map(|&(t, i)| come.iter().map(move |&(u, j)| (t + u, i, j)))
+                    .map(|(t, i, j)| t + at[i] - at[j] + MISSED * (slow[j] - slow[i]).max(0.0)).fold(f32::INFINITY, f32::min)
+            };
+            Ok((0..stops.len()).map(extra).collect::<Vec<f32>>())
+        };
+        let mut out: Vec<Option<f64>> = vec![None; r.at.len()];
+        let mut open: Vec<(usize, Snap)> = vec![];
+        for (k, &p) in r.at.iter().enumerate() {
+            let Some(s) = self.snap(p, &ctx, VIA_M, None) else { continue };
+            if way.iter().any(|p| p.edge == s.edge && (p.from.min(p.to)..=p.from.max(p.to)).contains(&s.frac)) {
+                out[k] = Some(0.0);
+            } else {
+                open.push((k, s));
+            }
+        }
+        while !open.is_empty() {
+            let extra = ask(&mut q, &open.iter().map(|o| o.1).collect::<Vec<_>>())?;
+            for (o, t) in open.iter().zip(&extra).filter(|x| *x.1 <= 2.0 * FAR) {
+                out[o.0] = Some(t.max(0.0) as f64);
+            }
+            // As when planning: what is to be avoided or closed only counts while there is another way.
+            if q.shut.is_empty() {
+                break;
+            }
+            open.retain(|o| out[o.0].is_none());
+            q.shut.clear();
+        }
+        Ok(out)
     }
 
     pub fn route(&self, r: &RouteReq) -> Result<Routes, Err> {

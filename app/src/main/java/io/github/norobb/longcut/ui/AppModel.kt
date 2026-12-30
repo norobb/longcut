@@ -23,6 +23,7 @@ import io.github.norobb.longcut.core.Hit
 import io.github.norobb.longcut.core.LatLon
 import io.github.norobb.longcut.core.Kind
 import io.github.norobb.longcut.core.Meta
+import io.github.norobb.longcut.core.Place
 import io.github.norobb.longcut.core.Profile
 import io.github.norobb.longcut.core.SharedTrip
 import io.github.norobb.longcut.core.RoundReq
@@ -49,6 +50,9 @@ import io.github.norobb.longcut.core.Live
 import io.github.norobb.longcut.core.Routes
 import io.github.norobb.longcut.nav.withTraffic
 import io.github.norobb.longcut.nav.Guide
+import io.github.norobb.longcut.nav.GuideState
+import io.github.norobb.longcut.nav.Stop
+import io.github.norobb.longcut.nav.along
 import io.github.norobb.longcut.ui.home.contains
 import io.github.norobb.longcut.ui.place.Category
 import io.github.norobb.longcut.ui.place.around
@@ -125,15 +129,48 @@ data class Plan(
     val route get() = routes.getOrNull(picked)
 }
 
+/** Looking for a stop while guiding, by kind or by words. [found] null once [done]: the way could not be searched. */
+data class StopSearch(val kind: Category? = null, val q: String = "", val done: Boolean = false, val found: List<Stop>? = null) {
+    /** Those of [found] one has not passed yet, [m] metres from the start of the route. */
+    fun ahead(m: Double) = found?.filter { it.m > m }
+}
+
+/** As many hits as one can still tell apart on the map. */
+private const val MOST_STOPS = 15
+
 class AppModel(app: Application) : AndroidViewModel(app) {
     private val longcut = app as App
     val store = longcut.store
     val core = longcut.core
     val updater = longcut.updater
     val live get() = longcut.live.state
+    val cameras get() = longcut.cameras
+    suspend fun loadCameras(regions: List<Meta>) = longcut.loadCameras(regions)
     fun updateCameras() = longcut.updateCameras()
     /** The turn one looks at while being guided; null = the next one, as usual. */
     var lookStep by mutableStateOf<Int?>(null)
+
+    /** While it is set, the map shows its hits instead of following; whoever follows again closes it. */
+    var stopSearch by mutableStateOf<StopSearch?>(null)
+    fun findStops(q: StopSearch) {
+        stopSearch = q
+        Guide.following.value = false
+    }
+    /** For the route as it is now. What was found for another one goes at once: its metres count from another start. */
+    suspend fun findStops(s: GuideState) {
+        val q = stopSearch?.copy(done = false, found = null) ?: return
+        stopSearch = q
+        val found = longcut.along(s, q.kind?.cats.orEmpty().toList(), q.q, MOST_STOPS)
+        stopSearch = q.copy(done = true, found = found)
+    }
+    fun stopAt(p: Place) {
+        Guide.stopAt(getApplication(), p.at)
+        closeStops()
+    }
+    fun closeStops() {
+        stopSearch = null
+        Guide.following.value = true
+    }
 
     val pages = mutableStateListOf<Page>(Page.Home)
     fun open(p: Page) { if (pages.last() != p) pages += p }

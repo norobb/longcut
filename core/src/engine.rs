@@ -1,6 +1,6 @@
 //! One entry point for everything: `call("{"m":…,"p":…}")`. Holds the loaded regions and the running guidance.
 
-use crate::api::{CameraReq, Err, GapReq, Hit, LatLon, NavState, Place, PlaceReq, PlacesReq, Profile, RoundReq, Route, RouteReq, Routes, SearchReq};
+use crate::api::{CameraReq, DetoursReq, Err, GapReq, Hit, LatLon, NavState, Place, PlaceReq, PlacesReq, Profile, RoundReq, Route, RouteReq, Routes, SearchReq};
 use crate::format::Graph;
 use crate::nav::Nav;
 use crate::route::Region;
@@ -163,6 +163,13 @@ impl Engine {
                 r.line.iter().try_for_each(|&p| valid(p))?;
                 ok(self.all().first().ok_or(Err::OutsideRegion)?.region.gap(&r)?)
             }
+            // Extra seconds per point, null where there is no way there and back or a far one.
+            "detours" => {
+                let r: DetoursReq = arg(c.p)?;
+                r.line.iter().chain(&r.at).try_for_each(|&p| valid(p))?;
+                r.tz_s.map_or(Ok(()), |tz| clock(Some(r.time), tz))?;
+                ok(self.first(|x| x.detours(&r))?)
+            }
             "round" => {
                 let r: RoundReq = arg(c.p)?;
                 valid(r.from)?;
@@ -288,26 +295,29 @@ impl Engine {
     }
 
     /// Asks the regions in turn; the most telling error wins.
+    fn first<T>(&self, f: impl Fn(&Region) -> Result<T, Err>) -> Result<T, Err> {
+        let mut err = Err::OutsideRegion;
+        for l in self.all() {
+            match f(&l.region) {
+                Err(Err::OutsideRegion) => {}
+                Err(e) => err = e,
+                found => return found,
+            }
+        }
+        Err(err)
+    }
+
     fn timed(&self, f: impl Fn(&Region) -> Result<Routes, Err>) -> Result<Value, Err> {
         #[cfg(not(target_arch = "wasm32"))]
         let start = Instant::now();
         #[cfg(target_arch = "wasm32")]
         let start = unsafe { now_ms() };
-        let mut err = Err::OutsideRegion;
-        for l in self.all() {
-            match f(&l.region) {
-                Ok(mut r) => {
-                    #[cfg(not(target_arch = "wasm32"))]
-                    let elapsed = start.elapsed().as_secs_f64() * 1000.0;
-                    #[cfg(target_arch = "wasm32")]
-                    let elapsed = unsafe { now_ms() } - start;
-                    r.ms = elapsed;
-                    return ok(r);
-                }
-                Err(Err::OutsideRegion) => {}
-                Err(e) => err = e,
-            }
-        }
-        Err(err)
+        let mut r = self.first(f)?;
+        #[cfg(not(target_arch = "wasm32"))]
+        let elapsed = start.elapsed().as_secs_f64() * 1000.0;
+        #[cfg(target_arch = "wasm32")]
+        let elapsed = unsafe { now_ms() } - start;
+        r.ms = elapsed;
+        ok(r)
     }
 }

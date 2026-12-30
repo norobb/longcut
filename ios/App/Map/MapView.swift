@@ -46,6 +46,10 @@ final class MapState {
 private let minZoom = 1.5
 /// Caps what stays on the phone of the tiles from the net.
 private let cacheBytes = 100 * 1024 * 1024
+/// A chosen line of more points does not draw itself in: each step would take longer than it is shown.
+private let revealPoints = 5000
+/// Only handed over from where it was read to the map.
+private struct Read: @unchecked Sendable { let shape: MLNShape? }
 
 /// A new `id` moves the camera, else the user keeps it.
 struct CameraRequest: Equatable {
@@ -150,10 +154,13 @@ struct MapView: UIViewRepresentable {
             coordinator.outline = outline
             coordinator.drawOutline(map)
         }
-        if coordinator.traffic != traffic || coordinator.cameras != cameras {
+        if coordinator.traffic != traffic {
             coordinator.traffic = traffic
+            coordinator.drawTraffic(map)
+        }
+        if coordinator.cameras != cameras {
             coordinator.cameras = cameras
-            coordinator.drawOverlays(map)
+            coordinator.drawCameras(map)
         }
         if coordinator.vehicle != vehicle || coordinator.colour != vehicleColour {
             coordinator.vehicle = vehicle
@@ -164,7 +171,9 @@ struct MapView: UIViewRepresentable {
         coordinator.show(me, on: map)
 
         coordinator.guide(follow != nil, on: map)
-        if let follow {
+        // While guided, what was found on the way is looked at as a whole until the camera follows again.
+        let whole = if case .fit = camera?.camera { !following } else { false }
+        if let follow, !whole {
             map.refit = nil
             // Only once the controls are measured, else the position lands in the wrong place.
             if following && (inset.bottom > 0 || inset.left > 0) {
@@ -173,10 +182,12 @@ struct MapView: UIViewRepresentable {
                 coordinator.followed = nil
             }
         } else if let camera {
-            // A route is fitted again when the panel has grown around it.
-            let refit = if case .fit = camera.camera { inset != coordinator.inset } else { false }
+            coordinator.followed = nil
+            // A route is fitted again when the panel has grown around it, but not under the hand of whoever looks elsewhere.
+            let refit = if case .fit = camera.camera { inset != coordinator.inset && !coordinator.byHand } else { false }
             if camera.id != coordinator.moved || refit {
                 coordinator.moved = camera.id
+                coordinator.byHand = false
                 coordinator.inset = inset
                 if case .fit = camera.camera {
                     map.refit = { apply(camera.camera, to: $0) }
@@ -208,9 +219,7 @@ struct MapView: UIViewRepresentable {
             }
             let left = min(map.safeAreaInsets.left + inset.left + 32, map.bounds.width * 0.65)
             let padding = UIEdgeInsets(top: above, left: left, bottom: below, right: map.safeAreaInsets.right + 32)
-            guard let fit = routeCamera(points, bounds: map.bounds, visible: map.bounds.inset(by: padding)) else { return }
-            move(map, to: CLLocationCoordinate2D(latitude: fit.center[0], longitude: fit.center[1]),
-                 zoom: fit.zoom, pitch: 0, heading: 0, padding: .zero)
+            showAll(points, padding: padding, on: map)
         }
     }
 
@@ -254,12 +263,17 @@ struct MapView: UIViewRepresentable {
         var onLongPress: (LatLon) -> Void = { _ in }
         var onIdle: (LatLon) -> Void = { _ in }
         var moved = -1
+        /// Moved by hand since the last request.
+        var byHand = false
         var inset = MapInset()
         var following = false
         /// The line that has drawn itself in, or is doing so, and how far it got.
         private var line: [LatLon] = []
         private var upTo = Double.greatestFiniteMagnitude
         private var drawing: Task<Void, Never>?
+        /// What is still to be written, by source, and the sources being written.
+        private var waiting: [String: @Sendable () -> Data] = [:]
+        private var writing: Set<String> = []
 
         func show(_ new: [MapRoute], reveal: Bool, on map: MLNMapView) {
             if new == routes { return }
@@ -272,7 +286,7 @@ struct MapView: UIViewRepresentable {
                 drawing = nil
                 upTo = .greatestFiniteMagnitude
             }
-            if reveal, chosen != line, chosen.count > 1, !UIAccessibility.isReduceMotionEnabled {
+            if reveal, chosen != line, (2...revealPoints).contains(chosen.count), !UIAccessibility.isReduceMotionEnabled {
                 let length = running(chosen).last ?? 0
                 upTo = 0
                 drawing = Task { [weak self, weak map] in
@@ -442,18 +456,30 @@ struct MapView: UIViewRepresentable {
             source.shape = try? MLNShape(data: data, encoding: String.Encoding.utf8.rawValue)
         }
 
+        /// The same away from the main thread, for what can be long. Of several that wait only the newest is written.
+        private func write(_ id: String, _ map: MLNMapView, _ json: @escaping @Sendable () -> Data) {
+            waiting[id] = json
+            if !writing.insert(id).inserted { return }
+            Task { [weak self, weak map] in
+                while let next = self?.waiting.removeValue(forKey: id) {
+                    let read = await offMain { Read(shape: try? MLNShape(data: next(), encoding: String.Encoding.utf8.rawValue)) }
+                    // Another style than when it was asked for: that one has everything drawn anew right after.
+                    (map?.style?.source(withIdentifier: id) as? MLNShapeSource)?.shape = read.shape
+                }
+                self?.writing.remove(id)
+            }
+        }
+
         func draw(_ map: MLNMapView) {
             var shown = routes
             for i in shown.indices where shown[i].selected { shown[i].to = min(shown[i].to, upTo) }
-            set(routesJson(shown), routeSource, map)
+            write(routeSource, map) { [shown] in routesJson(shown) }
         }
 
         func drawMarks(_ map: MLNMapView) { set(marksJson(marks), placeSource, map) }
         func drawOutline(_ map: MLNMapView) { set(polygonJson(outline), pickSource, map) }
-        func drawOverlays(_ map: MLNMapView) {
-            set(trafficJson(traffic), trafficSource, map)
-            set(camerasJson(cameras), cameraSource, map)
-        }
+        func drawTraffic(_ map: MLNMapView) { write(trafficSource, map) { [traffic] in trafficJson(traffic) } }
+        func drawCameras(_ map: MLNMapView) { write(cameraSource, map) { [cameras] in camerasJson(cameras) } }
         func drawVehicle(_ map: MLNMapView) {
             map.style?.setImage(vehicleImage(vehicle, colour, dark: style?.dark ?? false), forName: vehicleImageName)
         }
@@ -505,6 +531,7 @@ struct MapView: UIViewRepresentable {
                                                .gestureOneFingerZoom, .gestureTilt]
             if !reason.isDisjoint(with: hand) {
                 followed = nil
+                byHand = true
                 onMoved()
             }
         }
@@ -524,7 +551,8 @@ struct MapView: UIViewRepresentable {
             draw(mapView)
             drawMarks(mapView)
             drawOutline(mapView)
-            drawOverlays(mapView)
+            drawTraffic(mapView)
+            drawCameras(mapView)
             set(meJson(shownMe), meSource, mapView)
             netShown = false
             solidShown = false
@@ -545,6 +573,13 @@ struct MapView: UIViewRepresentable {
         bottom *= k
     }
     return UIEdgeInsets(top: top, left: min(safe.left + inset.left, map.bounds.width * 0.6), bottom: bottom, right: safe.right)
+}
+
+/// All of `points` in what `padding` leaves of the map, north up.
+@MainActor func showAll(_ points: [LatLon], padding: UIEdgeInsets, on map: MLNMapView) {
+    guard let fit = routeCamera(points, bounds: map.bounds, visible: map.bounds.inset(by: padding)) else { return }
+    move(map, to: CLLocationCoordinate2D(latitude: fit.center[0], longitude: fit.center[1]),
+         zoom: fit.zoom, pitch: 0, heading: 0, padding: .zero)
 }
 
 /// A camera by zoom level, as on Android; MapLibre iOS thinks in altitude.
@@ -609,6 +644,11 @@ func mapImages(dark: Bool) -> [(String, UIImage)] {
     images.append(("me", meDot(direction: false, body: water, dark: dark)))
     images.append(("me-dir", meDot(direction: true, body: water, dark: dark)))
     images.append(("start", picture(22, 22) { _ in paint(rounded(4, 4, 14, 14, 3), fill: sheet, stroke: ink, width: 3) }))
+    images.append(("stop", picture(32, 32) { cg in
+        square(blaze, ink, cg)
+        onBlaze.setFill()
+        polygon([(16, 10), (22, 16), (16, 22), (10, 16)]).fill()
+    }))
     images.append(("traffic-JAM", picture(32, 32) { cg in
         // Three cars behind each other.
         square(sheet, rowan, cg)

@@ -33,6 +33,19 @@ final class GuideTextTests: XCTestCase {
         XCTAssertEqual(point(angle: 0), .ahead)
     }
 
+    func testARoundaboutShowsWhereOneLeavesIt() {
+        func icon(_ angle: Int, _ turn: Turn = .roundabout) -> String { Step(i: 0, m: 0, turn: turn, angle: angle).icon }
+        // Unknown stays the plain ring, the rest goes to the nearest 45 degrees.
+        XCTAssertEqual([0, -1, 400].map { icon($0) }, Array(repeating: "ic_t_roundabout", count: 3))
+        XCTAssertEqual([1, 67, 68, 90, 180, 270, 337, 360].map { icon($0) }, [45, 45, 90, 90, 180, 270, 315, 360].map { "ic_t_roundabout_\($0)" })
+        XCTAssertEqual(icon(90, .left), "ic_t_left")
+        // The sign on the phone and in the Live Activity.
+        var s = state()
+        s.session.route.steps[1] = Step(i: 1, m: 300, turn: .roundabout, name: "Main Street", angle: 180)
+        XCTAssertEqual(turnSign(s).icon, "ic_t_roundabout_180")
+        XCTAssertEqual(guideNote(s, now: 0).icon, "ic_t_roundabout_180")
+    }
+
     func testStreetAndTheTurnRightBehind() {
         let note = turnNote(state())
         XCTAssertEqual(note?.street, "Main Street")

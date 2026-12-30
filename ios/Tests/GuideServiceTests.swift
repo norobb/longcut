@@ -56,10 +56,27 @@ import XCTest
         guide.service?.onFix(Fix(at: at, acc: 5, t: clock.epoch + clock.ms, speed: speed, bearing: 30, elapsedMs: clock.ms))
     }
 
+    private func stored(_ files: URL) async throws -> Session {
+        let session = await Store(dir: files).session()
+        return try XCTUnwrap(session)
+    }
+
+    func testTheNewestFixWaitsForTheCoreToReadTheRoute() async throws {
+        let (core, files, route) = try await setUp()
+        let guide = guide(core, files)
+        guide.start(Session(route: route, profile: .foot, started: clock.epoch))
+        go(guide, route, 0, after: 1)
+        go(guide, route, 30)
+        XCTAssertNil(guide.state?.view)
+        await guide.service?.starting?.value
+        XCTAssertEqual(try XCTUnwrap(guide.state?.view?.state.m), 30, accuracy: 5)
+    }
+
     func testLeavingTheRouteTriggersAReroute() async throws {
         let (core, files, route) = try await setUp()
         let guide = guide(core, files)
         guide.start(Session(route: route, profile: .foot, started: clock.epoch))
+        await guide.service?.starting?.value
         XCTAssertTrue(phone.running)
         go(guide, route, 0)
         go(guide, route, 100)
@@ -79,6 +96,7 @@ import XCTest
         let (core, files, route) = try await setUp()
         let guide = guide(core, files)
         guide.start(Session(route: route, profile: .foot, started: clock.epoch))
+        await guide.service?.starting?.value
         go(guide, route, 0)
         go(guide, route, 100)
         guide.state?.offer = Offer(savedS: 300, closed: false)
@@ -89,10 +107,74 @@ import XCTest
         XCTAssertNotNil(guide.state?.session.done, "no new route")
     }
 
+    func testAStopIsAddedOnTheWayAndTheLastOneAskedForCounts() async throws {
+        let (core, files, route) = try await setUp()
+        let guide = guide(core, files)
+        guide.start(Session(route: route, profile: .foot, started: clock.epoch))
+        await guide.service?.starting?.value
+        go(guide, route, 0)
+        go(guide, route, 100)
+        let line = running(route.line)
+        let far = pointAt(route.line, line, route.lenM * 0.8), near = pointAt(route.line, line, route.lenM * 0.5)
+        guide.stopAt(far)
+        let first = guide.service?.rerouting
+        // Asked for while the first is still being computed: both are on the way, in passing order.
+        guide.stopAt(near)
+        await first?.value
+        await guide.service?.rerouting?.value
+        let session = try XCTUnwrap(guide.state?.session)
+        XCTAssertEqual(session.via, [near, far])
+        XCTAssertEqual(try XCTUnwrap(session.route.line.last), try XCTUnwrap(route.line.last))
+        XCTAssertNotNil(session.done, "no new route")
+        XCTAssertEqual(phone.said.filter { $0 == text("guide_new_route") }.count, 1)
+        XCTAssertEqual(guide.state?.failed, false)
+        XCTAssertEqual(guide.state?.rerouting, false)
+    }
+
+    func testAStopWithoutAWaySaysSoAndLeavesTheRoute() async throws {
+        let (core, files, route) = try await setUp()
+        let guide = guide(core, files)
+        // Its end lies where no region is.
+        var lost = route
+        lost.line.append([10, 10])
+        guide.start(Session(route: lost, profile: .foot, started: clock.epoch))
+        await guide.service?.starting?.value
+        go(guide, route, 0)
+        guide.stopAt(pointAt(route.line, running(route.line), 500))
+        await guide.service?.rerouting?.value
+        XCTAssertEqual(guide.state?.failed, true)
+        XCTAssertEqual(guide.state?.session.route, lost)
+        XCTAssertEqual(guide.state?.session.via, [])
+        XCTAssertTrue(phone.said.contains(text("err_internal")), "\(phone.said)")
+        guide.stop()
+        // In the region, but far from every road: the core leaves it out and routes all the same.
+        guide.start(Session(route: route, profile: .foot, started: clock.epoch))
+        await guide.service?.starting?.value
+        go(guide, route, 0)
+        let island = [53.555, 9.97]
+        let answer = try await core.route(RouteReq(from: from, to: to, profile: .foot, taste: [Float](repeating: 0, count: Feat.count),
+                                                   time: clock.epoch / 1000, only: .direct, via: [island]))
+        XCTAssertEqual(answer.skippedVia, [0])
+        XCTAssertFalse(answer.routes.isEmpty)
+        guide.stopAt(island)
+        await guide.service?.rerouting?.value
+        XCTAssertEqual(guide.state?.failed, true)
+        XCTAssertEqual(guide.state?.session.route, route)
+        XCTAssertEqual(guide.state?.session.via, [])
+        guide.stop()
+        // A shared route is not to be changed.
+        guide.start(Session(route: route, profile: .foot, started: clock.epoch, shared: true))
+        await guide.service?.starting?.value
+        go(guide, route, 0)
+        guide.stopAt(pointAt(route.line, running(route.line), 500))
+        XCTAssertNil(guide.service?.rerouting)
+    }
+
     func testASharedRouteIsLedBackToAndNotReplaced() async throws {
         let (core, files, route) = try await setUp()
         let guide = guide(core, files)
         guide.start(Session(route: route, profile: .foot, started: clock.epoch, shared: true))
+        await guide.service?.starting?.value
         go(guide, route, 0)
         go(guide, route, 100)
         go(guide, route, 200)
@@ -116,6 +198,7 @@ import XCTest
         let (core, files, route) = try await setUp()
         let first = guide(core, files)
         first.start(Session(route: route, profile: .foot, started: clock.epoch))
+        await first.service?.starting?.value
         for m in stride(from: 0.0, through: 300, by: 30) { go(first, route, m) }
         let walked = try XCTUnwrap(first.state?.session.walkedM)
         XCTAssertGreaterThan(walked, 250)
@@ -123,7 +206,8 @@ import XCTest
         // The process is gone: only the files are left.
         clock.ms += 60_000
         let second = guide(core, files)
-        second.resume()
+        second.resume(try await stored(files))
+        await second.service?.starting?.value
         XCTAssertEqual(second.state?.session.walkedM, walked)
         go(second, route, 400)
         XCTAssertGreaterThan(try XCTUnwrap(second.state?.session.walkedM), walked)
@@ -131,42 +215,83 @@ import XCTest
         // Too old: it becomes a walk in the look back instead.
         clock.ms += 7 * 3_600_000
         let third = guide(core, files)
-        third.resume()
+        third.resume(try await stored(files))
         XCTAssertNil(third.state)
         let store = Store(dir: files)
-        XCTAssertNil(store.session())
-        XCTAssertEqual(store.walks().count, 1)
-        XCTAssertEqual(store.walks().first?.arrived, false)
+        let left = await store.session(), walks = await store.walks()
+        XCTAssertNil(left)
+        XCTAssertEqual(walks.count, 1)
+        XCTAssertEqual(walks.first?.arrived, false)
+    }
+
+    func testEndingAnInterruptedGuidanceHoldsWhileTheAppComesUp() async throws {
+        let (core, files, route) = try await setUp()
+        let first = guide(core, files)
+        first.start(Session(route: route, profile: .foot, started: clock.epoch))
+        await first.service?.starting?.value
+        for m in stride(from: 0.0, through: 300, by: 30) { go(first, route, m) }
+        // The app had read the session before the end came.
+        let session = try await stored(files)
+        let second = guide(core, files)
+        await second.endInterrupted()
+        second.resume(session)
+        XCTAssertNil(second.state)
+        XCTAssertEqual(second.finished?.id, session.started)
+
+        // Going on was faster.
+        let third = guide(core, files)
+        third.resume(session)
+        XCTAssertNotNil(third.state)
+        await third.endInterrupted()
+        XCTAssertNil(third.state)
+        XCTAssertEqual(third.finished?.id, session.started)
+        let left = await Store(dir: files).session()
+        XCTAssertNil(left)
+    }
+
+    func testTheCoreForgetsARouteStillBeingPreparedAtTheEnd() async throws {
+        let (core, files, route) = try await setUp()
+        let guide = guide(core, files)
+        guide.start(Session(route: route, profile: .foot, started: clock.epoch))
+        let starting = guide.service?.starting
+        guide.stop()
+        await starting?.value
+        XCTAssertThrowsError(try core.navFix(Fix(at: from, acc: 5, t: clock.epoch, elapsedMs: clock.ms)))
     }
 
     func testArrivalEndsAndKeepsTheWalk() async throws {
         let (core, files, route) = try await setUp()
         let guide = guide(core, files)
         guide.start(Session(route: route, profile: .foot, started: clock.epoch))
+        await guide.service?.starting?.value
         for m in stride(from: 0.0, to: route.lenM, by: 30) where guide.state != nil { go(guide, route, m) }
         if guide.state != nil { go(guide, route, route.lenM, speed: 0) }
         XCTAssertNil(guide.state)
         XCTAssertEqual(guide.finished?.arrived, true)
-        XCTAssertNil(Store(dir: files).session())
-        XCTAssertEqual(Store(dir: files).walks().count, 1)
+        let left = await Store(dir: files).session(), walks = await Store(dir: files).walks()
+        XCTAssertNil(left)
+        XCTAssertEqual(walks.count, 1)
     }
 
     func testAShortWayIsNotKept() async throws {
         let (core, files, route) = try await setUp()
         let guide = guide(core, files)
         guide.start(Session(route: route, profile: .foot, started: clock.epoch))
+        await guide.service?.starting?.value
         go(guide, route, 0)
         go(guide, route, 60)
         guide.stop()
         XCTAssertNil(guide.finished)
-        XCTAssertNil(Store(dir: files).session())
-        XCTAssertEqual(Store(dir: files).walks(), [])
+        let left = await Store(dir: files).session(), walks = await Store(dir: files).walks()
+        XCTAssertNil(left)
+        XCTAssertEqual(walks, [])
     }
 
     func testACarCoastsWithoutGps() async throws {
         let (core, files, route) = try await setUp()
         let guide = guide(core, files)
         guide.start(Session(route: route, profile: .car, started: clock.epoch))
+        await guide.service?.starting?.value
         for i in 0..<20 { go(guide, route, Double(i) * 15, after: 1, speed: 15) }
         let before = try XCTUnwrap(guide.state?.view?.leftM)
         // Two seconds are just the pace of the fixes.
@@ -190,6 +315,7 @@ import XCTest
         let (core, files, route) = try await setUp()
         let guide = guide(core, files)
         guide.start(Session(route: route, profile: .car, started: clock.epoch))
+        await guide.service?.starting?.value
         for m in stride(from: 0.0, to: 300, by: 15) { go(guide, route, m, after: 1, speed: 15) }
         go(guide, route, 300, after: 1, speed: 0)
         guide.carGone()

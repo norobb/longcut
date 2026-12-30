@@ -1,10 +1,14 @@
 //! Properties of the finished routes on random small towns.
 
 use proptest::prelude::*;
-use longcut_core::api::{Avoid, Err, Kind, Profile, RoundReq, Route, RouteReq, Taste, Turn, Warn};
+use longcut_core::api::{Avoid, DetoursReq, Err, Fix, Kind, Live, NavEvent, Profile, RoundReq, Route, RouteReq, Taste, Turn, Warn};
+use longcut_core::engine::Engine;
 use longcut_core::cost::{Ctx, dist};
 use longcut_core::format::{Ban, Class, Edge, Graph, Meta, Node, REV, Raw, Surface, access, feat, flag};
+use longcut_core::describe::{point_at, running};
+use longcut_core::nav::Nav;
 use longcut_core::route::Region;
+use longcut_core::share::{Trip, decode, encode};
 
 const N: i32 = 9;
 const LAT: i32 = 535_500_000;
@@ -362,6 +366,9 @@ fn light_without_a_tag_is_an_estimate() {
 
 /// Nodes in meters (x to the east, y to the north) and ways between them: (a, b, forth, back, flags).
 fn town(nodes: &[(f64, f64)], ways: &[(u32, u32, u16, u16, u32)]) -> Region {
+    Region::new(Graph::from_raw(&plan(nodes, ways)), 10_000)
+}
+fn plan(nodes: &[(f64, f64)], ways: &[(u32, u32, u16, u16, u32)]) -> Raw {
     let mut r = Raw { meta: Meta { id: "test".into(), bbox: [53.5, 9.9, 53.7, 10.1], ..Meta::default() }, ..Raw::default() };
     r.nodes = nodes.iter().map(|&(x, y)| deg_node(at(x, y))).collect();
     for &(a, b, there, back, flags) in ways {
@@ -369,7 +376,7 @@ fn town(nodes: &[(f64, f64)], ways: &[(u32, u32, u16, u16, u32)]) -> Region {
         r.edges.push(Edge { a, b, len_dm, class: Class::Residential as u8, access: there | back << access::BACK, speed: [30; 2], flags: flags | flag::LIT, ..Edge::default() });
     }
     r.link();
-    Region::new(Graph::from_raw(&r), 10_000)
+    r
 }
 fn at(x: f64, y: f64) -> [f64; 2] {
     [53.55 + y / 111_195.0, 9.99 + x / (111_195.0 * 53.55f64.to_radians().cos())]
@@ -549,6 +556,252 @@ fn a_roundabout_ignores_what_is_close_by() {
     assert_eq!(rings(&x).iter().map(|s| s.1).collect::<Vec<_>>(), [180, 180]);
 }
 
+/// Entry and exit as lanes of their own that bend away from the road, as at most rings outside of towns.
+/// `side` −1: the same ring mirrored, for left-hand traffic.
+fn flared(side: f64) -> Region {
+    // Per arm, counterclockwise from the south: exit from the ring, entry, where the lanes meet, the lane out, the lane in, the far end.
+    let arm = |k: u32| [(20.0, -20.0), (20.0, 20.0), (60.0, 0.0), (24.0, -2.0), (24.0, 2.0), (300.0, 0.0)]
+        .map(|(m, a): (f64, f64)| (m, (a + 90.0 * f64::from(k)).to_radians())).map(|(m, a)| (side * m * a.sin(), -m * a.cos()));
+    let nodes: Vec<_> = (0..4).flat_map(arm).collect();
+    let ways: Vec<_> = (0..4).flat_map(|k| {
+        let n = 6 * k;
+        [(n, n + 1, flag::ROUNDABOUT), (n + 1, (n + 6) % 24, flag::ROUNDABOUT), (n, n + 3, 0), (n + 3, n + 2, 0), (n + 2, n + 4, 0), (n + 4, n + 1, 0)]
+            .map(|(a, b, f)| (a, b, ALL, 0, f)).into_iter().chain([(n + 2, n + 5, ALL, ALL, 0)])
+    }).collect();
+    town(&nodes, &ways)
+}
+
+#[test]
+fn a_flared_roundabout_points_along_its_roads() {
+    for (side, to) in [(1.0, [(1, 290.0, 0.0, 90), (2, 0.0, 290.0, 180), (3, -290.0, 0.0, 270)]), (-1.0, [(1, -290.0, 0.0, 270), (2, 0.0, 290.0, 180), (3, 290.0, 0.0, 90)])] {
+        for (exit, x, y, angle) in to {
+            let (x, _) = direct(&flared(side), Profile::Car, at(0.0, -290.0), at(x, y), &[]).unwrap();
+            let s = x.steps.iter().find(|s| s.turn == Turn::Roundabout).unwrap();
+            assert!(s.exit == exit && s.angle.abs_diff(angle) <= 15, "{side}: exit {} {}°, not {exit} {angle}°", s.exit, s.angle);
+        }
+    }
+}
+
+/// The main road runs straight through the ring: the arm in the west lies across from where one enters it.
+#[test]
+fn a_ring_with_a_road_through_it_knows_left_from_right() {
+    let ring = (0..8).map(|i| f64::to_radians(f64::from(i) * 45.0)).map(|a| (20.0 * a.sin(), -20.0 * a.cos()));
+    let nodes: Vec<_> = ring.chain([(0.0, -200.0), (200.0, 0.0), (0.0, 200.0), (-200.0, 0.0)]).collect();
+    let mut ways: Vec<_> = (0..8).map(|i| (i, (i + 1) % 8, ALL, 0, flag::ROUNDABOUT)).collect();
+    ways.extend([(0, 8, ALL, ALL, 0), (2, 9, ALL, ALL, 0), (4, 10, ALL, ALL, 0), (6, 11, ALL, ALL, 0), (6, 2, ALL, ALL, 0)]);
+    for (y, angle) in [(190.0, 270), (-190.0, 90)] {
+        let (x, _) = direct(&town(&nodes, &ways), Profile::Car, at(-190.0, 0.0), at(0.0, y), &[]).unwrap();
+        assert_eq!(x.steps.iter().map(|s| (s.turn, s.exit, s.angle)).collect::<Vec<_>>(), [(Turn::Depart, 0, 0), (Turn::Roundabout, 1, angle), (Turn::Arrive, 0, 0)]);
+    }
+}
+
+/// A new route while driving around: the exits are counted from there, on foot there are none.
+#[test]
+fn a_route_can_begin_in_a_roundabout() {
+    let nodes = [(0.0, -40.0), (40.0, 0.0), (0.0, 40.0), (-40.0, 0.0), (0.0, -240.0), (240.0, 0.0), (0.0, 240.0), (-240.0, 0.0)];
+    let ways: Vec<_> = (0..4).map(|i| (i, (i + 1) % 4, ALL, 0, flag::ROUNDABOUT)).chain((0..4).map(|i| (i, i + 4, ALL, ALL, 0))).collect();
+    let go = |profile, to| direct(&town(&nodes, &ways), profile, at(20.0, -20.0), to, &[]).unwrap().0;
+    let x = go(Profile::Car, at(0.0, 200.0));
+    assert_eq!(x.steps.iter().map(|s| (s.turn, s.exit, s.angle, s.m == 0.0)).collect::<Vec<_>>(), [(Turn::Depart, 0, 0, true), (Turn::Roundabout, 2, 0, true), (Turn::Arrive, 0, 0, false)]);
+    assert!((x.steps[1].ring_m - 84.9).abs() < 0.5, "{}", x.steps[1].ring_m);
+    // The guidance says it right after setting off and shows it until the ring is left.
+    let mut nav = Nav::new(x.clone(), Profile::Car, None);
+    let (mut said, mut shown) = (vec![], vec![]);
+    let along = running(&x.line);
+    for k in 0..16 {
+        let m = f64::from(k) * 8.0;
+        let v = nav.update(Fix { at: point_at(&x.line, &along, m), acc: 5.0, t: i64::from(k) * 1000, speed: Some(8.0), bearing: None });
+        said.extend(v.events.iter().filter_map(|e| if let NavEvent::Turn { step, .. } = e { Some(*step) } else { None }));
+        shown.push(v.step);
+    }
+    assert_eq!(said[..2], [0, 1]);
+    assert!(shown[..10].iter().all(|s| *s == 1) && shown[12] == 2, "{shown:?}");
+    // Not left at all, and no matter for walkers.
+    assert_eq!(turns(&go(Profile::Car, at(20.0, 20.0))), [Turn::Depart, Turn::Arrive]);
+    assert!(!turns(&go(Profile::Foot, at(0.0, 200.0))).contains(&Turn::Roundabout));
+}
+
+/// Without the rest of the ring its middle is not known, and so neither is the angle. The exit is.
+#[test]
+fn an_open_ring_has_no_angle() {
+    let nodes = [(0.0, -12.0), (12.0, 0.0), (0.0, 12.0), (0.0, -212.0), (212.0, 0.0), (0.0, 212.0)];
+    let r = town(&nodes, &[(0, 1, ALL, 0, flag::ROUNDABOUT), (1, 2, ALL, 0, flag::ROUNDABOUT), (3, 0, ALL, ALL, 0), (1, 4, ALL, ALL, 0), (2, 5, ALL, ALL, 0)]);
+    let (x, _) = direct(&r, Profile::Car, at(0.0, -200.0), at(0.0, 200.0), &[]).unwrap();
+    assert_eq!(x.steps.iter().map(|s| (s.turn, s.exit, s.angle)).collect::<Vec<_>>(), [(Turn::Depart, 0, 0), (Turn::Roundabout, 2, 0), (Turn::Arrive, 0, 0)]);
+}
+
+/// First arm to the east: the way into a car park, or a street for residents.
+#[test]
+fn a_driveway_is_an_exit_only_for_those_who_take_it() {
+    let nodes = [(0.0, -12.0), (12.0, 0.0), (0.0, 12.0), (-12.0, 0.0), (0.0, -212.0), (212.0, 0.0), (0.0, 212.0)];
+    let mut ways: Vec<_> = (0..4).map(|i| (i, (i + 1) % 4, ALL, 0, flag::ROUNDABOUT)).collect();
+    let only = access::CAR_DEST | access::BIKE;
+    ways.extend([(4, 0, ALL, ALL, 0), (1, 5, only, only, 0), (2, 6, ALL, ALL, 0)]);
+    let exit = |class: Class, name: &str, bits: u16, profile, to| {
+        let mut raw = plan(&nodes, &ways);
+        raw.edges[5].name = raw.add_string(name);
+        (raw.edges[5].class, raw.edges[5].access) = (class as u8, bits | bits << access::BACK);
+        let x = direct(&Region::new(Graph::from_raw(&raw), 10_000), profile, at(0.0, -200.0), to, &[]).unwrap().0;
+        x.steps.iter().find(|s| s.turn == Turn::Roundabout).unwrap().exit
+    };
+    let (on, car_park) = (at(0.0, 200.0), at(200.0, 0.0));
+    assert_eq!(exit(Class::Service, "", only, Profile::Car, on), 1);
+    assert_eq!(exit(Class::Service, "", only, Profile::Car, car_park), 1);
+    assert_eq!(exit(Class::Service, "", ALL, Profile::Car, on), 2);
+    // A street in an industrial area.
+    assert_eq!(exit(Class::Service, "Carretera d'Agost", only, Profile::Car, on), 2);
+    assert_eq!(exit(Class::Residential, "", only, Profile::Car, on), 2);
+    assert_eq!(exit(Class::Service, "", only, Profile::Bike, on), 2);
+}
+
+fn detours(r: &Region, profile: Profile, line: &[[f64; 2]], to: &[[f64; 2]]) -> Result<Vec<Option<f64>>, Err> {
+    r.detours(&DetoursReq { profile, line: line.to_vec(), at: to.to_vec(), time: 1_782_040_000, ..DetoursReq::default() })
+}
+
+/// Main road to the east with a dead end to the north, a one-way pair further on, an island and a road to residents.
+#[test]
+fn a_detour_is_the_way_there_and_back() {
+    let nodes = [(0.0, 0.0), (400.0, 0.0), (800.0, 0.0), (1200.0, 0.0), (400.0, 300.0), (800.0, 300.0), (1200.0, 300.0), (400.0, -800.0), (700.0, -800.0), (1200.0, -300.0)];
+    let raw = plan(&nodes, &[
+        (0, 1, ALL, ALL, 0), (1, 2, ALL, ALL, 0), (2, 3, ALL, ALL, 0), (1, 4, ALL, ALL, 0),
+        // Up at 1200, west, and down at 800 again.
+        (3, 6, ALL, 0, 0), (6, 5, ALL, 0, 0), (5, 2, ALL, 0, 0), (7, 8, ALL, ALL, 0), (3, 9, access::CAR_DEST, access::CAR_DEST, 0),
+    ]);
+    let r = Region::new(Graph::from_raw(&raw), 10_000);
+    let (from, to) = (at(30.0, 0.0), at(1170.0, 0.0));
+    let (on, north, west, island, far) = (at(600.0, 5.0), at(400.0, 200.0), at(1000.0, 300.0), at(550.0, -800.0), at(400.0, -5000.0));
+    for profile in [Profile::Foot, Profile::Bike, Profile::Scooter, Profile::Car] {
+        let (x, _) = direct(&r, profile, from, to, &[]).unwrap();
+        let got = detours(&r, profile, &x.line, &[on, north, west, island, far]).unwrap();
+        assert_eq!((got[0], got[3], got[4]), (Some(0.0), None, None), "{profile:?}");
+        for (got, via) in [(got[1], north), (got[2], west)] {
+            let real = direct(&r, profile, from, to, &[via]).unwrap().0.dur_s - x.dur_s;
+            // Turning around in the dead end and the turns at its mouth are in both.
+            assert!((got.unwrap() - real).abs() < 1.0, "{profile:?}: {got:?} instead of {real}");
+        }
+    }
+    let (x, _) = direct(&r, Profile::Car, from, to, &[]).unwrap();
+    let ask = |at: Vec<[f64; 2]>, live: Vec<Live>, avoid: Vec<Avoid>| r.detours(&DetoursReq { profile: Profile::Car, line: x.line.clone(), at, live, avoid, ..DetoursReq::default() }).unwrap();
+    // 300 m beside the road, but against the one-way street: around the whole block.
+    let [near, block] = ask(vec![at(400.0, 280.0), at(800.0, 280.0)], vec![], vec![])[..] else { panic!() };
+    assert!(block.unwrap() > near.unwrap() * 1.5, "{near:?} {block:?}");
+    // Residents' roads are open for the stop on them, and where the route itself ends in one.
+    assert!(ask(vec![at(1200.0, -200.0)], vec![], vec![])[0].is_some());
+    // Also for a stop on a free road that only such a one leads to.
+    let cut_off = town(&[(0.0, 0.0), (400.0, 0.0), (800.0, 0.0), (400.0, 200.0), (400.0, 400.0)], &[(0, 1, ALL, ALL, 0), (1, 2, ALL, ALL, 0), (1, 3, access::CAR_DEST, access::CAR_DEST, 0), (3, 4, ALL, ALL, 0)]);
+    let (y, _) = direct(&cut_off, Profile::Car, at(30.0, 0.0), at(770.0, 0.0), &[]).unwrap();
+    assert!(detours(&cut_off, Profile::Car, &y.line, &[at(400.0, 300.0)]).unwrap()[0].is_some());
+    let home = at(1200.0, -250.0);
+    let (y, _) = direct(&r, Profile::Car, from, home, &[]).unwrap();
+    let real = direct(&r, Profile::Car, from, home, &[north]).unwrap().0.dur_s - y.dur_s;
+    let got = detours(&r, Profile::Car, &y.line, &[north]).unwrap()[0].unwrap();
+    assert!((got - real).abs() < 1.0, "{got} instead of {real}");
+    // A jam takes its time, a closed road leads nowhere.
+    let live = |a: (f64, f64), b: (f64, f64), closed, delay_s| vec![Live { line: vec![at(a.0, a.1), at(b.0, b.1)], closed, delay_s }];
+    let jam = ask(vec![north], live((400.0, 10.0), (400.0, 290.0), false, 120.0), vec![])[0].unwrap();
+    assert!(jam > ask(vec![north], vec![], vec![])[0].unwrap() + 30.0, "{jam}");
+    assert_eq!(ask(vec![west], live((1200.0, 10.0), (1200.0, 290.0), true, 0.0), vec![]), [None]);
+    // A part of the line, from the middle of a road to the middle of another, is enough.
+    assert!((detours(&r, Profile::Car, &[at(100.0, 0.0), nodes_at(&nodes, 1), at(500.0, 0.0)], &[north]).unwrap()[0].unwrap() - ask(vec![north], vec![], vec![])[0].unwrap()).abs() < 1.0);
+    // Within a single road, with the stop behind the end of it.
+    let past = detours(&r, Profile::Car, &[at(100.0, 0.0), at(200.0, 0.0)], &[at(250.0, 0.0)]).unwrap()[0].unwrap();
+    assert!((past - 100.0 * 3.6 / 27.0).abs() < 1.0, "{past}");
+    // A line from elsewhere, or only partly from here, is for the next region.
+    assert_eq!(detours(&r, Profile::Car, &[at(10.0, 40.0), at(300.0, 90.0)], &[north]), Err(Err::OutsideRegion));
+    assert_eq!(detours(&r, Profile::Car, &[at(100.0, 0.0), nodes_at(&nodes, 1), at(500.0, 700.0)], &[north]), Err(Err::OutsideRegion));
+    assert_eq!(detours(&r, Profile::Car, &[from], &[north]), Err(Err::BadRequest));
+}
+fn nodes_at(nodes: &[(f64, f64)], i: usize) -> [f64; 2] {
+    deg(deg_node(at(nodes[i].0, nodes[i].1)))
+}
+
+/// Avoided and closed ways count while there is another one, as when planning.
+#[test]
+fn a_detour_avoids_what_the_route_avoids() {
+    // To the stop in the north over the toll road, or further on without; a second one lies on a toll road alone.
+    let nodes = [(0.0, 0.0), (400.0, 0.0), (1200.0, 0.0), (400.0, 300.0), (1200.0, 300.0), (400.0, 600.0)];
+    let r = town(&nodes, &[(0, 1, ALL, ALL, 0), (1, 2, ALL, ALL, 0), (1, 3, ALL, ALL, flag::TOLL), (2, 4, ALL, ALL, 0), (4, 3, ALL, ALL, 0), (3, 5, ALL, ALL, flag::TOLL)]);
+    let (x, _) = direct(&r, Profile::Car, at(30.0, 0.0), at(1170.0, 0.0), &[]).unwrap();
+    let ask = |avoid| r.detours(&DetoursReq { profile: Profile::Car, line: x.line.clone(), at: vec![at(420.0, 300.0), at(400.0, 500.0)], avoid, ..DetoursReq::default() }).unwrap();
+    let (any, none) = (ask(vec![]), ask(vec![Avoid::Toll]));
+    assert!(none[0].unwrap() > any[0].unwrap() + 60.0, "{any:?} {none:?}");
+    assert!(none[1].is_some());
+    // The road of one stop is open for that one only, be it to avoid or closed.
+    let both = |avoid, live, at: &[[f64; 2]]| r.detours(&DetoursReq { profile: Profile::Car, line: x.line.clone(), at: at.to_vec(), avoid, live, ..DetoursReq::default() }).unwrap();
+    let (beyond, on) = (at(420.0, 300.0), at(400.0, 150.0));
+    let shut = || vec![Live { line: vec![at(400.0, 5.0), at(400.0, 295.0)], closed: true, delay_s: 0.0 }];
+    for (avoid, live) in [(vec![Avoid::Toll], vec![]), (vec![], shut())] {
+        let (alone, pair) = (both(avoid.clone(), live.clone(), &[beyond]), both(avoid, live, &[beyond, on]));
+        assert_eq!(alone[0], pair[0]);
+        assert!(pair[1].unwrap() < pair[0].unwrap(), "{pair:?}");
+    }
+}
+
+/// The first place to turn off that comes to hand is not always the best: here one would have to drive back from it.
+#[test]
+fn a_detour_leaves_the_route_where_it_is_quickest() {
+    let nodes = [(0.0, 0.0), (3500.0, 0.0), (6000.0, 0.0), (0.0, 300.0), (3000.0, 300.0), (6000.0, 300.0), (3500.0, 300.0)];
+    let one_way = [(0, 3), (3, 4), (4, 5), (5, 2)].map(|(a, b)| (a, b, ALL, 0, 0));
+    let r = town(&nodes, &[&one_way[..], &[(0, 1, ALL, ALL, 0), (1, 2, ALL, ALL, 0), (1, 6, ALL, 0, 0), (6, 4, access::CAR, 0, 0)]].concat());
+    let (from, to, stop) = (at(0.0, 0.0), at(5990.0, 0.0), at(3010.0, 300.0));
+    let (x, _) = direct(&r, Profile::Car, from, to, &[]).unwrap();
+    let real = direct(&r, Profile::Car, from, to, &[stop]).unwrap().0.dur_s - x.dur_s;
+    let got = detours(&r, Profile::Car, &x.line, &[stop]).unwrap()[0].unwrap();
+    assert!((got - real).abs() < 2.0, "{got} instead of {real}");
+}
+
+/// A route along the sea, and a stop on the straight road one did not want: going there misses the sea.
+#[test]
+fn missing_the_nice_part_is_no_time_saved() {
+    let nodes = [(0.0, 0.0), (400.0, 0.0), (800.0, 0.0), (0.0, 300.0), (800.0, 300.0), (-400.0, 0.0), (1200.0, 0.0), (400.0, 700.0)];
+    let r = town(&nodes, &[(0, 1, ALL, ALL, 0), (1, 2, ALL, ALL, 0), (0, 3, ALL, ALL, 0), (3, 7, ALL, ALL, 0), (7, 4, ALL, ALL, 0), (4, 2, ALL, ALL, 0), (5, 0, ALL, ALL, 0), (2, 6, ALL, ALL, 0)]);
+    let nice: Vec<_> = [5, 0, 3, 7, 4, 2, 6].iter().map(|&i| nodes_at(&nodes, i)).collect();
+    let quick: Vec<_> = [5, 0, 1, 2, 6].iter().map(|&i| nodes_at(&nodes, i)).collect();
+    for profile in [Profile::Foot, Profile::Bike, Profile::Car] {
+        let ask = |line: &[[f64; 2]], to| detours(&r, profile, line, &[to]).unwrap()[0].unwrap();
+        // Through the stop the trip as a whole is shorter than along the sea.
+        let (stop, there) = (ask(&nice, at(390.0, 0.0)), direct(&r, profile, at(0.0, 0.0), at(400.0, 0.0), &[]).unwrap().0.dur_s);
+        assert!(stop > 0.3 * there && stop < 2.5 * there, "{profile:?}: {stop}, one way {there}");
+        assert_eq!(ask(&quick, at(390.0, 0.0)), 0.0);
+    }
+}
+
+/// A link rounds the points and leaves out those on a straight stretch, junctions too.
+#[test]
+fn a_shared_route_has_detours_too() {
+    let nodes = [(0.0, 0.0), (300.0, 0.0), (600.0, 0.3), (900.0, 0.0), (900.0, 400.0), (300.0, 250.0), (900.0, 200.0), (1100.0, 200.0)];
+    let r = town(&nodes, &[(0, 1, ALL, ALL, 0), (1, 2, ALL, ALL, 0), (2, 3, ALL, ALL, 0), (3, 6, ALL, ALL, 0), (6, 4, ALL, ALL, 0), (1, 5, ALL, ALL, 0), (6, 7, ALL, ALL, 0)]);
+    let stops = [at(300.0, 200.0), at(1050.0, 200.0), at(450.0, 2.0)];
+    for profile in [Profile::Foot, Profile::Bike, Profile::Scooter, Profile::Car] {
+        let (x, _) = direct(&r, profile, at(40.0, 0.0), at(900.0, 350.0), &[]).unwrap();
+        let link = encode(&Trip { route: x.clone(), profile, title: String::new() }).unwrap();
+        let line = decode(&link).unwrap().route.line;
+        assert!(line.len() < x.line.len(), "{line:?}");
+        for (own, shared) in detours(&r, profile, &x.line, &stops).unwrap().into_iter().zip(detours(&r, profile, &line, &stops).unwrap()) {
+            assert!((own.unwrap() - shared.unwrap()).abs() < 1.5, "{profile:?}: {own:?} {shared:?}");
+        }
+    }
+}
+
+/// Over the JSON interface: the next region is asked when the line is not from the first one.
+#[test]
+fn detours_find_the_region_of_the_line() {
+    let e = Engine::new(10_000);
+    let ask = |p: String| String::from_utf8(e.call(format!(r#"{{"m":"detours","p":{p}}}"#).as_bytes())).unwrap();
+    let there = [at(0.0, 0.0), at(200.0, 0.0), at(400.0, 0.0)].map(|p| deg(deg_node(p)));
+    let req = format!(r#"{{"profile":"car","line":{there:?},"at":[{:?},{:?}]}}"#, at(100.0, 3.0), at(100.0, 900.0));
+    assert_eq!(ask(req.clone()), r#"{"err":"outside_region"}"#);
+    for (id, y) in [("a", 5000.0), ("b", 0.0)] {
+        let mut raw = plan(&[(0.0, y), (200.0, y), (400.0, y)], &[(0, 1, ALL, ALL, 0), (1, 2, ALL, ALL, 0)]);
+        raw.meta.id = id.into();
+        e.install_graph(Graph::from_raw(&raw), None);
+    }
+    assert_eq!(ask(req), r#"{"ok":[0.0,null]}"#);
+    for bad in [r#"{"line":[[1,1]],"at":[]}"#, r#"{"line":[[1,1],[99,1]],"at":[]}"#, r#"{"line":[[1,1],[1,2]],"at":[[1,999]]}"#, r#"{"line":[[1,1],[1,2]],"tz_s":999999}"#] {
+        assert_eq!(ask(bad.into()), r#"{"err":"bad_request"}"#, "{bad}");
+    }
+}
+
 /// Too far away, on an island or in a trap: skipped and reported.
 #[test]
 fn unreachable_vias_are_skipped() {
@@ -574,6 +827,27 @@ fn unreachable_vias_are_skipped() {
 
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(300))]
+
+    /// Every stop a route can take in has a detour, unless it is too far, and none is worse than driving it all again.
+    #[test]
+    fn detours_reach_what_a_route_reaches(
+        bits in prop::collection::vec(any::<u32>(), 200),
+        from in spot(), to in spot(), stops in prop::collection::vec(spot(), 1..5),
+        profile in prop_oneof![Just(Profile::Foot), Just(Profile::Bike), Just(Profile::Scooter)],
+    ) {
+        let r = Region::new(Graph::from_raw(&city(&bits)), 1_000_000);
+        let Ok((x, _)) = direct(&r, profile, from, to, &[]) else { return Ok(()) };
+        let ctx = Ctx::new(profile, Default::default(), 1_782_040_000, from);
+        for (d, s) in detours(&r, profile, &x.line, &stops).unwrap().into_iter().zip(&stops) {
+            let Ok((y, skipped)) = direct(&r, profile, from, to, &[*s]) else { continue };
+            // A stop at one of the ends is none for the route.
+            let ends = [x.line[0], x.line[x.line.len() - 1]];
+            if !skipped.is_empty() || ends.iter().any(|&e| dist(e, r.snap(*s, &ctx, 500.0, None).unwrap().at) < 10.5) {
+                continue;
+            }
+            prop_assert!(d.map_or(y.dur_s > 1200.0, |d| d <= y.dur_s + x.dur_s + 1.0), "{d:?}, really {}", y.dur_s - x.dur_s);
+        }
+    }
 
     /// Via points: allowed ways, one continuous route, budget for the whole trip, passed in order.
     #[test]

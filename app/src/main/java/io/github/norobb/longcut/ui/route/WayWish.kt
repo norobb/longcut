@@ -53,6 +53,7 @@ import io.github.norobb.longcut.data.fitVia
 import io.github.norobb.longcut.data.understandWay
 import io.github.norobb.longcut.data.wish
 import io.github.norobb.longcut.map.meters
+import io.github.norobb.longcut.map.running
 import io.github.norobb.longcut.ui.AppModel
 import io.github.norobb.longcut.ui.Plan
 import io.github.norobb.longcut.ui.PlanStatus
@@ -68,9 +69,11 @@ import io.github.norobb.longcut.ui.welcome.AiWaiting
 import io.github.norobb.longcut.ui.welcome.Service
 import io.github.norobb.longcut.ui.welcome.alongWay
 import kotlin.math.roundToInt
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** "How do you want to go?": a wish in words for the planned way, and what of it now counts. */
 @Composable
@@ -103,14 +106,17 @@ fun WayWishRow(m: AppModel, plan: Plan) {
                         else plan.routes.lastOrNull()?.line?.takeIf { it.size > 1 } ?: listOf(from, to)
                         val places = if (line.isEmpty()) emptyList() else {
                             val now = System.currentTimeMillis() / 1000
-                            alongWay(line, now, m.zone(line.first()).offsetAt(now), m.core::places)
+                            withContext(Dispatchers.Default) { alongWay(line, now, m.zone(line.first()).offsetAt(now), m.core::places) }
                         }
-                        val sent = places.map {
-                            val at = along(line, it.at)
-                            Nearby(it.title(res), it.kind, "${(at.share * 10).roundToInt() * 10}% along, ${(at.offM / 100).roundToInt() * 100} m off")
+                        val sent = withContext(Dispatchers.Default) {
+                            val run = running(line)
+                            places.map {
+                                val at = along(line, it.at, run)
+                                Nearby(it.title(res), it.kind, "${(at.share * 10).roundToInt() * 10}% along, ${(at.offM / 100).roundToInt() * 100} m off")
+                            }
                         }
                         val answer: Wish = aiCall { on -> wish(a, words, sent, way = true, on = on) }
-                        if (line.isNotEmpty()) stops = fitVia(line, answer.via.map { places[it - 1].hit(res) })
+                        if (line.isNotEmpty()) stops = withContext(Dispatchers.Default) { fitVia(line, answer.via.map { places[it - 1].hit(res) }) }
                         answer
                     }
                 })

@@ -76,6 +76,20 @@ struct RouteReq: Encodable, Sendable {
     var tzS: Int? = nil
 }
 
+/// What going to each of `at` and back costs beside driving on along `line`.
+struct DetoursReq: Encodable, Sendable {
+    var profile: Profile
+    var time: Int
+    /// The route from here on, uncut points.
+    var line: [LatLon]
+    /// At most 200.
+    var at: [LatLon]
+    var live: [Live] = []
+    var avoid: [Avoid] = []
+    /// As in `RouteReq`.
+    var tzS: Int? = nil
+}
+
 /// Jam or closure as a line in the direction of travel.
 struct Live: Codable, Sendable, Equatable {
     var line: [LatLon]
@@ -317,7 +331,7 @@ struct Meta: Codable, Sendable, Equatable {
     @Or var attribution = [String]()
 
     func covers(_ at: LatLon) -> Bool {
-        (bbox[0]...bbox[2]).contains(at[0]) && (bbox[1]...bbox[3]).contains(at[1])
+        bbox.count == 4 && at[0] >= bbox[0] && at[0] <= bbox[2] && at[1] >= bbox[1] && at[1] <= bbox[3]
     }
 }
 

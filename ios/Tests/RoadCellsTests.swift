@@ -68,6 +68,16 @@ final class RoadCellsTests: XCTestCase {
         XCTAssertThrowsError(try RoadCell.corridor([[]]))
     }
 
+    func testAKnownWayTakesOnlyTheSectionsBesideIt() throws {
+        let way = [[0.0, 0.0], [0.5, 0.0], [0.5, 0.5]]
+        let cells = try RoadCell.beside(way, radius: 2000)
+        XCTAssertTrue(try way.allSatisfy { cells.contains(try RoadCell.containing($0)) })
+        XCTAssertEqual(cells, Set(cells).sorted { ($0.y, $0.x) < ($1.y, $1.x) })
+        // The straight line between the ends is not the way.
+        XCTAssertFalse(cells.contains(try RoadCell.containing([0.25, 0.25])))
+        XCTAssertLessThan(cells.count, 100)
+    }
+
     func testGoesRoundTheWaterAndWidensOnlyWhereTheRoadsBreak() async throws {
         let a = [0.0, 0.0], b = [0.0, 2.0]
         let sea = try RoadCell.containing([0, 1])
@@ -104,6 +114,42 @@ final class RoadCellsTests: XCTestCase {
         }
         let count = await fixture.requests
         XCTAssertEqual(count, 3, "one shared header, one shared index and both records at once")
+    }
+
+    func testDetoursAreMeasuredOnTheRoadsOfTheTrip() async throws {
+        let fixture = RoadFixture()
+        let planner = RoadPlanner(store: RoadStore { try await fixture.read($0, $1, $2) }, hours: { _ in nil })
+        let request = RouteReq(from: from, to: to, profile: .foot, taste: Array(repeating: 0, count: Feat.count), time: 1782040000)
+        let trip = try await planner.plan(points: [from, to], profile: .foot, country: "DE") { try await $0.route(request) }
+        let line = try XCTUnwrap(trip.routes.first).line
+        let ask = DetoursReq(profile: .foot, time: 1782040000, line: line, at: [line[line.count / 2]])
+        let before = await fixture.requests
+        // As at the start of guidance.
+        await planner.release()
+        let extra = try await planner.detours(ask, online: true, country: "DE")
+        XCTAssertEqual(try XCTUnwrap(extra.first ?? nil), 0, accuracy: 30)
+        let after = await fixture.requests
+        XCTAssertEqual(after, before, "the trip's roads are there")
+
+        // Another planner knows no roads: none may be loaded, or none come.
+        let empty = RoadPlanner(store: RoadStore { _, _, _ in throw HttpError() }, hours: { _ in nil })
+        for (online, err) in [(false, Err.outsideRegion), (true, .roads)] {
+            do {
+                _ = try await empty.detours(ask, online: online, country: "DE")
+                XCTFail("no roads")
+            } catch let e as CoreError { XCTAssertEqual(e.err, err) }
+        }
+
+        // The app asks through its core. The roads of a trip elsewhere do not know the line: that is the answer, and no
+        // question back to the planner.
+        let core = Core(root: URL.temporaryDirectory.appending(path: UUID().uuidString), planner: planner)
+        let same = try await core.detours(ask)
+        XCTAssertEqual(same, extra)
+        let elsewhere = DetoursReq(profile: .foot, time: 1782040000, line: [[10, 10], [10.01, 10]], at: [[10, 10]])
+        do {
+            _ = try await core.detours(elsewhere)
+            XCTFail("no roads")
+        } catch let e as CoreError { XCTAssertEqual(e.err, .outsideRegion) }
     }
 
     func testNeighboursTravelInOneRequest() async throws {

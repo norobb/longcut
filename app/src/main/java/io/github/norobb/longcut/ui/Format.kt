@@ -12,8 +12,10 @@ import io.github.norobb.longcut.R
 import io.github.norobb.longcut.core.Err
 import io.github.norobb.longcut.core.Kind
 import io.github.norobb.longcut.core.Profile
+import io.github.norobb.longcut.core.Step
 import io.github.norobb.longcut.core.Turn
 import io.github.norobb.longcut.data.Like
+import io.github.norobb.longcut.nav.Stop
 import java.text.NumberFormat
 import java.util.Date
 import java.util.Locale
@@ -69,6 +71,22 @@ fun Resources.minutes(s: Double): String {
     }
 }
 
+/** "4 min quicker", "3 min longer" or "about as long". */
+fun Resources.differs(seconds: Double): String {
+    val min = (seconds / 60).roundToInt()
+    return when {
+        min == 0 -> getString(R.string.route_same)
+        min > 0 -> getString(R.string.route_extra, minutes(min * 60.0))
+        else -> getString(R.string.way_quicker, minutes(-min * 60.0))
+    }
+}
+
+/** What a stop costs: "+4 min", or, where no roads tell, how far beside the route it lies. */
+fun Resources.detour(s: Stop): String = s.extraS?.let(::differs) ?: getString(R.string.stop_beside, distance(s.offM))
+
+/** "in 12 km, +4 min", [m] metres after the start of the route. */
+fun Resources.ahead(s: Stop, m: Double) = getString(R.string.stop_in, distance((s.m - m).coerceAtLeast(0.0))) + ", " + detour(s)
+
 // From the context's language: the process default is not the app's once no screen is left (guide notification).
 fun clock(ctx: android.content.Context, unixMs: Long): String = DateFormat.getTimeFormat(ctx).format(Date(unixMs))
 
@@ -102,6 +120,15 @@ val Turn.icon get() = when (this) {
     Turn.STEPS_UP -> R.drawable.ic_t_steps; Turn.STEPS_DOWN -> R.drawable.ic_t_steps_down; Turn.PUSH -> R.drawable.ic_foot
     Turn.FERRY -> R.drawable.ic_t_ferry; Turn.ARRIVE -> R.drawable.ic_t_arrive
 }
+
+private val ROUNDABOUTS = listOf(
+    R.drawable.ic_t_roundabout_45, R.drawable.ic_t_roundabout_90, R.drawable.ic_t_roundabout_135, R.drawable.ic_t_roundabout_180,
+    R.drawable.ic_t_roundabout_225, R.drawable.ic_t_roundabout_270, R.drawable.ic_t_roundabout_315, R.drawable.ic_t_roundabout_360,
+)
+
+/** A roundabout shows where one leaves it, to the nearest 45 degrees. */
+@get:DrawableRes
+val Step.icon get() = if (turn == Turn.ROUNDABOUT && angle in 1..360) ROUNDABOUTS[((angle + 22) / 45).coerceIn(1, 8) - 1] else turn.icon
 
 /** Symbol für Suchtreffer und Punkte am Weg. */
 @DrawableRes

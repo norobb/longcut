@@ -74,7 +74,7 @@ internal fun maneuver(ctx: CarContext, step: RouteStep): Maneuver {
         Turn.ARRIVE -> Maneuver.TYPE_DESTINATION
         Turn.STRAIGHT, Turn.RIDE, Turn.PUSH, Turn.STEPS_UP, Turn.STEPS_DOWN -> Maneuver.TYPE_STRAIGHT
     }
-    val b = Maneuver.Builder(type).setIcon(CarIcon.Builder(IconCompat.createWithResource(ctx, step.turn.icon)).build())
+    val b = Maneuver.Builder(type).setIcon(CarIcon.Builder(IconCompat.createWithResource(ctx, step.icon)).build())
     if (step.turn == Turn.ROUNDABOUT && step.exit > 0) b.setRoundaboutExitNumber(step.exit)
     if (type == Maneuver.TYPE_ROUNDABOUT_ENTER_AND_EXIT_CCW_WITH_ANGLE) b.setRoundaboutExitAngle(step.angle)
     return b.build()

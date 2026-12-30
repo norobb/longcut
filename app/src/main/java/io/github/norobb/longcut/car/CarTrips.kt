@@ -7,6 +7,7 @@ import io.github.norobb.longcut.R
 import io.github.norobb.longcut.core.CoreError
 import io.github.norobb.longcut.core.Hit
 import io.github.norobb.longcut.core.LatLon
+import io.github.norobb.longcut.core.Place
 import io.github.norobb.longcut.core.Profile
 import io.github.norobb.longcut.core.RoundReq
 import io.github.norobb.longcut.core.Route
@@ -19,6 +20,7 @@ import io.github.norobb.longcut.nav.GuideState
 import io.github.norobb.longcut.nav.Stop
 import io.github.norobb.longcut.nav.along
 import io.github.norobb.longcut.nav.alternatives
+import io.github.norobb.longcut.nav.detours
 import io.github.norobb.longcut.ui.place.Category
 import io.github.norobb.longcut.ui.place.nearby
 import io.github.norobb.longcut.ui.place.named
@@ -40,8 +42,10 @@ interface CarTrips {
     suspend fun hasRegion(): Boolean = true
     /** The ways one could take instead of the running one. */
     suspend fun alternatives(s: GuideState): List<Route> = emptyList()
-    /** Places of a kind: along the route while guiding, else around the car. */
-    suspend fun places(c: Category, s: GuideState?): List<Stop> = emptyList()
+    /** At most [n] places of a kind or, along the route, by words: there while guiding, else around the car. Null: could not be searched. */
+    suspend fun places(c: Category?, text: String, s: GuideState?, n: Int): List<Stop>? = emptyList()
+    /** The same places seen from the route as it is now. */
+    suspend fun detours(s: GuideState, places: List<Place>): List<Stop> = emptyList()
 }
 
 class AppTrips(private val ctx: Context) : CarTrips {
@@ -63,11 +67,14 @@ class AppTrips(private val ctx: Context) : CarTrips {
 
     override suspend fun alternatives(s: GuideState) = app.alternatives(s)
 
-    override suspend fun places(c: Category, s: GuideState?): List<Stop> {
-        if (s != null) return app.along(s, c.cats.toList())
-        val at = last() ?: return emptyList()
+    override suspend fun detours(s: GuideState, places: List<Place>) = app.detours(s, places)
+
+    override suspend fun places(c: Category?, text: String, s: GuideState?, n: Int): List<Stop>? {
+        if (s != null) return app.along(s, c?.cats.orEmpty().toList(), text, n)
+        val at = last()
+        if (at == null || c == null) return emptyList()
         val now = System.currentTimeMillis() / 1000
-        return try { nearby(app.core, c, at, false, now, ZoneId.systemDefault()) } catch (_: CoreError) { emptyList() }.map { Stop(it, it.distM ?: 0.0, 0.0) }
+        return try { nearby(app.core, c, at, false, now, ZoneId.systemDefault()) } catch (_: CoreError) { emptyList() }.take(n).map { Stop(it, it.distM ?: 0.0, 0.0) }
     }
 
     override suspend fun hasRegion() = app.store.settings().onlineMap || try { app.core.regions().isNotEmpty() } catch (_: CoreError) { true }

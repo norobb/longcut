@@ -61,6 +61,8 @@ import io.github.norobb.longcut.map.Mark
 import io.github.norobb.longcut.map.ShopCategory
 import io.github.norobb.longcut.ui.AppModel
 import io.github.norobb.longcut.ui.Page
+import io.github.norobb.longcut.nav.Stop
+import io.github.norobb.longcut.ui.detour
 import io.github.norobb.longcut.ui.distance
 import io.github.norobb.longcut.ui.home.LocationStep
 import io.github.norobb.longcut.ui.home.action
@@ -116,6 +118,9 @@ fun Place.hit(res: Resources) = Hit(title(res), area, kind, at, distM, id)
 private val MARK_KINDS = setOf("cafe", "restaurant", "drinking_water", "toilets")
 
 fun placeMark(p: Place) = Mark(p.at, if (p.kind == "fast_food") "poi-restaurant" else if (p.kind in MARK_KINDS) "poi-${p.kind}" else "shop-${shopIcon(p.kind)}", p.name)
+
+/** With the detour beside the name; crowded labels give way, the picture stays. */
+fun Resources.stopMark(s: Stop) = placeMark(s.place).copy(name = "${s.place.title(this)}, ${detour(s)}")
 
 private fun shopIcon(kind: String) = ShopCategory.entries.find { it.name.equals(kind, true) } ?: ShopCategory.OTHER
 

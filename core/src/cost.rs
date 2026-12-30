@@ -57,7 +57,7 @@ impl Ctx {
         a & access::SCOOTER != 0 || self.scooter_later && e.has(flag::SCOOTER_LATER) && a & access::BIKE != 0
     }
 
-    fn avoided(&self, e: &Edge) -> bool {
+    pub fn avoided(&self, e: &Edge) -> bool {
         self.avoid.iter().any(|a| match a {
             // OSM's toll tags here are the ones for motor vehicles.
             Avoid::Toll => self.profile == Profile::Car && e.has(flag::TOLL),

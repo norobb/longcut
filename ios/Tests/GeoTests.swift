@@ -53,6 +53,59 @@ final class GeoTests: XCTestCase {
         XCTAssertEqual(cut(line, at, 0, at[4]), line)
     }
 
+    /// As it was before the binary search.
+    private func slowCut(_ line: [LatLon], _ at: [Double], _ from: Double, _ to: Double) -> [LatLon] {
+        func point(_ m: Double) -> LatLon {
+            let i = min(max(at.lastIndex { $0 <= m } ?? -1, 0), line.count - 2)
+            let len = at[i + 1] - at[i]
+            let t = len > 0 ? min(max((m - at[i]) / len, 0), 1) : 0
+            return [line[i][0] + (line[i + 1][0] - line[i][0]) * t, line[i][1] + (line[i + 1][1] - line[i][1]) * t]
+        }
+        if line.count < 2 || to <= from { return [] }
+        return [point(from)] + line.indices.filter { at[$0] > from && at[$0] < to }.map { line[$0] } + [point(to)]
+    }
+
+    func testCutIsTheSameAsLookingAtEveryPoint() {
+        var random = SystemRandomNumberGenerator()
+        // Some points twice, as where two pieces of a route meet.
+        var line: [LatLon] = [[38, 0]]
+        for _ in 0..<60 {
+            let p = line[line.count - 1]
+            line.append(Bool.random(using: &random) ? p : [p[0] + .random(in: -0.001...0.001), p[1] + .random(in: -0.001...0.001)])
+        }
+        let at = running(line)
+        let marks = [-5, 0, .greatestFiniteMagnitude] + at + (0..<40).map { _ in Double.random(in: 0...at[at.count - 1]) }
+        for from in marks {
+            for to in marks { XCTAssertEqual(cut(line, at, from, to), slowCut(line, at, from, to), "\(from) \(to)") }
+        }
+        XCTAssertEqual(cut([[1, 2], [1, 2]], [0, 0], 0, 1), slowCut([[1, 2], [1, 2]], [0, 0], 0, 1))
+        XCTAssertEqual(cut([[1, 2]], [0], 0, 1), [])
+    }
+
+    func testNearestIsTheSameAsMeasuringEveryPiece() throws {
+        let line = (0..<500).map { [38 + sin(Double($0) * 0.7) * 0.01, Double($0) * 0.0003] }
+        let at = running(line)
+        for i in 0..<200 {
+            let p = [38 + cos(Double(i)) * 0.012, Double(i) * 0.0008]
+            let near = try XCTUnwrap(nearest(line, p))
+            let k = cos(p[0] * .pi / 180)
+            let off = (1..<line.count).map { i -> Double in
+                let a = line[i - 1], b = line[i]
+                let dx = (b[1] - a[1]) * k, dy = b[0] - a[0]
+                let t = min(max(((p[1] - a[1]) * k * dx + (p[0] - a[0]) * dy) / (dx * dx + dy * dy), 0), 1)
+                return meters(p, [a[0] + dy * t, a[1] + (b[1] - a[1]) * t])
+            }.min()!
+            XCTAssertEqual(near.off, off, accuracy: 1e-6)
+            XCTAssertEqual(meters(pointAt(line, at, near.m), near.at), 0, accuracy: 0.01)
+        }
+    }
+
+    func testProgressIsDrawnInSteps() {
+        XCTAssertEqual(drawnFrom(59, 5000), 40)
+        XCTAssertEqual(drawnFrom(19, 5000), 0)
+        XCTAssertEqual(drawnFrom(1099, 3_000_000), 1050)
+    }
+
     private func objects(_ data: Data) throws -> [[String: Any]] {
         let json = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
         return try XCTUnwrap(json["features"] as? [[String: Any]])

@@ -15,7 +15,7 @@
     <string name="welcome_permission_title">Longcut pot venir amb tu?</string>
     <string name="welcome_permission_body">Pots dir que no a totes dues coses i planificar rutes igualment.</string>
     <string name="welcome_location">Ubicació</string>
-    <string name="welcome_location_why">Per sortir des d’on ets i guiar-te. La ubicació exacta es queda al mòbil. Amb “Mapa i rutes en línia” activat, OpenFreeMap veu quina zona del mapa mires i BRouter (brouter.de) rep sol·licituds de trams de carretera al llarg del teu recorregut. Per als horaris, Overpass (OpenStreetMap) veu aproximadament on és la destinació i, a peu o en bici, el teu camí. Si no n’hi ha, Longcut consulta el web de la destinació.</string>
+    <string name="welcome_location_why">Per sortir des d’on ets i guiar-te. La ubicació exacta es queda al mòbil. Amb “Mapa i rutes en línia” activat, OpenFreeMap veu quina zona del mapa mires i BRouter (brouter.de) rep sol·licituds de trams de carretera al llarg del teu recorregut. Per als horaris, Overpass (OpenStreetMap) veu aproximadament on és la destinació i, a peu o en bici, el teu camí. Si no n’hi ha, Longcut consulta el web de la destinació. Amb la cerca en línia activada, cercar al llarg del recorregut on no tens cap mapa descarregat envia a Photon fins a tres punts més endavant, arrodonits a uns 10 km.</string>
     <string name="welcome_location_allow">Permet la ubicació</string>
     <string name="welcome_location_denied">No permesa. Tria tu la sortida o permet-la després a la configuració d’Android. El guiatge necessita ubicació precisa.</string>
     <string name="welcome_notify">Notificacions</string>

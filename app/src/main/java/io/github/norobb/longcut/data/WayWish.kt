@@ -11,9 +11,9 @@ import java.util.Locale
 /** Where a point lies beside a way: [share] of the way's length from its start, [offM] to the side. */
 data class Along(val share: Double, val offM: Double)
 
-fun along(line: List<LatLon>, p: LatLon): Along {
-    val near = nearest(line, p) ?: return Along(0.0, 0.0)
-    val length = running(line).last()
+fun along(line: List<LatLon>, p: LatLon, at: DoubleArray = running(line)): Along {
+    val near = nearest(line, p, at = at) ?: return Along(0.0, 0.0)
+    val length = at.last()
     return Along(if (length > 0) near.m / length else 0.0, near.off)
 }
 
@@ -22,7 +22,8 @@ fun along(line: List<LatLon>, p: LatLon): Along {
  * over the stops to the destination more than twice as long as the direct line.
  */
 fun fitVia(line: List<LatLon>, stops: List<Hit>): List<Hit> {
-    val kept = stops.sortedBy { along(line, it.at).share }.toMutableList()
+    val at = running(line)
+    val kept = stops.map { it to along(line, it.at, at).share }.sortedBy { it.second }.mapTo(mutableListOf()) { it.first }
     val from = line.first()
     val to = line.last()
     fun length(via: List<Hit>) = (listOf(from) + via.map { it.at } + listOf(to)).zipWithNext { a, b -> meters(a, b) }.sum()

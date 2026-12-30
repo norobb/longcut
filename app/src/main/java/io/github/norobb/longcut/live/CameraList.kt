@@ -3,7 +3,8 @@ package io.github.norobb.longcut.live
 import io.github.norobb.longcut.core.AppJson
 import io.github.norobb.longcut.core.Camera
 import io.github.norobb.longcut.core.LatLon
-import io.github.norobb.longcut.map.nearest
+import io.github.norobb.longcut.map.meters
+import io.github.norobb.longcut.nav.RouteIndex
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
@@ -22,16 +23,20 @@ fun withListed(found: List<Camera>, list: List<Camera>, line: List<LatLon>): Lis
     val n = line.maxOf { it[0] } + 0.01
     val w = line.minOf { it[1] } - 0.01
     val e = line.maxOf { it[1] } + 0.01
+    val index = RouteIndex(line)
     val more = list.filter { it.at[0] in s..n && it.at[1] in w..e }.mapNotNull { c ->
-        val a = nearest(line, c.at)?.takeIf { it.off <= ON_ROAD_M } ?: return@mapNotNull null
-        if (found.any { it.m != null && abs(it.m - a.m) < SAME_M }) return@mapNotNull null
-        val end = c.end ?: return@mapNotNull c.copy(m = a.m)
+        val m = index.project(c.at, 0.0, ON_ROAD_M, first = true) ?: return@mapNotNull null
+        if (found.any { it.m != null && abs(it.m - m) < SAME_M }) return@mapNotNull null
+        val end = c.end ?: return@mapNotNull c.copy(m = m)
         // Against its direction a section is none; leaving it early there is no average either.
-        val b = nearest(line, end)?.takeIf { it.off <= ON_ROAD_M && it.m > a.m } ?: return@mapNotNull null
-        c.copy(m = a.m, endM = b.m)
+        val endM = index.project(end, 0.0, ON_ROAD_M, first = true)?.takeIf { it > m } ?: return@mapNotNull null
+        c.copy(m = m, endM = endM)
     }
     return (found + more).sortedBy { it.m ?: 0.0 }
 }
+
+/** The same without a route: [found] in the regions, plus those of [list] that are not among them. */
+fun withListed(found: List<Camera>, list: List<Camera>) = found + list.filter { c -> found.none { meters(it.at, c.at) < SAME_M } }
 
 /**
  * Official camera lists kept on the device, so that they also warn without a network. The whole list of a country is
@@ -44,7 +49,10 @@ class CameraList(private val dir: File, private val http: LiveHttp = defaultHttp
 
     val updated: Long? get() = file.lastModified().takeIf { it > 0 }
 
-    @Synchronized fun all(): List<Camera> = cached ?: (runCatching { AppJson.decodeFromString(LIST, file.readText()) }.getOrNull() ?: emptyList()).also { cached = it }
+    /** Once read, it does not wait for a running [refresh]. */
+    fun all(): List<Camera> = cached ?: read()
+
+    @Synchronized private fun read() = cached ?: (runCatching { AppJson.decodeFromString(LIST, file.readText()) }.getOrNull() ?: emptyList()).also { cached = it }
 
     /** Blocking. Once a week, and after a failure not again before an hour. True if the list is new. */
     @Synchronized fun refresh(): Boolean {

@@ -70,61 +70,61 @@
     "ca": {
      "stringUnit": {
       "state": "translated",
-      "value": "Per planificar des d’on ets i guiar-te. La teva ubicació exacta es queda al telèfon. Amb “Mapa i rutes en línia” activat, OpenFreeMap veu quina zona del mapa mires i BRouter (brouter.de) rep sol·licituds de trams de carretera al llarg del teu recorregut."
+      "value": "Per planificar des d’on ets i guiar-te. La teva ubicació exacta es queda al telèfon. Amb “Mapa i rutes en línia” activat, OpenFreeMap veu quina zona del mapa mires i BRouter (brouter.de) rep sol·licituds de trams de carretera al llarg del teu recorregut. Amb la cerca en línia activada, cercar al llarg del recorregut on no tens cap mapa descarregat envia a Photon fins a tres punts més endavant, arrodonits a uns 10 km."
      }
     },
     "de": {
      "stringUnit": {
       "state": "translated",
-      "value": "Damit die Wege dort beginnen, wo du bist, und die Führung dich findet. Dein genauer Standort bleibt auf dem Handy. Ist „Live-Karte und Routen“ an, sieht OpenFreeMap, welchen Kartenausschnitt du ansiehst, und BRouter (brouter.de) erhält Anfragen für Straßenabschnitte entlang deiner Strecke."
+      "value": "Damit die Wege dort beginnen, wo du bist, und die Führung dich findet. Dein genauer Standort bleibt auf dem Handy. Ist „Live-Karte und Routen“ an, sieht OpenFreeMap, welchen Kartenausschnitt du ansiehst, und BRouter (brouter.de) erhält Anfragen für Straßenabschnitte entlang deiner Strecke. Ist die Onlinesuche an, schickt eine Suche entlang der Strecke, wo keine Karte geladen ist, bis zu drei Punkte davon voraus an Photon, auf rund 10 km gerundet."
      }
     },
     "en": {
      "stringUnit": {
       "state": "translated",
-      "value": "To plan from where you are and to guide you. Your exact location stays on your phone. With Live map and routes on, OpenFreeMap sees which map area you view, and BRouter (brouter.de) receives requests for road sections along your trip."
+      "value": "To plan from where you are and to guide you. Your exact location stays on your phone. With Live map and routes on, OpenFreeMap sees which map area you view, and BRouter (brouter.de) receives requests for road sections along your trip. With online search on, a search along your way where you have no downloaded map sends Photon up to three points ahead on it, rounded to about 10 km."
      }
     },
     "es": {
      "stringUnit": {
       "state": "translated",
-      "value": "Para planificar desde donde estás y guiarte. Tu ubicación exacta se queda en tu teléfono. Con «Mapa y rutas en línea» activado, OpenFreeMap ve qué zona del mapa miras y BRouter (brouter.de) recibe solicitudes de tramos de carretera a lo largo de tu recorrido."
+      "value": "Para planificar desde donde estás y guiarte. Tu ubicación exacta se queda en tu teléfono. Con «Mapa y rutas en línea» activado, OpenFreeMap ve qué zona del mapa miras y BRouter (brouter.de) recibe solicitudes de tramos de carretera a lo largo de tu recorrido. Con la búsqueda en línea activada, buscar a lo largo del recorrido donde no tienes un mapa descargado envía a Photon hasta tres puntos más adelante, redondeados a unos 10 km."
      }
     },
     "fr": {
      "stringUnit": {
       "state": "translated",
-      "value": "Pour partir de l’endroit où tu es et te guider. Ta position exacte reste sur ton téléphone. Si « Carte et itinéraires en ligne » est activé, OpenFreeMap voit la zone de la carte que tu regardes et BRouter (brouter.de) reçoit des demandes de tronçons de route le long de ton trajet."
+      "value": "Pour partir de l’endroit où tu es et te guider. Ta position exacte reste sur ton téléphone. Si « Carte et itinéraires en ligne » est activé, OpenFreeMap voit la zone de la carte que tu regardes et BRouter (brouter.de) reçoit des demandes de tronçons de route le long de ton trajet. Avec la recherche en ligne, une recherche le long du trajet là où aucune carte n’est téléchargée envoie à Photon jusqu’à trois points plus loin, arrondis à environ 10 km."
      }
     },
     "it": {
      "stringUnit": {
       "state": "translated",
-      "value": "Per partire da dove sei e guidarti. La tua posizione esatta resta sul telefono. Con “Mappa e percorsi online” attivo, OpenFreeMap vede quale zona della mappa guardi e BRouter (brouter.de) riceve richieste di tratti di strada lungo il tuo percorso."
+      "value": "Per partire da dove sei e guidarti. La tua posizione esatta resta sul telefono. Con “Mappa e percorsi online” attivo, OpenFreeMap vede quale zona della mappa guardi e BRouter (brouter.de) riceve richieste di tratti di strada lungo il tuo percorso. Con la ricerca online attiva, una ricerca lungo il percorso dove non hai una mappa scaricata invia a Photon fino a tre punti più avanti, arrotondati a circa 10 km."
      }
     },
     "nl": {
      "stringUnit": {
       "state": "translated",
-      "value": "Om te plannen vanaf waar je bent en je de weg te wijzen. Je exacte locatie blijft op je telefoon. Staat ‘Livekaart en routes’ aan, dan ziet OpenFreeMap welk deel van de kaart je bekijkt en krijgt BRouter (brouter.de) verzoeken om wegdelen langs je route."
+      "value": "Om te plannen vanaf waar je bent en je de weg te wijzen. Je exacte locatie blijft op je telefoon. Staat ‘Livekaart en routes’ aan, dan ziet OpenFreeMap welk deel van de kaart je bekijkt en krijgt BRouter (brouter.de) verzoeken om wegdelen langs je route. Met online zoeken aan stuurt zoeken langs de route, waar je geen kaart hebt gedownload, maximaal drie punten verderop naar Photon, afgerond op ongeveer 10 km."
      }
     },
     "pl": {
      "stringUnit": {
       "state": "translated",
-      "value": "Aby planować z miejsca, w którym jesteś, i prowadzić cię. Twoja dokładna lokalizacja zostaje w telefonie. Po włączeniu opcji „Mapa i trasy online” OpenFreeMap widzi, jaki obszar mapy oglądasz, a BRouter (brouter.de) otrzymuje zapytania o odcinki dróg wzdłuż twojej trasy."
+      "value": "Aby planować z miejsca, w którym jesteś, i prowadzić cię. Twoja dokładna lokalizacja zostaje w telefonie. Po włączeniu opcji „Mapa i trasy online” OpenFreeMap widzi, jaki obszar mapy oglądasz, a BRouter (brouter.de) otrzymuje zapytania o odcinki dróg wzdłuż twojej trasy. Przy włączonym wyszukiwaniu w sieci szukanie wzdłuż trasy tam, gdzie nie ma pobranej mapy, wysyła do Photon maksymalnie trzy dalsze punkty trasy, zaokrąglone do ok. 10 km."
      }
     },
     "pt": {
      "stringUnit": {
       "state": "translated",
-      "value": "Para planear a partir de onde estás e guiar-te. A tua localização exata fica no telemóvel. Com “Mapa e rotas online” ligado, o OpenFreeMap vê que zona do mapa consultas e o BRouter (brouter.de) recebe pedidos de troços de estrada ao longo do teu trajeto."
+      "value": "Para planear a partir de onde estás e guiar-te. A tua localização exata fica no telemóvel. Com “Mapa e rotas online” ligado, o OpenFreeMap vê que zona do mapa consultas e o BRouter (brouter.de) recebe pedidos de troços de estrada ao longo do teu trajeto. Com a pesquisa online ligada, procurar ao longo do trajeto onde não há um mapa transferido envia ao Photon até três pontos mais à frente, arredondados a cerca de 10 km."
      }
     },
     "tr": {
      "stringUnit": {
       "state": "translated",
-      "value": "Bulunduğun yerden plan yapmak ve sana yol göstermek için. Tam konumun telefonunda kalır. “Canlı harita ve rotalar” açıkken OpenFreeMap hangi harita alanına baktığını görür, BRouter (brouter.de) ise yolculuğun boyunca uzanan yol kesimleri için istek alır."
+      "value": "Bulunduğun yerden plan yapmak ve sana yol göstermek için. Tam konumun telefonunda kalır. “Canlı harita ve rotalar” açıkken OpenFreeMap hangi harita alanına baktığını görür, BRouter (brouter.de) ise yolculuğun boyunca uzanan yol kesimleri için istek alır. Çevrimiçi arama açıkken, indirilmiş haritanın olmadığı yerde yol boyunca arama yapmak, ilerideki en çok üç noktayı yaklaşık 10 km’ye yuvarlayarak Photon’a gönderir."
      }
     }
    }

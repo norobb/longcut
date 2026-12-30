@@ -184,9 +184,9 @@ func dayHours(_ day: Day) -> String {
 // MARK: - Categories
 
 enum Category: String, CaseIterable, Sendable {
-    case food, bakery, cafe, restaurant, pharmacy, atm, toilets, water, bike, fuel, shops
+    case food, bakery, cafe, restaurant, pharmacy, atm, toilets, water, bike, fuel, charging, parking, shops
 
-    var label: String { "places_\(rawValue)" }
+    var label: String { self == .charging || self == .parking ? "places_kind_\(rawValue)" : "places_\(rawValue)" }
 
     var cats: [String] {
         switch self {
@@ -200,9 +200,25 @@ enum Category: String, CaseIterable, Sendable {
         case .water: ["drinking_water"]
         case .bike: ["bike_shop"]
         case .fuel: ["fuel"]
+        case .charging: ["charging"]
+        case .parking: ["parking"]
         case .shops: ["shop", "supermarket", "bakery", "bike_shop", "mall"]
         }
     }
+}
+
+extension Category {
+    var icon: String {
+        switch self {
+        case .fuel, .charging, .parking: "ic_\(rawValue)"
+        default: placeIcon(cats[0])
+        }
+    }
+}
+
+/// What one stops for on the way.
+func stopKinds(_ p: Profile) -> [Category] {
+    p == .car ? [.fuel, .charging, .parking, .restaurant, .toilets] : [.cafe, .restaurant, .bakery, .food, .water, .toilets]
 }
 
 private let KIND_LABELS: [String: String] = [
@@ -246,6 +262,13 @@ let SHOP_ICONS = ["supermarket", "bakery", "pharmacy", "fuel", "charging", "othe
 func placeMark(_ p: Place) -> Mark {
     let icon = MARK_KINDS.contains(p.kind) ? "poi-\(p.kind)" : "shop-\(SHOP_ICONS.contains(p.kind) ? p.kind : "other")"
     return Mark(at: p.at, icon: icon, name: p.name)
+}
+
+/// With the detour beside the name; crowded labels give way, the picture stays.
+func stopMark(_ s: Stop) -> Mark {
+    var mark = placeMark(s.place)
+    mark.name = "\(s.place.title), \(detour(s))"
+    return mark
 }
 
 /// The nearest places of a category. Several requests to the core where it consists of several.
