@@ -968,8 +968,9 @@ impl Region {
             let len = e.len_dm as f64 / 10.0;
             let slack = 2.0 + 0.03 * len;
             let node: f32 = if rev { 0.0 } else { 1.0 };
-            // The line may end in the middle of it.
-            let to = if len * f64::from((node - from).abs()) > at[last] - m + OFF { snap(line[last], edge)?.frac } else { node };
+            // The line may end in the middle of it. No margin: the stored length is rounded, and `beside` allows only `OFF`
+            // past the end. A shared line is a little short, so an end that is not on this edge leaves it whole.
+            let to = if len * f64::from((node - from).abs()) > at[last] - m { snap(line[last], edge).map_or(node, |s| s.frac) } else { node };
             let pts = describe::cut(&self.g.line(edge, false).into_iter().map(deg).collect::<Vec<_>>(), f64::from(from), f64::from(to));
             let (mut d, mut off, mut end) = (0.0, 0f64, m);
             for w in pts.windows(2) {
