@@ -5,3 +5,9 @@ export function at(date, hour, timeZone) {
     .formatToParts(t * 1000).map((x) => [x.type, x.value]));
   return t - (Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute) / 1000 - t);
 }
+
+/** The same as the core asks for it: the instant and the zone's offset then, since the hours of gates and parks count in local time. */
+export function clock(date, hour, timeZone) {
+  const time = at(date, hour, timeZone);
+  return { time, tz_s: Date.parse(`${date}T00:00:00Z`) / 1000 + hour * 3600 - time };
+}

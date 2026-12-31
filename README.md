@@ -170,9 +170,32 @@ All numbers come from the routes the website ships ([`routes.json`](web/data/new
 | **Offline** | Regions carry map, relief, routing graph and search index. |
 
 <details open>
-<summary><b>New in 1.1</b></summary>
+<summary><b>New in 1.5</b></summary>
 
 <br>
+
+- Long trips across countries, such as Dénia to Hamburg, planned with [Live map and routes](#planning-without-a-download). A progress bar shows the roads loading.
+- After a wrong turn on a long trip the app leads you back to the planned way instead of planning it all again.
+- Planning from live roads is faster, and turn restrictions are read correctly there.
+- Opening hours without a downloaded region: closed gates and parks are avoided on foot and by bike, and you are warned if your destination will be closed. Where OpenStreetMap has none, they can come from the place's website or from TomTom with your own free key.
+- Look a place up on Tripadvisor, Yelp or Wikipedia.
+- Two new pages in the introduction, and "Where do you want to walk?" sits right below the destination.
+- Updates show a progress bar and are named like the installed version, for example "Longcut 1.5.2 · CI 51". The CI channel also offers a release when it is newer than the last CI build (1.5.2).
+- The introduction says why downloading your region is recommended (1.5.2).
+- Stops along the route can be searched in your own words, and every hit shows the detour it costs where the roads are known. Speed cameras are on the map while driving even without a route, where the law allows it. Better roundabout exits, and very long routes no longer freeze the app (1.5.2).
+
+</details>
+
+<details>
+<summary><b>New in 1.1 to 1.4</b></summary>
+
+<br>
+
+- Start and destination above the map, and planning without a downloaded region (1.3.1).
+- Swipe the sign during guidance to see the turns ahead, take another way or add a stop (1.3.1).
+- Press and hold the map to save or share a point, or to remember where you parked (1.3.1).
+- Guidance goes on in a tunnel, and there are far fewer detours into dead ends (1.3.0).
+- Google Maps links open in Longcut, routes go around closed parks, and speed limits look like the real sign (1.4.0).
 
 - Units: metric, miles with feet or miles with yards. Automatic by default.
 - Home, work and school. Save one by tapping the building.
@@ -184,7 +207,7 @@ All numbers come from the routes the website ships ([`routes.json`](web/data/new
 - Satellite view from public orthophoto services.
 - Photos from Wikimedia Commons and open reviews from Mangrove on place pages.
 - Trip links, and a navigator in the browser that opens them.
-- Choose what the updater fetches: normal releases or the newest CI build, release or debug.
+- Choose what the updater fetches: the channel (releases, or also the newest CI build, whichever is newer) and the variant (normal or debug).
 - Report a problem from the settings, with or without a GitHub account. You see what goes along before anything is sent.
 - Some signs point further than the map goes.
 
@@ -254,7 +277,7 @@ You need Android 10 or newer on an arm64 phone (nearly every phone of the last y
 2. Open the downloaded file. Android asks whether your browser or file manager may install apps, because Longcut is not in the Play Store. Allow it, go back and tap **Install**. You can switch that permission off again afterwards.
 3. Open Longcut. A short introduction shows what it can do. **Skip** leaves it at any time, and **Settings** can show it again.
 
-Updates come by themselves: the app looks for a new version and installs it when you tap. The `-debug` APK is larger and slower and only for hunting faults. The newest untested build of `main` is in the [`ci` prerelease](https://github.com/norobb/longcut/releases/tag/ci). All of them can replace each other, except that Android never goes back to an older version.
+Updates come by themselves: the app looks for a new version and installs it when you tap. The `-debug` APK is larger and slower and only for hunting faults. The newest untested build of `main` is in the [`ci` prerelease](https://github.com/norobb/longcut/releases/tag/ci); the **CI** channel in the settings follows it and takes a release instead when that is newer. All of them can replace each other, except that Android never goes back to an older version.
 
 ### iPhone (alpha)
 
@@ -1048,7 +1071,7 @@ No account needed, no tracker, no server of ours. Signing in with Google is opti
 | Short Google Maps link (`maps.app.goo.gl`, `goo.gl/maps`) | when you open, share or paste one | Google | The link and an ordinary request with the app's name and version. The Google page itself is not loaded. A link without a position becomes a search text and goes the way of the online search |
 | Streamed map (Live map and routes) | off | [OpenFreeMap](https://openfreemap.org) | Which map tiles you look at |
 | On-demand roads outside installed regions (Live map and routes) | off | [BRouter](https://brouter.de) | Byte ranges for road sections near a chosen start and along the trip. These reveal the approximate area, and along a whole trip roughly where it starts, goes and ends (sections are about 3 km) |
-| Opening hours outside installed regions (Live map and routes) | off | [Overpass](https://overpass-api.de) (OpenStreetMap) | A box of about 2 km around the destination and, on foot or by bike, boxes along the way. No name and no exact position |
+| Opening hours outside installed regions (Live map and routes) | off | [Overpass](https://overpass-api.de) (OpenStreetMap) | A box of about 2 km around the destination or a place you open and, on foot, by bike or e-scooter, boxes along the way. No name and no exact position |
 | Opening hours no map has (Live map and routes), for a place you open or plan to | off | The place's website; TomTom with your key | The website sees an ordinary request. TomTom receives the place's name and its position rounded to about 100 m |
 | Satellite view | off | EOX, USGS, IGN (France and Spain), PDOK, GUGiK, ČÚZK, Hamburg LGV | Which map tiles you look at |
 | Traffic, accidents and closures, car only | off | Autobahn GmbH, DGT, Servei Català de Trànsit, Bison Futé, NDW, NYC Open Data, TomTom with your key | Motorway numbers or, for TomTom, the area |

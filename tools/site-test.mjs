@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { at } from '../web/js/time.js';
+import { at, clock } from '../web/js/time.js';
 import { platePath, side } from '../web/js/turn.js';
 // walk.js only reads the motion setting while loading.
 globalThis.matchMedia = () => ({ matches: false, addEventListener() {} });
@@ -14,6 +14,11 @@ test('local time, also across the clock change', () => {
   assert.equal(utc('2026-12-25', 12, 'America/New_York'), '17:00');
   assert.equal(utc('2026-07-01', 12, 'America/New_York'), '16:00');
   assert.equal(utc('2026-12-25', 8, 'Europe/Madrid'), '07:00');
+});
+
+test('the core gets the offset of that day', () => {
+  assert.equal(clock('2026-12-25', 12, 'America/New_York').tz_s, -5 * 3600);
+  assert.equal(clock('2026-07-01', 8, 'Europe/Madrid').tz_s, 2 * 3600);
 });
 
 test('the point shows the turn direction', () => {

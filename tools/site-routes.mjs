@@ -3,7 +3,7 @@
 import { readFileSync, writeFileSync, statSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { createEngine } from '../web/js/engine.js';
-import { at } from '../web/js/time.js';
+import { clock } from '../web/js/time.js';
 
 const [id, web] = process.argv.slice(2);
 // All public places.
@@ -31,11 +31,11 @@ engine.addRegion(id, readFileSync(files[0]), readFileSync(files[1]));
 const meta = engine.call('regions')[0];
 
 const date = new Date().toISOString().slice(0, 10);
-const when = (h) => at(date, h, site.tz);
+const when = (h) => clock(date, h, site.tz);
 
 // Midtown Manhattan has no sea, the Hudson shore does. Else the coast data is wrong.
 if (id === 'new-york') {
-  const sea = (from, to) => engine.call('route', { from, to, profile: 'foot', time: when(12) }).routes[0].why.some((w) => w.k === 'sea');
+  const sea = (from, to) => engine.call('route', { from, to, profile: 'foot', ...when(12) }).routes[0].why.some((w) => w.k === 'sea');
   assert(!sea([40.75270, -73.97720], [40.75800, -73.98550]), 'sea in Midtown');
   assert(sea([40.74240, -74.00940], [40.71950, -74.00890]), 'no sea along the Hudson');
 }
@@ -55,12 +55,12 @@ const sets = {}, sun = {};
 for (const profile of ['foot', 'bike', 'car']) {
   sets[profile] = {};
   for (const h of HOURS) {
-    const res = engine.call('route', { from: site.from[1], to: site.to[1], profile, time: when(h) });
+    const res = engine.call('route', { from: site.from[1], to: site.to[1], profile, ...when(h) });
     assert(res.routes.some((r) => r.kind === 'scenic'), `${profile} ${h} h: no scenic route`);
     sets[profile][h] = slim(res.routes);
   }
 }
-for (const h of HOURS) sun[h] = engine.call('sun', { at: site.from[1], time: when(h) });
+for (const h of HOURS) sun[h] = engine.call('sun', { at: site.from[1], time: when(h).time });
 
 const named = ([name, at]) => ({ name, at });
 writeFileSync(`${dir}/routes.json`, JSON.stringify({

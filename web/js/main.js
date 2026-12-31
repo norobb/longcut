@@ -1,7 +1,7 @@
 import { createMap, marker, dot, bounds } from './map.js';
 import { createPost } from './post.js';
 import { createWalk } from './walk.js';
-import { at } from './time.js';
+import { clock } from './time.js';
 import { texts } from './texts.js';
 
 const $ = (s) => document.querySelector(s);
@@ -90,7 +90,7 @@ function update() {
     if (busy) { again = true; return; }
     busy = true;
     status();
-    worker.postMessage({ id: ++request, req: { from: state.from, to: state.to, profile: state.profile, taste: taste(), time: at(data.date, state.hour, data.tz) } });
+    worker.postMessage({ id: ++request, req: { from: state.from, to: state.to, profile: state.profile, taste: taste(), ...clock(data.date, state.hour, data.tz) } });
   }
 }
 
