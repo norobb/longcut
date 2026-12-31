@@ -207,6 +207,20 @@ All numbers come from the routes the website ships ([`routes.json`](web/data/new
 
 ## Regions
 
+> [!IMPORTANT]
+> **Download the region you walk, ride or drive in. It is strongly recommended.** [Live map and routes](#planning-without-a-download) is the fallback for places where you have none.
+
+Why a downloaded region is better:
+
+- **Works without internet.** Map, search, routing and guidance need no connection, so a dead spot or a trip abroad without mobile data does not stop you.
+- **Prettier routes.** Scenery is scored from the region's own data. Live routes only estimate it from road data.
+- **Better directions.** Spoken directions name the streets, motorway exits come with their number and signposted destinations, and sights along the way are announced. Live routes have none of this.
+- **No waiting for roads.** Nothing has to be loaded before a route is planned, which matters on mobile data and on phones with little memory.
+- **More to find and see.** Places come from the region's search index, the map has its relief, and speed cameras are on the map while driving, where the law allows it.
+- **Less goes online.** Routes inside the region are computed without loading road sections from BRouter or asking Overpass for opening hours. Some features still go online, see [Privacy](#privacy).
+
+It costs some storage (29 to 223 MB for the regions listed below). Newer map data comes by itself on Wi-Fi.
+
 16 regions and those people asked for, downloaded inside the app from the [`regions` release](https://github.com/norobb/longcut/releases/tag/regions). Each file is checked against its SHA-256 before it is used.[^sizes]
 
 Is your area missing? Ask for it on the regions page of the app, no account needed. Or under the region list of the web navigator, which opens a public GitHub issue for you to send with your GitHub account. The map is usually in the app's region list in about half an hour, sometimes longer. Requested regions are for the app; the web navigator does not get them.
@@ -260,7 +274,7 @@ The iPhone app has only been tried briefly on a real device. Use the files from 
 
 **1. Get a map.** Choose one of two ways:
 
-- **Download a region** (the **Regions** button). Map, search and routes then work without internet. This gives the best results.
+- **Download a region** (the **Regions** button). **Strongly recommended:** map, search and routes then work without internet and give the best results ([why](#regions)).
 - **Turn on Live map and routes** (**Settings → Internet**). Nothing to download, it works anywhere, but it needs internet.
 
 **2. Choose a destination.** Search for a place or address, or press and hold the map. The start is your location, or any other place you pick.
