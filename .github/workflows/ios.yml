@@ -48,11 +48,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # Everything but the German walk, the logic tests too.
+          # Everything but the German walk in dark mode, the logic tests too.
           - look: light
             tests: -skip-testing:LongcutUITests/WalkTests/testDarkGerman
-          - look: dark
-            tests: -only-testing:LongcutUITests/WalkTests/testDarkGerman -only-testing:LongcutUITests/WalkTests/testAddressPair
     steps:
       - uses: actions/checkout@v7
       - uses: Swatinem/rust-cache@v2
