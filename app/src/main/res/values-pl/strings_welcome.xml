@@ -10,7 +10,14 @@
     <string name="welcome_likes_title">Co lubisz mijać?</string>
     <string name="welcome_likes_body">Stuknij, co lubisz. Trasy pójdą w tę stronę.</string>
     <string name="welcome_region_title">Pobierz swój region</string>
-    <string name="welcome_region_body">Mapa, wyszukiwanie i trasy zostają na telefonie i działają offline.</string>
+    <string name="welcome_region_body">Zalecane: pobierz region, po którym chodzisz lub jeździsz.</string>
+    <string name="welcome_region_offline">Działa bez internetu: mapa, wyszukiwanie, trasy i prowadzenie.</string>
+    <string name="welcome_region_routes">Ładniejsze trasy: krajobraz pochodzi z danych regionu.</string>
+    <string name="welcome_region_voice">Lepsze wskazówki: nazwy ulic, numery zjazdów i ciekawe miejsca.</string>
+    <string name="welcome_region_wait">Bez czekania na pobranie dróg przed planowaniem.</string>
+    <string name="welcome_region_find">Więcej do odkrycia: miejsca, rzeźba terenu i, gdzie wolno, fotoradary.</string>
+    <string name="welcome_region_private">Mniej przez sieć: trasy w regionie nie wymagają BRoutera ani Overpass.</string>
+    <string name="welcome_region_fallback">Brak regionu dla twojej okolicy? Zostaje mapa online.</string>
     <string name="welcome_region_without">Bez regionu nie ma mapy ani tras. Dodasz go później.</string>
     <string name="welcome_permission_title">Longcut może iść z tobą?</string>
     <string name="welcome_permission_body">Możesz odmówić obu i nadal planować trasy.</string>

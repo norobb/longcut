@@ -10,7 +10,14 @@
     <string name="welcome_likes_title">Per on t’agrada passar?</string>
     <string name="welcome_likes_body">Toca el que t’agrada. Les rutes tiraran cap allà.</string>
     <string name="welcome_region_title">Baixa la teva regió</string>
-    <string name="welcome_region_body">Mapa, cerca i rutes es queden al mòbil i funcionen sense connexió.</string>
+    <string name="welcome_region_body">Recomanat: baixa la regió per on camines o condueixes.</string>
+    <string name="welcome_region_offline">Funciona sense internet: mapa, cerca, rutes i guiatge.</string>
+    <string name="welcome_region_routes">Rutes més boniques: el paisatge surt de les dades de la regió.</string>
+    <string name="welcome_region_voice">Millors indicacions: carrers, números de sortida i llocs d’interès.</string>
+    <string name="welcome_region_wait">Sense esperar que es carreguin els carrers abans de planificar.</string>
+    <string name="welcome_region_find">Més per veure: llocs, relleu i, on sigui legal, radars.</string>
+    <string name="welcome_region_private">Menys en línia: les rutes dins la regió no necessiten BRouter ni Overpass.</string>
+    <string name="welcome_region_fallback">No hi ha baixada per a la teva zona? El mapa en línia és l’alternativa.</string>
     <string name="welcome_region_without">Sense regió no hi ha mapa ni ruta. En pots afegir una després.</string>
     <string name="welcome_permission_title">Longcut pot venir amb tu?</string>
     <string name="welcome_permission_body">Pots dir que no a totes dues coses i planificar rutes igualment.</string>

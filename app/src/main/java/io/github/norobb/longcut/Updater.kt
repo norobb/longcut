@@ -44,8 +44,11 @@ sealed interface UpdateState {
     /** The normal build is older than the installed CI build: it comes with the next release. */
     data object NextRelease : UpdateState
     data class Available(val release: Release) : UpdateState
-    data class Downloading(val release: Release) : UpdateState
+    /** [progress]: 0 to 1. */
+    data class Downloading(val release: Release, val progress: Float = 0f) : UpdateState
     data class Ready(val release: Release) : UpdateState
+    /** Being written for Android's installer, which takes a moment; [Ready] again once handed over. */
+    data class Installing(val release: Release) : UpdateState
     /** [release]: what was being fetched or installed, so the dialog can say what went wrong and offer it again. */
     data class Failed(val error: UpdateError, val release: Release? = null) : UpdateState
 }
@@ -82,24 +85,30 @@ class Updater(private val app: Context) {
         val auto = settings.autoUpdate
         val want = settings.channel()
         val busy = state
-        if (Guide.state.value != null || busy is UpdateState.Downloading && busy.release.channel == want) return
+        if (Guide.state.value != null || busy is UpdateState.Installing || busy is UpdateState.Downloading && busy.release.channel == want) return
         if (!manual && (!auto || busy is UpdateState.Checking)) return
         val mine = ++turn
         if (manual) { dismissed = false; state = UpdateState.Checking }
         scope.launch {
             dir.mkdirs()
             /** Die letzte Antwort; ihr Alter sagt, wann zuletzt gefragt wurde. */
-            val cache = File(dir, if (want.ci) "ci.json" else "latest.json")
-            val age = System.currentTimeMillis() - cache.lastModified()
-            val bytes = try {
-                if (manual || !cache.exists() || age !in 0 until DAY_MS) latest(if (want.ci) CI_URL else LATEST_URL).also { cache.writeBytes(it ?: ByteArray(0)) }
+            fun answer(name: String, url: String): ByteArray {
+                val cache = File(dir, name)
+                val age = System.currentTimeMillis() - cache.lastModified()
+                // An answer from before this installation may rank an older build above the installed one.
+                val outdated = cache.lastModified() < app.packageManager.getPackageInfo(app.packageName, 0).lastUpdateTime
+                return if (manual || !cache.exists() || outdated || age !in 0 until DAY_MS) (latest(url) ?: ByteArray(0)).also { cache.writeBytes(it) }
                 else cache.readBytes()
+            }
+            // The CI channel needs both: it offers whichever is newer.
+            val (released, built) = try {
+                answer("latest.json", LATEST_URL) to (if (want.ci) answer("ci.json", CI_URL) else null)
             } catch (_: IOException) {
                 if (manual && mine == turn) state = UpdateState.Failed(UpdateError.NET)
                 return@launch
             }
             if (mine != turn) return@launch
-            val release = bytes?.let { parseRelease(it, want, INSTALLED) }
+            val release = parseRelease(released, built, want, INSTALLED)
             // Alte Pakete wegräumen.
             dir.listFiles()?.filter { it.extension != "json" && it.nameWithoutExtension != release?.sha256 }?.forEach { it.delete() }
             state = when {
@@ -120,7 +129,15 @@ class Updater(private val app: Context) {
             val part = File(dir, "${r.sha256}.part")
             val result = try {
                 dir.mkdirs()
-                fetch(r.url, part, r.size, { if (mine != turn) throw IOException("superseded") }, {})
+                var percent = 0L
+                fetch(r.url, part, r.size, { if (mine != turn) throw IOException("superseded") }) { have ->
+                    // Only whole steps, so the screen is not redrawn for every block.
+                    val now = have * 100 / r.size
+                    if (now != percent && mine == turn) {
+                        percent = now
+                        state = UpdateState.Downloading(r, now / 100f)
+                    }
+                }
                 val wrong = if (sha256(part) != r.sha256) UpdateError.BAD else misfit(part, r.sameCode)
                 if (wrong != null || !part.renameTo(apk(r))) {
                     part.delete()
@@ -154,11 +171,11 @@ class Updater(private val app: Context) {
     }
 
     fun install(r: Release) {
-        if (Guide.state.value != null) return
-        state = UpdateState.Ready(r)
+        if (Guide.state.value != null || state is UpdateState.Installing) return
+        state = UpdateState.Installing(r)
         scope.launch {
             // Kept in the car: an app Android Auto takes now is updated the same way, as long as Shizuku can.
-            if (CarInstall.accepted(app) && CarInstall.ready() && installAsPlay(apk(r))) return@launch
+            if (CarInstall.accepted(app) && CarInstall.ready() && installAsPlay(apk(r))) return@launch handedOver(r)
             try {
                 val installer = app.packageManager.packageInstaller
                 val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
@@ -175,6 +192,7 @@ class Updater(private val app: Context) {
                     val done = PendingIntent.getBroadcast(app, id, Intent(app, UpdateReceiver::class.java), PendingIntent.FLAG_UPDATE_CURRENT or mutable)
                     session.commit(done.intentSender)
                 }
+                handedOver(r)
             } catch (_: IOException) {
                 state = UpdateState.Failed(UpdateError.INSTALL, r)
             } catch (_: SecurityException) {
@@ -201,7 +219,15 @@ class Updater(private val app: Context) {
         installAsPlay(selfCopy)
     }
 
-    fun failed() { state = UpdateState.Failed(UpdateError.INSTALL, (state as? UpdateState.Ready)?.release) }
+    fun failed() {
+        val release = (state as? UpdateState.Installing)?.release ?: (state as? UpdateState.Ready)?.release
+        state = UpdateState.Failed(UpdateError.INSTALL, release)
+    }
+
+    /** The rest is Android's: it may ask, be dismissed or never answer, so "Install" has to work again. */
+    private fun handedOver(r: Release) {
+        if ((state as? UpdateState.Installing)?.release == r) state = UpdateState.Ready(r)
+    }
 }
 
 /** Antwort des Paket-Installers: nachfragen lassen oder den Fehler zeigen. */

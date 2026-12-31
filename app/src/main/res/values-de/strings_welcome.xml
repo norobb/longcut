@@ -9,7 +9,14 @@
     <string name="welcome_likes_title">Was magst du unterwegs?</string>
     <string name="welcome_likes_body">Tippe an, was dir gefällt. Deine Wege richten sich danach.</string>
     <string name="welcome_region_title">Lade deine Karte</string>
-    <string name="welcome_region_body">Karte, Suche und Wege liegen dann auf dem Handy und gehen ohne Internet.</string>
+    <string name="welcome_region_body">Empfohlen: Lade die Region, in der du gehst oder fährst.</string>
+    <string name="welcome_region_offline">Geht ohne Internet: Karte, Suche, Wege und Führung.</string>
+    <string name="welcome_region_routes">Schönere Wege: Die Landschaft kommt aus den Daten der Region.</string>
+    <string name="welcome_region_voice">Bessere Ansagen: Straßennamen, Ausfahrtsnummern und Sehenswertes.</string>
+    <string name="welcome_region_wait">Kein Warten, bis vor dem Planen Straßen geladen sind.</string>
+    <string name="welcome_region_find">Mehr zu finden: Orte, Relief und, wo erlaubt, Blitzer.</string>
+    <string name="welcome_region_private">Weniger geht ins Netz: Wege in der Region brauchen weder BRouter noch Overpass.</string>
+    <string name="welcome_region_fallback">Keine Karte für deine Gegend? Dann hilft die Live-Karte.</string>
     <string name="welcome_region_without">Ohne sie gibt es keine Karte und keine Wege. Du kannst sie später holen.</string>
     <string name="welcome_permission_title">Darf Longcut mitkommen?</string>
     <string name="welcome_permission_body">Du kannst beides ablehnen und trotzdem Wege planen.</string>

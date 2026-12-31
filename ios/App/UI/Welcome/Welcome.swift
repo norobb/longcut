@@ -216,10 +216,16 @@ struct WelcomePage: View {
     }
 
     @ViewBuilder private var regionStep: some View {
-        WelcomeHead(title: "live_map", words: "live_hint")
-        ToggleRow(title: text("live_map"), on: settings.onlineMap) { v in model.update { $0.onlineMap = v } }
-        WelcomeHead(title: "offline_maps", words: "welcome_region_body")
+        WelcomeHead(title: "welcome_region_title", words: "welcome_region_body")
+        feature("ic_download", "welcome_region_offline")
+        feature("ic_route", "welcome_region_routes")
+        feature("ic_voice", "welcome_region_voice")
+        feature("ic_clock", "welcome_region_wait")
+        feature("ic_search", "welcome_region_find")
+        feature("ic_lock", "welcome_region_private")
         RegionList(model: model)
+        Text(text("welcome_region_fallback")).park()
+        ToggleRow(title: text("live_map"), detail: text("live_hint"), on: settings.onlineMap) { v in model.update { $0.onlineMap = v } }
     }
 
     @ViewBuilder private var keyStep: some View {

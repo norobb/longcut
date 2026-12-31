@@ -10,7 +10,14 @@
     <string name="welcome_likes_title">Qu’aimes-tu croiser ?</string>
     <string name="welcome_likes_body">Touche ce qui te plaît. Tes trajets iront dans ce sens.</string>
     <string name="welcome_region_title">Télécharge ta région</string>
-    <string name="welcome_region_body">Carte, recherche et trajets restent sur ton téléphone et marchent hors ligne.</string>
+    <string name="welcome_region_body">Recommandé : télécharge la région où tu marches ou roules.</string>
+    <string name="welcome_region_offline">Marche sans internet : carte, recherche, trajets et guidage.</string>
+    <string name="welcome_region_routes">Des trajets plus beaux : le paysage vient des données de la région.</string>
+    <string name="welcome_region_voice">De meilleures annonces : noms de rues, numéros de sortie et curiosités.</string>
+    <string name="welcome_region_wait">Pas d’attente du chargement des routes avant de planifier.</string>
+    <string name="welcome_region_find">Plus à voir : lieux, relief et, là où c’est légal, radars.</string>
+    <string name="welcome_region_private">Moins en ligne : les trajets dans la région se passent de BRouter et d’Overpass.</string>
+    <string name="welcome_region_fallback">Pas de région pour chez toi ? La carte en ligne est la solution de secours.</string>
     <string name="welcome_region_without">Sans région, ni carte ni trajet. Tu peux en ajouter une plus tard.</string>
     <string name="welcome_permission_title">Longcut peut venir ?</string>
     <string name="welcome_permission_body">Tu peux dire non aux deux et préparer des trajets quand même.</string>

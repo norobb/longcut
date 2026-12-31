@@ -113,11 +113,12 @@
     <string name="place_photo_source">Source on Wikimedia Commons</string>
     <string name="update_section">Updates</string>
     <string name="update_channel">Channel</string>
-    <string name="update_channel_normal">Normal</string>
-    <string name="update_channel_hint">Normal is the released version; CI is the newest build, not tested by hand.</string>
+    <string name="update_variant_normal">Normal</string>
+    <string name="update_channel_hint">Release: published versions. CI: also the newest build of main, not tested by hand. You get whichever is newer.</string>
     <string name="update_variant">Variant</string>
     <string name="update_variant_hint">Debug is larger and slower, and helps to find faults.</string>
-    <string name="update_ci">CI build %1$d</string>
-    <string name="update_next_release">Android does not go back to an older build. The normal version comes with the next release.</string>
+    <string name="update_installed">You have Longcut %1$s</string>
+    <string name="update_installing">Installing …</string>
+    <string name="update_next_release">Android does not go back to an older build. You get the next release once it is out.</string>
     <string name="update_err_older">This build is older than yours, and Android does not go back.</string>
 </resources>

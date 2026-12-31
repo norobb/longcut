@@ -113,11 +113,12 @@
     <string name="place_photo_source">Fonte su Wikimedia Commons</string>
     <string name="update_section">Aggiornamenti</string>
     <string name="update_channel">Canale</string>
-    <string name="update_channel_normal">Normale</string>
-    <string name="update_channel_hint">Normale è la versione pubblicata; CI è l’ultima build, non provata a mano.</string>
+    <string name="update_variant_normal">Normale</string>
+    <string name="update_channel_hint">Release: le versioni pubblicate. CI: anche l’ultima build, non provata a mano. Ricevi la più recente.</string>
     <string name="update_variant">Variante</string>
     <string name="update_variant_hint">Debug è più grande e più lenta e aiuta a trovare i difetti.</string>
-    <string name="update_ci">Build CI %1$d</string>
-    <string name="update_next_release">Android non torna a una build più vecchia. La versione normale arriva con la prossima pubblicazione.</string>
+    <string name="update_installed">Hai Longcut %1$s</string>
+    <string name="update_installing">Installazione …</string>
+    <string name="update_next_release">Android non torna a una build più vecchia. Riceverai la prossima release appena esce.</string>
     <string name="update_err_older">Questa build è più vecchia della tua e Android non torna indietro.</string>
 </resources>

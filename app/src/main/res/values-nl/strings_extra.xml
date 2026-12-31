@@ -113,11 +113,12 @@
     <string name="place_photo_source">Bron op Wikimedia Commons</string>
     <string name="update_section">Updates</string>
     <string name="update_channel">Kanaal</string>
-    <string name="update_channel_normal">Normaal</string>
-    <string name="update_channel_hint">Normaal is de uitgebrachte versie; CI is de nieuwste build, niet met de hand getest.</string>
+    <string name="update_variant_normal">Normaal</string>
+    <string name="update_channel_hint">Release: uitgebrachte versies. CI: ook de nieuwste build, niet met de hand getest. Je krijgt de nieuwste van de twee.</string>
     <string name="update_variant">Variant</string>
     <string name="update_variant_hint">Debug is groter en trager en helpt om fouten te vinden.</string>
-    <string name="update_ci">CI-build %1$d</string>
-    <string name="update_next_release">Android gaat niet terug naar een oudere build. De normale versie komt met de volgende release.</string>
+    <string name="update_installed">Je hebt Longcut %1$s</string>
+    <string name="update_installing">Installeren …</string>
+    <string name="update_next_release">Android gaat niet terug naar een oudere build. Je krijgt de volgende release zodra die uit is.</string>
     <string name="update_err_older">Deze build is ouder dan de jouwe, en Android gaat niet terug.</string>
 </resources>

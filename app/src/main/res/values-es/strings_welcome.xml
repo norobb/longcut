@@ -9,7 +9,14 @@
     <string name="welcome_likes_title">¿Qué te gusta ver de camino?</string>
     <string name="welcome_likes_body">Toca lo que te guste. Tus rutas lo tendrán en cuenta.</string>
     <string name="welcome_region_title">Descarga tu región</string>
-    <string name="welcome_region_body">El mapa, la búsqueda y las rutas quedan en el móvil y funcionan sin internet.</string>
+    <string name="welcome_region_body">Recomendado: descarga la región por la que caminas o conduces.</string>
+    <string name="welcome_region_offline">Funciona sin internet: mapa, búsqueda, rutas y guía.</string>
+    <string name="welcome_region_routes">Rutas más bonitas: el paisaje sale de los datos de la región.</string>
+    <string name="welcome_region_voice">Mejores indicaciones: calles, números de salida y lugares de interés.</string>
+    <string name="welcome_region_wait">Sin esperar a que carguen las calles antes de planificar.</string>
+    <string name="welcome_region_find">Más que ver: lugares, relieve y, donde sea legal, radares.</string>
+    <string name="welcome_region_private">Menos en línea: las rutas en la región no necesitan BRouter ni Overpass.</string>
+    <string name="welcome_region_fallback">¿No hay descarga para tu zona? El mapa en línea es la alternativa.</string>
     <string name="welcome_region_without">Sin una región no hay mapa ni rutas. Puedes añadirla más tarde.</string>
     <string name="welcome_permission_title">¿Puede acompañarte Longcut?</string>
     <string name="welcome_permission_body">Puedes rechazar ambos y seguir planificando rutas.</string>

@@ -41,6 +41,7 @@ import io.github.norobb.longcut.core.LatLon
 import io.github.norobb.longcut.core.Profile
 import io.github.norobb.longcut.map.centroid
 import io.github.norobb.longcut.ui.home.PickOverlay
+import io.github.norobb.longcut.data.INSTALLED
 import io.github.norobb.longcut.data.canLocate
 import io.github.norobb.longcut.map.MapRoute
 import io.github.norobb.longcut.map.Position
@@ -136,6 +137,8 @@ fun Root(m: AppModel) {
     // Here and not in the settings: the app opens on the map if the system ended it behind Google's window.
     val googleWindow = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { m.google.answer(it.data) }
     LaunchedEffect(Unit) {
+        // The CI channel also installs releases; without this a CI build would then fall back to "Release".
+        if (INSTALLED.run > 0 && m.settings.ci == null) m.update { it.copy(ci = true) }
         m.updater.check(manual = false, m.settings)
         m.updateRegions()
     }

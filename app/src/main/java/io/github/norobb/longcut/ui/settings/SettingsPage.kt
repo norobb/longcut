@@ -53,6 +53,7 @@ import io.github.norobb.longcut.ui.Sign
 import io.github.norobb.longcut.ui.title
 import androidx.compose.foundation.layout.Arrangement
 import io.github.norobb.longcut.ui.UpdateDialog
+import io.github.norobb.longcut.ui.UpdateProgress
 import io.github.norobb.longcut.ui.text
 import io.github.norobb.longcut.R
 import io.github.norobb.longcut.core.Feat
@@ -347,11 +348,12 @@ fun SettingsContent(
             item {
                 Choice(
                     R.string.update_channel, R.string.update_channel_hint,
-                    listOf(Option(false, stringResource(R.string.update_channel_normal)), Option(true, "CI")), want.ci,
+                    listOf(Option(false, "Release"), Option(true, "CI")), want.ci,
                 ) { onChannel(want.copy(ci = it)) }
             }
             item {
-                Choice(R.string.update_variant, R.string.update_variant_hint, listOf(Option(false, "Release"), Option(true, "Debug")), want.debug) {
+                val variants = listOf(Option(false, stringResource(R.string.update_variant_normal)), Option(true, "Debug"))
+                Choice(R.string.update_variant, R.string.update_variant_hint, variants, want.debug) {
                     onChannel(want.copy(debug = it))
                 }
             }
@@ -367,7 +369,8 @@ fun SettingsContent(
                         UpdateState.Current -> ({ Text(stringResource(R.string.update_current)) })
                         UpdateState.NextRelease -> ({ Text(stringResource(R.string.update_next_release)) })
                         is UpdateState.Available -> ({ Text(update.release.title()) })
-                        is UpdateState.Downloading -> ({ Text(stringResource(R.string.update_downloading)) })
+                        is UpdateState.Downloading -> ({ Column { Text(update.release.title()); UpdateProgress(update) } })
+                        is UpdateState.Installing -> ({ Column { Text(stringResource(R.string.update_installing)); UpdateProgress(update) } })
                         is UpdateState.Ready -> ({ Text(update.release.title()) })
                         is UpdateState.Failed -> ({ Text(stringResource(update.error.text)) })
                     },

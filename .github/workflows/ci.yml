@@ -143,6 +143,8 @@ jobs:
           gh release view ci >/dev/null 2>&1 || gh release create ci --prerelease --target "$GITHUB_SHA" --title "CI build" --notes "$notes"
           old=$(gh release view ci --json assets -q '.assets[].name')
           gh release upload ci "$name.apk" "$name-debug.apk" --clobber
+          # The app names an offered CI build after the version in this title.
+          version=$("$tools/aapt2" dump badging "$name.apk" | sed -n "s/.*versionName='\([0-9.]*\).*/\1/p")
           gh api -X PATCH "repos/$GH_REPO/git/refs/tags/ci" -f sha="$GITHUB_SHA" -F force=true >/dev/null
-          gh release edit ci --notes "$notes"
+          gh release edit ci --title "CI build $version ($GITHUB_RUN_NUMBER)" --notes "$notes"
           for f in $old; do [[ $f == "$name"* ]] || gh release delete-asset ci "$f" -y; done

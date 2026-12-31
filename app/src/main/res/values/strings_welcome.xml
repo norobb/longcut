@@ -9,7 +9,14 @@
     <string name="welcome_likes_title">What do you like to pass?</string>
     <string name="welcome_likes_body">Tap what you like. Your routes will lean that way.</string>
     <string name="welcome_region_title">Download your region</string>
-    <string name="welcome_region_body">Map, search and routes then stay on your phone and work offline.</string>
+    <string name="welcome_region_body">Recommended: download the region you walk, ride or drive in.</string>
+    <string name="welcome_region_offline">Works without internet: map, search, routes and guidance.</string>
+    <string name="welcome_region_routes">Prettier routes: scenery comes from the region’s own data.</string>
+    <string name="welcome_region_voice">Better directions: street names, exit numbers and sights.</string>
+    <string name="welcome_region_wait">No waiting for roads to load before a route is planned.</string>
+    <string name="welcome_region_find">More to find and see: places, relief and, where legal, speed cameras.</string>
+    <string name="welcome_region_private">Less goes online: routes inside the region need no BRouter or Overpass.</string>
+    <string name="welcome_region_fallback">No download for your area? The live map is the fallback.</string>
     <string name="welcome_region_without">Without a region there is no map and no route. You can add one later.</string>
     <string name="welcome_permission_title">Can Longcut come along?</string>
     <string name="welcome_permission_body">You can say no to both and still plan routes.</string>

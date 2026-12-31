@@ -337,9 +337,16 @@ private fun Feature(icon: Int, words: Int) {
 
 @Composable
 private fun RegionStep(s: WelcomeState, a: WelcomeActions) {
-    SwitchRow(stringResource(R.string.live_map), s.live, a.live, Modifier.fillMaxWidth(), stringResource(R.string.live_hint))
-    Head(R.string.offline_maps, R.string.welcome_region_body)
+    Head(R.string.welcome_region_title, R.string.welcome_region_body)
+    Feature(R.drawable.ic_download, R.string.welcome_region_offline)
+    Feature(R.drawable.ic_route, R.string.welcome_region_routes)
+    Feature(R.drawable.ic_voice, R.string.welcome_region_voice)
+    Feature(R.drawable.ic_clock, R.string.welcome_region_wait)
+    Feature(R.drawable.ic_search, R.string.welcome_region_find)
+    Feature(R.drawable.ic_lock, R.string.welcome_region_private)
     RegionList(s.regions, a.regions)
+    Text(stringResource(R.string.welcome_region_fallback), style = MaterialTheme.typography.bodyLarge)
+    SwitchRow(stringResource(R.string.live_map), s.live, a.live, Modifier.fillMaxWidth(), stringResource(R.string.live_hint))
 }
 
 @Composable

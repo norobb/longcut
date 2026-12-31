@@ -10,7 +10,14 @@
     <string name="welcome_likes_title">Cosa ti piace incontrare?</string>
     <string name="welcome_likes_body">Tocca ciò che ti piace. I percorsi andranno da quella parte.</string>
     <string name="welcome_region_title">Scarica la tua regione</string>
-    <string name="welcome_region_body">Mappa, ricerca e percorsi restano sul telefono e funzionano offline.</string>
+    <string name="welcome_region_body">Consigliato: scarica la regione in cui cammini o guidi.</string>
+    <string name="welcome_region_offline">Funziona senza internet: mappa, ricerca, percorsi e guida.</string>
+    <string name="welcome_region_routes">Percorsi più belli: il paesaggio viene dai dati della regione.</string>
+    <string name="welcome_region_voice">Indicazioni migliori: nomi delle strade, numeri d’uscita e luoghi da vedere.</string>
+    <string name="welcome_region_wait">Nessuna attesa per caricare le strade prima di pianificare.</string>
+    <string name="welcome_region_find">Più da scoprire: luoghi, rilievo e, dove è legale, autovelox.</string>
+    <string name="welcome_region_private">Meno va online: i percorsi nella regione non usano BRouter né Overpass.</string>
+    <string name="welcome_region_fallback">Nessun download per la tua zona? La mappa online è il ripiego.</string>
     <string name="welcome_region_without">Senza regione niente mappa né percorsi. Puoi aggiungerla dopo.</string>
     <string name="welcome_permission_title">Longcut può venire con te?</string>
     <string name="welcome_permission_body">Puoi dire di no a entrambi e preparare comunque percorsi.</string>

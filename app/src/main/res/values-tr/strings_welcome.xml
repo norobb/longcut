@@ -10,7 +10,14 @@
     <string name="welcome_likes_title">Nerelerden geçmeyi seversin?</string>
     <string name="welcome_likes_body">Sevdiklerine dokun. Rotaların oraya yönelir.</string>
     <string name="welcome_region_title">Bölgeni indir</string>
-    <string name="welcome_region_body">Harita, arama ve rotalar telefonunda kalır ve çevrimdışı çalışır.</string>
+    <string name="welcome_region_body">Önerilir: yürüdüğün veya sürdüğün bölgeyi indir.</string>
+    <string name="welcome_region_offline">İnternetsiz çalışır: harita, arama, rota ve yönlendirme.</string>
+    <string name="welcome_region_routes">Daha güzel rotalar: manzara bölgenin kendi verisinden gelir.</string>
+    <string name="welcome_region_voice">Daha iyi tarifler: sokak adları, çıkış numaraları ve görülecek yerler.</string>
+    <string name="welcome_region_wait">Planlamadan önce yolların yüklenmesini beklemek yok.</string>
+    <string name="welcome_region_find">Daha fazlası: yerler, kabartma ve yasal olduğu yerde hız kameraları.</string>
+    <string name="welcome_region_private">Daha az çevrimiçi: bölge içindeki rotalar BRouter ve Overpass istemez.</string>
+    <string name="welcome_region_fallback">Bölgen için indirme yok mu? Yedek seçenek canlı harita.</string>
     <string name="welcome_region_without">Bölge olmadan harita ve rota yok. Sonra ekleyebilirsin.</string>
     <string name="welcome_permission_title">Longcut sana eşlik etsin mi?</string>
     <string name="welcome_permission_body">İkisine de hayır diyebilir, yine de rota planlayabilirsin.</string>

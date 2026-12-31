@@ -113,11 +113,12 @@
     <string name="place_photo_source">Wikimedia Commons’taki kaynak</string>
     <string name="update_section">Güncellemeler</string>
     <string name="update_channel">Kanal</string>
-    <string name="update_channel_normal">Normal</string>
-    <string name="update_channel_hint">Normal yayımlanan sürümdür; CI ise elle denenmemiş en yeni derlemedir.</string>
+    <string name="update_variant_normal">Normal</string>
+    <string name="update_channel_hint">Release: yayımlanan sürümler. CI: ayrıca elle denenmemiş en yeni derleme. Hangisi daha yeniyse onu alırsınız.</string>
     <string name="update_variant">Sürüm türü</string>
     <string name="update_variant_hint">Debug daha büyük ve yavaştır, hataları bulmaya yarar.</string>
-    <string name="update_ci">CI derlemesi %1$d</string>
-    <string name="update_next_release">Android daha eski bir derlemeye dönmez. Normal sürüm bir sonraki yayımla gelir.</string>
+    <string name="update_installed">Sizde Longcut %1$s var</string>
+    <string name="update_installing">Yükleniyor …</string>
+    <string name="update_next_release">Android daha eski bir derlemeye dönmez. Bir sonraki yayım çıkar çıkmaz size gelir.</string>
     <string name="update_err_older">Bu derleme sizdekinden eski ve Android geriye dönmez.</string>
 </resources>

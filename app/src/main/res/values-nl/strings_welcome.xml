@@ -10,7 +10,14 @@
     <string name="welcome_likes_title">Waar kom je graag langs?</string>
     <string name="welcome_likes_body">Tik aan wat je leuk vindt. Je routes gaan die kant op.</string>
     <string name="welcome_region_title">Download je regio</string>
-    <string name="welcome_region_body">Kaart, zoeken en routes staan dan op je telefoon en werken offline.</string>
+    <string name="welcome_region_body">Aanbevolen: download de regio waar je loopt of rijdt.</string>
+    <string name="welcome_region_offline">Werkt zonder internet: kaart, zoeken, routes en begeleiding.</string>
+    <string name="welcome_region_routes">Mooiere routes: het landschap komt uit de gegevens van de regio.</string>
+    <string name="welcome_region_voice">Betere aanwijzingen: straatnamen, afritnummers en bezienswaardigheden.</string>
+    <string name="welcome_region_wait">Niet wachten tot wegen geladen zijn voordat je plant.</string>
+    <string name="welcome_region_find">Meer te zien: plekken, reliëf en, waar toegestaan, flitsers.</string>
+    <string name="welcome_region_private">Minder gaat online: routes in de regio hebben geen BRouter of Overpass nodig.</string>
+    <string name="welcome_region_fallback">Geen download voor jouw gebied? De livekaart is de uitwijk.</string>
     <string name="welcome_region_without">Zonder regio is er geen kaart en geen route. Je kunt er later een toevoegen.</string>
     <string name="welcome_permission_title">Mag Longcut mee?</string>
     <string name="welcome_permission_body">Je kunt op allebei nee zeggen en toch routes plannen.</string>

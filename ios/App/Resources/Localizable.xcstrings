@@ -53719,126 +53719,61 @@
     "ca": {
      "stringUnit": {
       "state": "translated",
-      "value": "Normal és la versió publicada; CI és la compilació més recent, sense provar a mà."
+      "value": "Release: versions publicades. CI: també la compilació més recent, sense provar a mà. Reps la més nova."
      }
     },
     "de": {
      "stringUnit": {
       "state": "translated",
-      "value": "Normal ist die veröffentlichte Version, CI der neueste Stand, nicht von Hand getestet."
+      "value": "Release: veröffentlichte Versionen. CI: auch der neueste Stand, nicht von Hand getestet. Du bekommst, was neuer ist."
      }
     },
     "en": {
      "stringUnit": {
       "state": "translated",
-      "value": "Normal is the released version; CI is the newest build, not tested by hand."
+      "value": "Release: published versions. CI: also the newest build of main, not tested by hand. You get whichever is newer."
      }
     },
     "es": {
      "stringUnit": {
       "state": "translated",
-      "value": "Normal es la versión publicada; CI es la compilación más reciente, sin probar a mano."
+      "value": "Release: versiones publicadas. CI: también la compilación más reciente, sin probar a mano. Recibes la más nueva."
      }
     },
     "fr": {
      "stringUnit": {
       "state": "translated",
-      "value": "Normal est la version publiée ; CI est la toute dernière compilation, non testée à la main."
+      "value": "Release : les versions publiées. CI : aussi la toute dernière compilation, non testée à la main. Vous recevez la plus récente."
      }
     },
     "it": {
      "stringUnit": {
       "state": "translated",
-      "value": "Normale è la versione pubblicata; CI è l’ultima build, non provata a mano."
+      "value": "Release: le versioni pubblicate. CI: anche l’ultima build, non provata a mano. Ricevi la più recente."
      }
     },
     "nl": {
      "stringUnit": {
       "state": "translated",
-      "value": "Normaal is de uitgebrachte versie; CI is de nieuwste build, niet met de hand getest."
+      "value": "Release: uitgebrachte versies. CI: ook de nieuwste build, niet met de hand getest. Je krijgt de nieuwste van de twee."
      }
     },
     "pl": {
      "stringUnit": {
       "state": "translated",
-      "value": "Zwykły to wydana wersja, a CI to najnowsza kompilacja, nietestowana ręcznie."
+      "value": "Release: wydane wersje. CI: także najnowsza kompilacja, nietestowana ręcznie. Dostajesz tę, która jest nowsza."
      }
     },
     "pt": {
      "stringUnit": {
       "state": "translated",
-      "value": "Normal é a versão publicada; CI é a compilação mais recente, sem testes à mão."
+      "value": "Release: versões publicadas. CI: também a compilação mais recente, sem testes à mão. Recebe a que for mais nova."
      }
     },
     "tr": {
      "stringUnit": {
       "state": "translated",
-      "value": "Normal yayımlanan sürümdür; CI ise elle denenmemiş en yeni derlemedir."
-     }
-    }
-   }
-  },
-  "update_channel_normal": {
-   "extractionState": "manual",
-   "localizations": {
-    "ca": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "Normal"
-     }
-    },
-    "de": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "Normal"
-     }
-    },
-    "en": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "Normal"
-     }
-    },
-    "es": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "Normal"
-     }
-    },
-    "fr": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "Normal"
-     }
-    },
-    "it": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "Normale"
-     }
-    },
-    "nl": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "Normaal"
-     }
-    },
-    "pl": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "Zwykły"
-     }
-    },
-    "pt": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "Normal"
-     }
-    },
-    "tr": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "Normal"
+      "value": "Release: yayımlanan sürümler. CI: ayrıca elle denenmemiş en yeni derleme. Hangisi daha yeniyse onu alırsınız."
      }
     }
    }
@@ -53969,71 +53904,6 @@
      "stringUnit": {
       "state": "translated",
       "value": "Denetleniyor …"
-     }
-    }
-   }
-  },
-  "update_ci": {
-   "extractionState": "manual",
-   "localizations": {
-    "ca": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "Compilació CI %1$ld"
-     }
-    },
-    "de": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "CI-Build %1$ld"
-     }
-    },
-    "en": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "CI build %1$ld"
-     }
-    },
-    "es": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "Compilación CI %1$ld"
-     }
-    },
-    "fr": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "Compilation CI %1$ld"
-     }
-    },
-    "it": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "Build CI %1$ld"
-     }
-    },
-    "nl": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "CI-build %1$ld"
-     }
-    },
-    "pl": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "Kompilacja CI %1$ld"
-     }
-    },
-    "pt": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "Compilação CI %1$ld"
-     }
-    },
-    "tr": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "CI derlemesi %1$ld"
      }
     }
    }
@@ -54558,6 +54428,136 @@
     }
    }
   },
+  "update_installed": {
+   "extractionState": "manual",
+   "localizations": {
+    "ca": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Tens Longcut %1$@"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Du hast Longcut %1$@"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "You have Longcut %1$@"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Tienes Longcut %1$@"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Vous avez Longcut %1$@"
+     }
+    },
+    "it": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Hai Longcut %1$@"
+     }
+    },
+    "nl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Je hebt Longcut %1$@"
+     }
+    },
+    "pl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Masz Longcut %1$@"
+     }
+    },
+    "pt": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Tem o Longcut %1$@"
+     }
+    },
+    "tr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Sizde Longcut %1$@ var"
+     }
+    }
+   }
+  },
+  "update_installing": {
+   "extractionState": "manual",
+   "localizations": {
+    "ca": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Instal·lant …"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Wird installiert …"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Installing …"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Instalando …"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Installation …"
+     }
+    },
+    "it": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Installazione …"
+     }
+    },
+    "nl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Installeren …"
+     }
+    },
+    "pl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Instalowanie …"
+     }
+    },
+    "pt": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "A instalar …"
+     }
+    },
+    "tr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Yükleniyor …"
+     }
+    }
+   }
+  },
   "update_later": {
    "extractionState": "manual",
    "localizations": {
@@ -54629,61 +54629,61 @@
     "ca": {
      "stringUnit": {
       "state": "translated",
-      "value": "Android no torna a una versió anterior. La versió normal arribarà amb la propera publicació."
+      "value": "Android no torna a una versió anterior. Rebràs el proper release quan surti."
      }
     },
     "de": {
      "stringUnit": {
       "state": "translated",
-      "value": "Android geht nicht auf einen älteren Stand zurück. Die normale Version kommt mit der nächsten Veröffentlichung."
+      "value": "Android geht nicht auf einen älteren Stand zurück. Du bekommst das nächste Release, sobald es da ist."
      }
     },
     "en": {
      "stringUnit": {
       "state": "translated",
-      "value": "Android does not go back to an older build. The normal version comes with the next release."
+      "value": "Android does not go back to an older build. You get the next release once it is out."
      }
     },
     "es": {
      "stringUnit": {
       "state": "translated",
-      "value": "Android no vuelve a una versión anterior. La versión normal llegará con la próxima publicación."
+      "value": "Android no vuelve a una versión anterior. Recibirás el próximo release en cuanto salga."
      }
     },
     "fr": {
      "stringUnit": {
       "state": "translated",
-      "value": "Android ne revient pas à une version plus ancienne. La version normale arrivera avec la prochaine publication."
+      "value": "Android ne revient pas à une version plus ancienne. Vous recevrez la prochaine release dès sa sortie."
      }
     },
     "it": {
      "stringUnit": {
       "state": "translated",
-      "value": "Android non torna a una build più vecchia. La versione normale arriva con la prossima pubblicazione."
+      "value": "Android non torna a una build più vecchia. Riceverai la prossima release appena esce."
      }
     },
     "nl": {
      "stringUnit": {
       "state": "translated",
-      "value": "Android gaat niet terug naar een oudere build. De normale versie komt met de volgende release."
+      "value": "Android gaat niet terug naar een oudere build. Je krijgt de volgende release zodra die uit is."
      }
     },
     "pl": {
      "stringUnit": {
       "state": "translated",
-      "value": "Android nie wraca do starszej kompilacji. Zwykła wersja przyjdzie z następnym wydaniem."
+      "value": "Android nie wraca do starszej kompilacji. Następne wydanie dostaniesz, gdy tylko się pojawi."
      }
     },
     "pt": {
      "stringUnit": {
       "state": "translated",
-      "value": "O Android não volta a uma versão mais antiga. A versão normal chega com a próxima publicação."
+      "value": "O Android não volta a uma versão mais antiga. Recebe o próximo release assim que sair."
      }
     },
     "tr": {
      "stringUnit": {
       "state": "translated",
-      "value": "Android daha eski bir derlemeye dönmez. Normal sürüm bir sonraki yayımla gelir."
+      "value": "Android daha eski bir derlemeye dönmez. Bir sonraki yayım çıkar çıkmaz size gelir."
      }
     }
    }
@@ -54944,6 +54944,71 @@
      "stringUnit": {
       "state": "translated",
       "value": "Debug daha büyük ve yavaştır, hataları bulmaya yarar."
+     }
+    }
+   }
+  },
+  "update_variant_normal": {
+   "extractionState": "manual",
+   "localizations": {
+    "ca": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Normal"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Normal"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Normal"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Normal"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Normale"
+     }
+    },
+    "it": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Normale"
+     }
+    },
+    "nl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Normaal"
+     }
+    },
+    "pl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Zwykły"
+     }
+    },
+    "pt": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Normal"
+     }
+    },
+    "tr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Normal"
      }
     }
    }
@@ -61681,61 +61746,386 @@
     "ca": {
      "stringUnit": {
       "state": "translated",
-      "value": "Mapa, cerca i rutes es queden al mòbil i funcionen sense connexió."
+      "value": "Recomanat: baixa la regió per on camines o condueixes."
      }
     },
     "de": {
      "stringUnit": {
       "state": "translated",
-      "value": "Karte, Suche und Wege liegen dann auf dem Handy und gehen ohne Internet."
+      "value": "Empfohlen: Lade die Region, in der du gehst oder fährst."
      }
     },
     "en": {
      "stringUnit": {
       "state": "translated",
-      "value": "Map, search and routes then stay on your phone and work offline."
+      "value": "Recommended: download the region you walk, ride or drive in."
      }
     },
     "es": {
      "stringUnit": {
       "state": "translated",
-      "value": "El mapa, la búsqueda y las rutas quedan en el móvil y funcionan sin internet."
+      "value": "Recomendado: descarga la región por la que caminas o conduces."
      }
     },
     "fr": {
      "stringUnit": {
       "state": "translated",
-      "value": "Carte, recherche et trajets restent sur ton téléphone et marchent hors ligne."
+      "value": "Recommandé : télécharge la région où tu marches ou roules."
      }
     },
     "it": {
      "stringUnit": {
       "state": "translated",
-      "value": "Mappa, ricerca e percorsi restano sul telefono e funzionano offline."
+      "value": "Consigliato: scarica la regione in cui cammini o guidi."
      }
     },
     "nl": {
      "stringUnit": {
       "state": "translated",
-      "value": "Kaart, zoeken en routes staan dan op je telefoon en werken offline."
+      "value": "Aanbevolen: download de regio waar je loopt of rijdt."
      }
     },
     "pl": {
      "stringUnit": {
       "state": "translated",
-      "value": "Mapa, wyszukiwanie i trasy zostają na telefonie i działają offline."
+      "value": "Zalecane: pobierz region, po którym chodzisz lub jeździsz."
      }
     },
     "pt": {
      "stringUnit": {
       "state": "translated",
-      "value": "Mapa, pesquisa e percursos ficam no telemóvel e funcionam sem rede."
+      "value": "Recomendado: descarrega a região onde andas ou conduzes."
      }
     },
     "tr": {
      "stringUnit": {
       "state": "translated",
-      "value": "Harita, arama ve rotalar telefonunda kalır ve çevrimdışı çalışır."
+      "value": "Önerilir: yürüdüğün veya sürdüğün bölgeyi indir."
+     }
+    }
+   }
+  },
+  "welcome_region_fallback": {
+   "extractionState": "manual",
+   "localizations": {
+    "ca": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "No hi ha baixada per a la teva zona? El mapa en línia és l’alternativa."
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Keine Karte für deine Gegend? Dann hilft die Live-Karte."
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "No download for your area? The live map is the fallback."
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "¿No hay descarga para tu zona? El mapa en línea es la alternativa."
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Pas de région pour chez toi ? La carte en ligne est la solution de secours."
+     }
+    },
+    "it": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Nessun download per la tua zona? La mappa online è il ripiego."
+     }
+    },
+    "nl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Geen download voor jouw gebied? De livekaart is de uitwijk."
+     }
+    },
+    "pl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Brak regionu dla twojej okolicy? Zostaje mapa online."
+     }
+    },
+    "pt": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Não há descarga para a tua zona? O mapa online é a alternativa."
+     }
+    },
+    "tr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Bölgen için indirme yok mu? Yedek seçenek canlı harita."
+     }
+    }
+   }
+  },
+  "welcome_region_find": {
+   "extractionState": "manual",
+   "localizations": {
+    "ca": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Més per veure: llocs, relleu i, on sigui legal, radars."
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Mehr zu finden: Orte, Relief und, wo erlaubt, Blitzer."
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "More to find and see: places, relief and, where legal, speed cameras."
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Más que ver: lugares, relieve y, donde sea legal, radares."
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Plus à voir : lieux, relief et, là où c’est légal, radars."
+     }
+    },
+    "it": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Più da scoprire: luoghi, rilievo e, dove è legale, autovelox."
+     }
+    },
+    "nl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Meer te zien: plekken, reliëf en, waar toegestaan, flitsers."
+     }
+    },
+    "pl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Więcej do odkrycia: miejsca, rzeźba terenu i, gdzie wolno, fotoradary."
+     }
+    },
+    "pt": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Mais para ver: locais, relevo e, onde for legal, radares."
+     }
+    },
+    "tr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Daha fazlası: yerler, kabartma ve yasal olduğu yerde hız kameraları."
+     }
+    }
+   }
+  },
+  "welcome_region_offline": {
+   "extractionState": "manual",
+   "localizations": {
+    "ca": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Funciona sense internet: mapa, cerca, rutes i guiatge."
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Geht ohne Internet: Karte, Suche, Wege und Führung."
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Works without internet: map, search, routes and guidance."
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Funciona sin internet: mapa, búsqueda, rutas y guía."
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Marche sans internet : carte, recherche, trajets et guidage."
+     }
+    },
+    "it": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Funziona senza internet: mappa, ricerca, percorsi e guida."
+     }
+    },
+    "nl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Werkt zonder internet: kaart, zoeken, routes en begeleiding."
+     }
+    },
+    "pl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Działa bez internetu: mapa, wyszukiwanie, trasy i prowadzenie."
+     }
+    },
+    "pt": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Funciona sem internet: mapa, pesquisa, percursos e navegação."
+     }
+    },
+    "tr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "İnternetsiz çalışır: harita, arama, rota ve yönlendirme."
+     }
+    }
+   }
+  },
+  "welcome_region_private": {
+   "extractionState": "manual",
+   "localizations": {
+    "ca": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Menys en línia: les rutes dins la regió no necessiten BRouter ni Overpass."
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Weniger geht ins Netz: Wege in der Region brauchen weder BRouter noch Overpass."
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Less goes online: routes inside the region need no BRouter or Overpass."
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Menos en línea: las rutas en la región no necesitan BRouter ni Overpass."
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Moins en ligne : les trajets dans la région se passent de BRouter et d’Overpass."
+     }
+    },
+    "it": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Meno va online: i percorsi nella regione non usano BRouter né Overpass."
+     }
+    },
+    "nl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Minder gaat online: routes in de regio hebben geen BRouter of Overpass nodig."
+     }
+    },
+    "pl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Mniej przez sieć: trasy w regionie nie wymagają BRoutera ani Overpass."
+     }
+    },
+    "pt": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Menos vai online: os percursos na região dispensam BRouter e Overpass."
+     }
+    },
+    "tr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Daha az çevrimiçi: bölge içindeki rotalar BRouter ve Overpass istemez."
+     }
+    }
+   }
+  },
+  "welcome_region_routes": {
+   "extractionState": "manual",
+   "localizations": {
+    "ca": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Rutes més boniques: el paisatge surt de les dades de la regió."
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Schönere Wege: Die Landschaft kommt aus den Daten der Region."
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Prettier routes: scenery comes from the region’s own data."
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Rutas más bonitas: el paisaje sale de los datos de la región."
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Des trajets plus beaux : le paysage vient des données de la région."
+     }
+    },
+    "it": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Percorsi più belli: il paesaggio viene dai dati della regione."
+     }
+    },
+    "nl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Mooiere routes: het landschap komt uit de gegevens van de regio."
+     }
+    },
+    "pl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Ładniejsze trasy: krajobraz pochodzi z danych regionu."
+     }
+    },
+    "pt": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Percursos mais bonitos: a paisagem vem dos dados da região."
+     }
+    },
+    "tr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Daha güzel rotalar: manzara bölgenin kendi verisinden gelir."
      }
     }
    }
@@ -61801,6 +62191,136 @@
      "stringUnit": {
       "state": "translated",
       "value": "Bölgeni indir"
+     }
+    }
+   }
+  },
+  "welcome_region_voice": {
+   "extractionState": "manual",
+   "localizations": {
+    "ca": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Millors indicacions: carrers, números de sortida i llocs d’interès."
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Bessere Ansagen: Straßennamen, Ausfahrtsnummern und Sehenswertes."
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Better directions: street names, exit numbers and sights."
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Mejores indicaciones: calles, números de salida y lugares de interés."
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "De meilleures annonces : noms de rues, numéros de sortie et curiosités."
+     }
+    },
+    "it": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Indicazioni migliori: nomi delle strade, numeri d’uscita e luoghi da vedere."
+     }
+    },
+    "nl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Betere aanwijzingen: straatnamen, afritnummers en bezienswaardigheden."
+     }
+    },
+    "pl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Lepsze wskazówki: nazwy ulic, numery zjazdów i ciekawe miejsca."
+     }
+    },
+    "pt": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Melhores indicações: nomes de ruas, números de saída e pontos de interesse."
+     }
+    },
+    "tr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Daha iyi tarifler: sokak adları, çıkış numaraları ve görülecek yerler."
+     }
+    }
+   }
+  },
+  "welcome_region_wait": {
+   "extractionState": "manual",
+   "localizations": {
+    "ca": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Sense esperar que es carreguin els carrers abans de planificar."
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Kein Warten, bis vor dem Planen Straßen geladen sind."
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "No waiting for roads to load before a route is planned."
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Sin esperar a que carguen las calles antes de planificar."
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Pas d’attente du chargement des routes avant de planifier."
+     }
+    },
+    "it": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Nessuna attesa per caricare le strade prima di pianificare."
+     }
+    },
+    "nl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Niet wachten tot wegen geladen zijn voordat je plant."
+     }
+    },
+    "pl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Bez czekania na pobranie dróg przed planowaniem."
+     }
+    },
+    "pt": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Sem esperar que as estradas carreguem antes de planear."
+     }
+    },
+    "tr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Planlamadan önce yolların yüklenmesini beklemek yok."
      }
     }
    }

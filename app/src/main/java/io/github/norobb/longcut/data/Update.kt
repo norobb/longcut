@@ -25,18 +25,29 @@ data class Installed(val version: String, val run: Int, val debug: Boolean) {
 }
 
 val INSTALLED = Installed(BuildConfig.VERSION_NAME, BuildConfig.CI_RUN, BuildConfig.DEBUG)
-/** The version as it is shown; a CI build already says so in its name. */
-val SHOWN_VERSION = BuildConfig.VERSION_NAME + if (BuildConfig.DEBUG) " debug" else ""
+/**
+ * The one way a build is named, installed or offered: "1.5.2", "1.5.2 · CI 51", "1.5.2 · Debug".
+ * [version] may carry the "-ci.51" of a CI build, and is empty for a CI build whose version GitHub does not say.
+ */
+fun buildName(version: String, run: Int, debug: Boolean) = listOfNotNull(
+    version.substringBefore('-').ifEmpty { null }, if (run > 0) "CI $run" else null, if (debug) "Debug" else null,
+).joinToString(" · ")
+
+/** The installed version as it is shown. */
+val SHOWN_VERSION = buildName(BuildConfig.VERSION_NAME, BuildConfig.CI_RUN, BuildConfig.DEBUG)
 
 /** What the settings ask for; without a choice, the kind that is installed. */
 fun Settings.channel(now: Channel = INSTALLED.channel) = Channel(ci ?: now.ci, debugApk ?: now.debug)
 
-/** [sameCode]: may carry the installed versionCode, being a deliberate switch or a newer CI run. */
+/**
+ * [sameCode]: may carry the installed versionCode, being a deliberate switch or a newer CI run.
+ * [ci]: offered on the CI channel, which also offers releases.
+ */
 data class Release(
     val version: String, val notes: String, val url: String, val sha256: String, val size: Long,
-    val run: Int = 0, val debug: Boolean = false, val sameCode: Boolean = false,
+    val run: Int = 0, val debug: Boolean = false, val sameCode: Boolean = false, val ci: Boolean = run > 0,
 ) {
-    val channel get() = Channel(run > 0, debug)
+    val channel get() = Channel(ci, debug)
 }
 
 private fun numbers(version: String): List<Int>? =
@@ -52,38 +63,66 @@ fun isNewer(tag: String, current: String): Boolean {
 private val JsonElement?.obj get() = this as? JsonObject
 private val JsonElement?.str get() = (this as? JsonPrimitive)?.takeIf { it.isString }?.content
 
-/**
- * The build of `want` to offer, from GitHub's answer for that channel; null when there is nothing to offer.
- * A newer one always, and the same version resp. run only when the kind of build changes.
- */
-fun parseRelease(bytes: ByteArray, want: Channel, have: Installed): Release? {
-    val o = runCatching { Json.parseToJsonElement(bytes.decodeToString()) }.getOrNull().obj ?: return null
-    val assets = (o["assets"] as? JsonArray)?.mapNotNull { it.obj }.orEmpty()
-    val notes = o["body"].str.orEmpty().lineSequence().joinToString("\n") { clean(it, 200) }.trim().take(2000)
-    val switch = want != have.channel
-    val suffix = if (want.debug) "-debug" else ""
+/** One of GitHub's answers, read once. */
+private class Answer(bytes: ByteArray) {
+    val o = runCatching { Json.parseToJsonElement(bytes.decodeToString()) }.getOrNull().obj
+    val assets = (o?.get("assets") as? JsonArray)?.mapNotNull { it.obj }.orEmpty()
+    val notes = o?.get("body").str.orEmpty().lineSequence().joinToString("\n") { clean(it, 200) }.trim().take(2000)
+}
 
-    fun build(a: JsonObject, version: String, run: Int): Release? {
-        // Ohne Prüfsumme des Servers wird nichts geladen.
-        val sha = a["digest"].str?.let { SHA.matchEntire(it) }?.groupValues?.get(1) ?: return null
-        val url = a["browser_download_url"].str?.takeIf { it.startsWith(ASSETS) && ".." !in it } ?: return null
-        val size = (a["size"] as? JsonPrimitive)?.content?.toLongOrNull()?.takeIf { it in 1..MAX_APK } ?: return null
-        return Release(version, notes, url, sha, size, run, want.debug, want.ci || switch)
-    }
+/** A downloadable APK and when it went up: GitHub's time stamps, which compare as text. */
+private class Found(val release: Release, val at: String)
 
-    if (want.ci) {
-        val name = Regex("""longcut-ci-(\d{1,9})$suffix\.apk""")
-        // During an upload old and new files lie side by side: the highest run that is complete.
-        return assets.mapNotNull { a ->
-            val run = name.matchEntire(a["name"].str.orEmpty())?.groupValues?.get(1)?.toInt() ?: return@mapNotNull null
-            if (run > have.run || switch && run == have.run) build(a, "CI $run", run) else null
-        }.maxByOrNull { it.run }
-    }
-    val tag = o["tag_name"].str ?: return null
+private fun Answer.found(a: JsonObject, version: String, run: Int, want: Channel, sameCode: Boolean): Found? {
+    // Ohne Prüfsumme des Servers wird nichts geladen.
+    val sha = a["digest"].str?.let { SHA.matchEntire(it) }?.groupValues?.get(1) ?: return null
+    val url = a["browser_download_url"].str?.takeIf { it.startsWith(ASSETS) && ".." !in it } ?: return null
+    val size = (a["size"] as? JsonPrimitive)?.content?.toLongOrNull()?.takeIf { it in 1..MAX_APK } ?: return null
+    return Found(Release(version, notes, url, sha, size, run, want.debug, sameCode, want.ci), a["created_at"].str.orEmpty())
+}
+
+private val Channel.suffix get() = if (debug) "-debug" else ""
+
+/** The highest run of the CI prerelease that is complete: during an upload old and new files lie side by side. */
+private fun Answer.newestRun(want: Channel): Found? {
+    val name = Regex("""longcut-ci-(\d{1,9})${want.suffix}\.apk""")
+    // The workflow writes the version into the title of the prerelease.
+    val version = Regex("""\d+\.\d+\.\d+""").find(o?.get("name").str.orEmpty())?.value.orEmpty()
+    return assets.mapNotNull { a ->
+        val run = name.matchEntire(a["name"].str.orEmpty())?.groupValues?.get(1)?.toInt() ?: return@mapNotNull null
+        found(a, version, run, want, sameCode = true)
+    }.maxByOrNull { it.release.run }
+}
+
+/** The APK of a release, if it is one to move to: a newer one, or the same version as another kind of build. */
+private fun Answer.releaseFor(want: Channel, have: Installed): Found? {
+    val tag = o?.get("tag_name").str ?: return null
     val same = numbers(tag).let { it != null && it == numbers(have.version) }
+    // Only these change the file: the channel alone would offer the installed release again.
+    val switch = want.debug != have.debug || have.run > 0
     if (!isNewer(tag, have.version) && !(switch && same)) return null
     val version = tag.removePrefix("v")
-    return assets.firstOrNull { it["name"].str == "longcut-$version$suffix.apk" }?.let { build(it, version, 0) }
+    val a = assets.firstOrNull { it["name"].str == "longcut-$version${want.suffix}.apk" } ?: return null
+    return found(a, version, 0, want, sameCode = switch)
+}
+
+/**
+ * The build of `want` to offer from GitHub's answers, the latest release and the CI prerelease; null when there is
+ * nothing to offer. The CI channel takes whichever of the two went up last.
+ * A newer one always, and the same version resp. run only when the kind of build changes.
+ */
+fun parseRelease(latest: ByteArray?, ci: ByteArray?, want: Channel, have: Installed): Release? {
+    val release = latest?.let(::Answer)
+    if (!want.ci) return release?.releaseFor(want, have)?.release
+    val run = ci?.let(::Answer)?.newestRun(want)
+    // Its own file, not the version, says when the release came out; asked for even if it is the installed one.
+    val published = release?.releaseFor(want, Installed("0.0.0", 0, want.debug))
+    // shortcut: upload order stands for commit order; wrong only if main moves on while a tag is still building.
+    if (run != null && (published == null || run.at >= published.at)) {
+        val n = run.release.run
+        return run.release.takeIf { n > have.run || want != have.channel && n == have.run }
+    }
+    return release?.releaseFor(want, have)?.release
 }
 
 /** From CI back to normal while the last release is older: Android does not go back, so it takes the next one. */

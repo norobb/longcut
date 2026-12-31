@@ -10,7 +10,14 @@
     <string name="welcome_likes_title">Por onde gostas de passar?</string>
     <string name="welcome_likes_body">Toca no que gostas. Os percursos vão por aí.</string>
     <string name="welcome_region_title">Descarrega a tua região</string>
-    <string name="welcome_region_body">Mapa, pesquisa e percursos ficam no telemóvel e funcionam sem rede.</string>
+    <string name="welcome_region_body">Recomendado: descarrega a região onde andas ou conduzes.</string>
+    <string name="welcome_region_offline">Funciona sem internet: mapa, pesquisa, percursos e navegação.</string>
+    <string name="welcome_region_routes">Percursos mais bonitos: a paisagem vem dos dados da região.</string>
+    <string name="welcome_region_voice">Melhores indicações: nomes de ruas, números de saída e pontos de interesse.</string>
+    <string name="welcome_region_wait">Sem esperar que as estradas carreguem antes de planear.</string>
+    <string name="welcome_region_find">Mais para ver: locais, relevo e, onde for legal, radares.</string>
+    <string name="welcome_region_private">Menos vai online: os percursos na região dispensam BRouter e Overpass.</string>
+    <string name="welcome_region_fallback">Não há descarga para a tua zona? O mapa online é a alternativa.</string>
     <string name="welcome_region_without">Sem região não há mapa nem percurso. Podes juntar uma depois.</string>
     <string name="welcome_permission_title">O Longcut pode ir contigo?</string>
     <string name="welcome_permission_body">Podes dizer que não aos dois e planear percursos à mesma.</string>
