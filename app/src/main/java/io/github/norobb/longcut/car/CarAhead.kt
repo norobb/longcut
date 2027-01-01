@@ -167,8 +167,9 @@ class CarWaysScreen(ctx: CarContext, private val trips: CarTrips) : Screen(ctx) 
         carPreview.value = list
         return carContext.mapList(title, Action.BACK) {
             setSingleList(ItemList.Builder().apply {
-                if (list.isEmpty()) setNoItemsMessage(carContext.getString(R.string.err_no_route))
-                list.forEach { r ->
+                // The settings row below would hide a message for an empty list.
+                if (list.isEmpty()) addItem(Row.Builder().setTitle(carContext.getString(R.string.err_no_route)).build())
+                list.take(carContext.listLimit - 1).forEach { r ->
                     addItem(
                         row(res.getString(r.kind.label)) {
                             Guide.choose(carContext, r.kind)
@@ -177,6 +178,11 @@ class CarWaysScreen(ctx: CarContext, private val trips: CarTrips) : Screen(ctx) 
                             .addText(if (r.kind == s.session.route.kind) res.getString(R.string.car_way_now) else res.differs(r.durS - (s.view?.leftS ?: r.durS))).build(),
                     )
                 }
+                // Here the ways have taken the settings button, so this leads to the settings and with them to the voice.
+                addItem(
+                    row(res.getString(R.string.home_settings)) { screenManager.push(CarSettingsScreen(carContext)) }
+                        .setImage(carContext.icon(R.drawable.ic_settings, CarColor.DEFAULT)).setBrowsable(true).build(),
+                )
             }.build())
         }
     }

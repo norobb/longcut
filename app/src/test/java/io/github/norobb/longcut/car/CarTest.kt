@@ -300,7 +300,11 @@ class CarTest {
         guide()
         press(strip(), 2)
         assertTrue(top is CarWaysScreen)
-        assertEquals(listOf("Most scenic", "Direct"), titles())
+        assertEquals(listOf("Most scenic", "Direct", "Settings"), titles())
+        // The ways button took the place of the settings button, so they are reached from here.
+        click(rows(template()).last())
+        assertTrue(top is CarSettingsScreen)
+        screens.pop()
         assertEquals(text(R.string.car_way_now), rows(template())[1].texts[1].toString())
         assertEquals(2, carPreview.value.size)
         click(rows(template())[0])
