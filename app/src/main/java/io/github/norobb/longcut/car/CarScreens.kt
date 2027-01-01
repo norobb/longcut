@@ -283,10 +283,7 @@ class CarSearchScreen(ctx: CarContext, private val trips: CarTrips, private val 
         val shown = found.distinctBy { it.first.hit.at }.take(carContext.listLimit - (if (failed) 1 else 0) - if (onWay) 1 else 0)
         shown.forEach { (s, source) ->
             list.addItem(
-                carContext.placeRow(s, source) { hit ->
-                    carContext.app.store.remember(hit)
-                    screenManager.push(CarRouteScreen(carContext, trips, hit))
-                },
+                carContext.placeRow(s, source) { screenManager.push(CarRouteScreen(carContext, trips, it)) },
             )
         }
         // The host shows its message only for a list without any row.
@@ -359,6 +356,7 @@ class CarRouteScreen(ctx: CarContext, private val trips: CarTrips, private val t
         val running = Guide.state.value
         if (to != null && running?.session?.swappable == true) list.addItem(
             row(res.getString(R.string.car_add_stop)) {
+                remember(to)
                 Guide.stopAt(carContext, to.at)
                 carContext.toGuidance()
             }.setImage(carContext.icon(R.drawable.ic_route, CarColor.DEFAULT)).apply {
@@ -379,6 +377,12 @@ class CarRouteScreen(ctx: CarContext, private val trips: CarTrips, private val t
         return carContext.mapList(title, Action.BACK) { setSingleList(list.build()) }
     }
 
+    /** Every way of choosing a destination ends on this screen. The parked car is no recent place, as on the phone. */
+    private fun remember(hit: Hit) {
+        val store = carContext.app.store
+        if (hit.at != store.parked()?.at) store.remember(hit.copy(id = null))
+    }
+
     private fun start(route: Route) {
         // Finish a running guidance first, so it stays in the review.
         if (Guide.state.value != null) Guide.stop(carContext)
@@ -386,6 +390,7 @@ class CarRouteScreen(ctx: CarContext, private val trips: CarTrips, private val t
         Guide.start(carContext, Session(route, Profile.CAR, to, null, System.currentTimeMillis()))
         // Without location permission, or if Android refuses the service, guidance stays off.
         if (Guide.state.value == null) return CarToast.makeText(carContext, R.string.route_no_location, CarToast.LENGTH_LONG).show()
+        to?.let(::remember)
         val screens = carContext.getCarService(ScreenManager::class.java)
         screens.popToRoot()
         screens.push(CarGuideScreen(carContext, trips))

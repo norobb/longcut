@@ -577,7 +577,6 @@ class CarTest {
         val hit = (template() as SearchTemplate).itemList!!.items.single() as Row
         click(hit)
         assertTrue(top is CarRouteScreen)
-        assertEquals(PLACE, app.store.recents().single())
     }
 
     @Test fun `route choice shows the three ways with extra time`() {
@@ -896,6 +895,23 @@ class CarTest {
         val s = Guide.state.value!!.let { it.copy(session = it.session.copy(state = io.github.norobb.longcut.core.NavState(m = 700.0))) }
         val stop = listOf(HERE[0], HERE[1] + 0.001)
         assertEquals(listOf(stop), app.request(s, HERE, null, Change().stop(s.session, stop).via!!).via)
+    }
+
+    @Test fun `a driven destination is a recent place, the parked car is not`() {
+        connect()
+        screens.push(CarRouteScreen(car, trips, PLACE))
+        idle()
+        assertTrue(app.store.recents().isEmpty())
+        click(rows(template()).first())
+        assertEquals(listOf(PLACE.at), app.store.recents().map { it.at })
+        app.store.clearRecents()
+        app.store.park(io.github.norobb.longcut.data.Parked(PLACE.at, 1))
+        screens.push(CarRouteScreen(car, trips, PLACE))
+        idle()
+        // Guiding by now: the first row adds a stop, the last one starts anew.
+        click(rows(template()).last())
+        assertTrue(app.store.recents().isEmpty())
+        app.store.park(null)
     }
 
     @Test fun `in the car guidance is by car`() {
