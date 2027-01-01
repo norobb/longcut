@@ -5,7 +5,7 @@ use crate::format::Graph;
 use crate::nav::Nav;
 use crate::route::Region;
 use crate::cost::dist;
-use crate::search::{Search, coordinate};
+use crate::search::{Search, coordinate, unique};
 use crate::share::{self, ShareReq, Trip};
 use crate::{hours, sun};
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
@@ -200,18 +200,7 @@ impl Engine {
                     let name = format!("{:.5}, {:.5}", at[0], at[1]);
                     return ok([Hit { id: None, name, area, kind: "coordinate".into(), at, dist_m: r.near.map(|n| dist(n, at)), missing: None, partial: false }]);
                 }
-                let mut hits: Vec<_> = self.all().iter().flat_map(|l| {
-                    let id = &l.region.g.meta.id;
-                    let mut found = l.search.as_ref().map_or(vec![], |s| s.find(&r));
-                    found.iter_mut().for_each(|h| h.id = h.id.as_ref().map(|i| format!("{id}:{i}")));
-                    found
-                }).collect();
-                if r.near.is_some() && self.all().len() > 1 {
-                    // Several regions: full matches first, then the own region (stable, ranking inside stays).
-                    hits.sort_by_key(|h| (h.partial, h.dist_m.is_some_and(|d| d > 100_000.0)));
-                }
-                hits.truncate(r.limit.clamp(1, 50) as usize);
-                ok(hits)
+                ok(self.search(&r))
             }
             "places" => {
                 let r: PlacesReq = arg(c.p)?;
@@ -294,6 +283,23 @@ impl Engine {
         }
     }
 
+    /// The hits of all regions as one list.
+    fn search(&self, r: &SearchReq) -> Vec<Hit> {
+        let regions = self.all();
+        let mut hits: Vec<(f32, Hit)> = regions.iter().flat_map(|l| {
+            let id = &l.region.g.meta.id;
+            let mut found = l.search.as_ref().map_or(vec![], |s| s.find_scored(r));
+            found.iter_mut().for_each(|(_, h)| h.id = h.id.as_ref().map(|i| format!("{id}:{i}")));
+            found
+        }).collect();
+        if regions.len() > 1 {
+            // Full matches first, then what is not in a far region, then the points across all regions.
+            let order = |h: &Hit| (h.partial, h.dist_m.is_some_and(|d| d > 100_000.0));
+            hits.sort_by(|a, b| order(&a.1).cmp(&order(&b.1)).then(b.0.total_cmp(&a.0)));
+        }
+        unique(hits, r.limit.clamp(1, 50) as usize).into_iter().map(|h| h.1).collect()
+    }
+
     /// Asks the regions in turn; the most telling error wins.
     fn first<T>(&self, f: impl Fn(&Region) -> Result<T, Err>) -> Result<T, Err> {
         let mut err = Err::OutsideRegion;
@@ -319,5 +325,47 @@ impl Engine {
         let elapsed = unsafe { now_ms() } - start;
         r.ms = elapsed;
         ok(r)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::format;
+    use crate::search::{Entry, KINDS, Raw, words};
+
+    /// A region of nothing but named points: (name, kind, latitude, longitude).
+    fn add(e: &Engine, id: &str, places: &[(&str, &str, f64, f64)]) {
+        let (mut strings, mut raw) = (format::Raw::default(), Raw::default());
+        for (i, &(name, kind, lat, lon)) in places.iter().enumerate() {
+            let words = words(name);
+            raw.entries.push(Entry {
+                lat: (lat * 1e7) as i32, lon: (lon * 1e7) as i32, name: strings.add_string(name), place: u32::MAX,
+                kind: KINDS.iter().position(|k| k.0 == kind).unwrap() as u8, rank: 100, words: words.len() as u8, ..Entry::default()
+            });
+            words.into_iter().for_each(|w| raw.words.entry(w).or_default().push(i as u32));
+        }
+        raw.strings = strings.strings;
+        let mut graph = format::Raw::default();
+        graph.meta.id = id.into();
+        graph.link();
+        e.install_graph(Graph::from_raw(&graph), Some(Search::from_bytes(&raw.to_bytes()).unwrap()));
+    }
+
+    fn ask(e: &Engine, q: &str, limit: u32) -> Vec<(String, LatLon)> {
+        let r = SearchReq { q: q.into(), near: Some([38.8408, 0.1057]), limit };
+        e.search(&r).into_iter().map(|h| (h.name, h.at)).collect()
+    }
+
+    #[test]
+    fn several_regions_are_merged_by_points() {
+        let e = Engine::new(10_000);
+        // "alicante" comes first by id, but the cafés of Dénia are the near ones.
+        add(&e, "alicante", &[("Café Uno", "cafe", 38.35, -0.48), ("Café Dos", "cafe", 38.36, -0.48), ("Café Mar", "cafe", 38.8409, 0.1058)]);
+        add(&e, "denia", &[("Café Mar", "cafe", 38.8409, 0.1058), ("Café Sol", "cafe", 38.842, 0.106)]);
+        let names: Vec<String> = ask(&e, "cafe", 3).into_iter().map(|h| h.0).collect();
+        // Known to both regions: once. Then the rest of the near town before anything far.
+        assert_eq!(names[..2], ["Café Mar", "Café Sol"]);
+        assert_eq!(names.iter().filter(|n| *n == "Café Mar").count(), 1);
     }
 }

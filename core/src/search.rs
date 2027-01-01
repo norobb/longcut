@@ -825,17 +825,22 @@ impl Search {
     }
 
     pub fn find(&self, req: &SearchReq) -> Vec<Hit> {
+        self.find_scored(req).into_iter().map(|h| h.1).collect()
+    }
+
+    /// Like `find`, with the points of each hit: several regions are merged by them.
+    pub(crate) fn find_scored(&self, req: &SearchReq) -> Vec<(f32, Hit)> {
         let q = words(&drop_range(&req.q));
         // No name begins like "mcmutual": then "MC Mutual" is two words, and "mutual" alone would pass as a typo of it.
         let known = |w: &String| !w.starts_with("mc") || self.begins(w.strip_suffix('s').unwrap_or(w));
         if let Some((whole, initials)) = brand(&q).filter(|(whole, initials)| !initials.is_empty() || whole.iter().all(known)) {
             let meant = self.find_words(req, whole, &initials);
-            if meant.first().is_some_and(|h| !h.partial) {
+            if meant.first().is_some_and(|h| !h.1.partial) {
                 return meant;
             }
         }
         let typed = self.find_words(req, q.clone(), "");
-        if typed.first().is_some_and(|h| !h.partial) {
+        if typed.first().is_some_and(|h| !h.1.partial) {
             return typed;
         }
         let mut thing: Vec<String> = q.iter().filter(|w| !ASK.contains(*w)).cloned().collect();
@@ -848,16 +853,16 @@ impl Search {
             return typed;
         }
         let mut meant = self.find_words(req, thing.clone(), "");
-        if growing && meant.first().is_none_or(|h| h.partial) {
+        if growing && meant.first().is_none_or(|h| h.1.partial) {
             thing.pop();
             meant = self.find_words(req, thing, "");
         }
         // Not a sentence after all, just a name with such a word in it.
-        if meant.first().is_none_or(|h| h.partial) { typed } else { meant }
+        if meant.first().is_none_or(|h| h.1.partial) { typed } else { meant }
     }
 
     /// `initials` is the word of `q` that was typed as single letters.
-    fn find_words(&self, req: &SearchReq, mut q: Vec<String>, initials: &str) -> Vec<Hit> {
+    fn find_words(&self, req: &SearchReq, mut q: Vec<String>, initials: &str) -> Vec<(f32, Hit)> {
         q.truncate(10);
         join_numbers(&mut q);
         let only_numbers = q.iter().all(|w| house_number(w).is_some());
@@ -960,22 +965,7 @@ impl Search {
             }
         }
         hits.sort_by(|a, b| b.0.total_cmp(&a.0));
-        let limit = if req.limit == 0 { 10 } else { req.limit.min(50) as usize };
-        let mut out: Vec<Hit> = vec![];
-        for (_, h) in hits {
-            let ground = |h: &Hit| ["street", "square", "place"].contains(&h.kind.as_str());
-            let same = |o: &Hit| o.name == h.name && !h.name.is_empty() && dist(o.at, h.at) < 400.0
-                && (o.kind == h.kind || ground(o) && ground(&h));
-            // Another piece of the same street has the number: then it is not missing.
-            let found = |o: &Hit| h.missing.as_ref().is_some_and(|n| o.name == format!("{} {n}", h.name) && dist(o.at, h.at) < 400.0);
-            if !out.iter().any(|o| same(o) || found(o)) {
-                out.push(h);
-                if out.len() == limit {
-                    break;
-                }
-            }
-        }
-        out
+        unique(hits, if req.limit == 0 { 10 } else { req.limit.min(50) as usize })
     }
 
     /// Names with these initials: "ATU" as a word, "A.T.U" letter by letter, as it stands in the index too.
@@ -1204,6 +1194,25 @@ impl Search {
         (dist(at, pos) <= 300.0)
             .then(|| Hit { at: pos, dist_m: Some(dist(at, pos)), ..self.hit(&e[owner], None) })
     }
+}
+
+/// Best first in, without doubles: of two the first stays.
+pub(crate) fn unique(hits: Vec<(f32, Hit)>, limit: usize) -> Vec<(f32, Hit)> {
+    let mut out: Vec<(f32, Hit)> = vec![];
+    for (score, h) in hits {
+        let ground = |h: &Hit| ["street", "square", "place"].contains(&h.kind.as_str());
+        let same = |o: &Hit| o.name == h.name && !h.name.is_empty() && dist(o.at, h.at) < 400.0
+            && (o.kind == h.kind || ground(o) && ground(&h));
+        // Another piece of the same street has the number: then it is not missing.
+        let found = |o: &Hit| h.missing.as_ref().is_some_and(|n| o.name == format!("{} {n}", h.name) && dist(o.at, h.at) < 400.0);
+        if !out.iter().any(|(_, o)| same(o) || found(o)) {
+            out.push((score, h));
+            if out.len() == limit {
+                break;
+            }
+        }
+    }
+    out
 }
 
 fn label(num: u16, sfx: u8) -> String {
