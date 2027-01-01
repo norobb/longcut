@@ -64,6 +64,7 @@ impl Ctx {
             Avoid::Motorway => e.class == Class::Motorway as u8,
             Avoid::Ferry => e.class == Class::Ferry as u8,
             Avoid::Unpaved => [Surface::Gravel, Surface::Ground, Surface::Sand].iter().any(|&s| e.surface == s as u8),
+            Avoid::Stairs => e.has(flag::STEPS),
         })
     }
 

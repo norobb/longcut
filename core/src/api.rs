@@ -25,6 +25,8 @@ pub enum Avoid {
     Ferry,
     /// Gravel, ground and sand; compacted is fine.
     Unpaved,
+    /// For a stroller, luggage or a bike one would have to carry.
+    Stairs,
 }
 
 /// Personal weights, −1..=1 per feature (index as in `format::feat`), 0 = neutral.

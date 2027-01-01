@@ -399,6 +399,7 @@ fn avoided_ways_only_without_an_alternative() {
         (Avoid::Motorway, Profile::Car, Class::Motorway, Surface::Paved, 0, 600.0),
         (Avoid::Ferry, Profile::Foot, Class::Ferry, Surface::Paved, flag::FERRY, 2500.0),
         (Avoid::Unpaved, Profile::Foot, Class::Residential, Surface::Gravel, 0, 1200.0),
+        (Avoid::Stairs, Profile::Foot, Class::Steps, Surface::Paved, flag::STEPS, 1200.0),
     ];
     for (avoid, profile, class, surface, flags, north) in cases {
         for way_round in [true, false] {
@@ -428,8 +429,8 @@ fn avoided_ways_only_without_an_alternative() {
             assert_eq!(got > 2.0 * north, way_round, "{avoid:?}: {got} m");
         }
     }
-    let req: RouteReq = serde_json::from_str(r#"{"avoid":["toll","motorway","ferry","unpaved"]}"#).unwrap();
-    assert_eq!(req.avoid.len(), 4);
+    let req: RouteReq = serde_json::from_str(r#"{"avoid":["toll","motorway","ferry","unpaved","stairs"]}"#).unwrap();
+    assert_eq!(req.avoid.len(), 5);
 }
 
 fn turns(x: &Route) -> Vec<Turn> {
