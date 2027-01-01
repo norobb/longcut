@@ -111,7 +111,11 @@ private fun Screen.permission(granted: () -> Unit = {}): Template =
                         if (Build.VERSION.SDK_INT >= 33) Manifest.permission.POST_NOTIFICATIONS else null,
                     )
                     carContext.requestPermissions(wanted) { _, _ ->
-                        if (canLocate(carContext)) granted()
+                        if (canLocate(carContext)) {
+                            granted()
+                            // The map started without the position; this sets it going.
+                            carCentre.tryEmit(Unit)
+                        }
                         invalidate()
                     }
                 },

@@ -20,6 +20,7 @@ import io.github.norobb.longcut.core.Route
 import io.github.norobb.longcut.core.Turn
 import io.github.norobb.longcut.data.Vehicle
 import io.github.norobb.longcut.data.VehicleColour
+import io.github.norobb.longcut.data.canLocate
 import io.github.norobb.longcut.data.fixes
 import io.github.norobb.longcut.data.mapFiles
 import io.github.norobb.longcut.map.FRAME_MS
@@ -124,6 +125,7 @@ class MapLibrePane(private val ctx: Context, private val dpi: Float = ctx.resour
     /** What is still to be written, by source. Only the newest counts: a slow phone must not fall behind. */
     private val waiting = LinkedHashMap<String, () -> String>()
     private var writing: Job? = null
+    private var locating: Job? = null
 
     // TextureView: a SurfaceView would stay empty on a virtual display.
     private val mapView = MapView(ctx, MapLibreMapOptions.createFromAttributes(ctx).textureMode(true))
@@ -164,7 +166,14 @@ class MapLibrePane(private val ctx: Context, private val dpi: Float = ctx.resour
             load()
             app.loadCameras(regions)
         }
-        scope.launch {
+        locate()
+        scope.launch { app.cameras.collect { draw() } }
+    }
+
+    /** Without the permission the flow stays silent for good, so it only starts once that is there. */
+    private fun locate() {
+        if (locating != null || !canLocate(ctx)) return
+        locating = scope.launch {
             fixes(ctx, 1_000).collect {
                 here = it
                 carHere = it
@@ -175,7 +184,6 @@ class MapLibrePane(private val ctx: Context, private val dpi: Float = ctx.resour
                 }
             }
         }
-        scope.launch { app.cameras.collect { draw() } }
     }
 
     override fun style(dark: Boolean) {
@@ -229,6 +237,7 @@ class MapLibrePane(private val ctx: Context, private val dpi: Float = ctx.resour
         this.state = state
         this.preview = preview
         this.places = places
+        locate()
         if (this.area != area) {
             this.area = Rect(area)
             // What is shown as a whole has to fit into the new one.
@@ -249,6 +258,7 @@ class MapLibrePane(private val ctx: Context, private val dpi: Float = ctx.resour
     override fun zoom(factor: Float) = byHand { if (factor > 0) it.moveCamera(CameraUpdateFactory.zoomBy(log2(factor.toDouble()))) }
 
     override fun centre() {
+        locate()
         heldUntil = 0
         lens.reset()
         wake()
