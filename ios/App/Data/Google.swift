@@ -7,7 +7,7 @@ import Observation
 import FoundationNetworking
 #endif
 
-/// The OAuth client of type iOS, "123-abc.apps.googleusercontent.com" (README, "Google sign-in setup"). Not a secret.
+/// The OAuth client of type iOS, "123-abc.apps.googleusercontent.com" (docs/BUILD.md, "Google sign-in setup"). Not a secret.
 /// Empty: the settings do not offer the sign-in.
 let GOOGLE_CLIENT_ID = "1003963066752-ggrgeboq2i8a1f4trvjc8l4bipkrmd0t.apps.googleusercontent.com"
 

@@ -146,5 +146,10 @@ jobs:
           # The app names an offered CI build after the version in this title.
           version=$("$tools/aapt2" dump badging "$name.apk" | sed -n "s/.*versionName='\([0-9.]*\).*/\1/p")
           gh api -X PATCH "repos/$GH_REPO/git/refs/tags/ci" -f sha="$GITHUB_SHA" -F force=true >/dev/null
-          gh release edit ci --title "CI build $version ($GITHUB_RUN_NUMBER)" --notes "$notes"
+          # GitHub dates a release by when it was published, not by its files: a moment as draft dates it today.
+          gh release edit ci --draft=true
+          gh release edit ci --draft=false --prerelease --title "CI build $version ($GITHUB_RUN_NUMBER)" --notes "$notes"
           for f in $old; do [[ $f == "$name"* ]] || gh release delete-asset ci "$f" -y; done
+      # Also after a cancel or a failure between the two edits above: a draft is invisible to everybody.
+      - if: always() && github.ref == 'refs/heads/main'
+        run: gh release edit ci --draft=false || true

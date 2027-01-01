@@ -1,9 +1,10 @@
-"""Draws the README art: hero, plate navigation, fingerpost STL and the route GeoJSON block.
+"""Draws the README art: hero, plate buttons and the "how it works" post.
 
     uv run --with fonttools python docs/readme/make.py
 
 Text becomes paths (National Park, OFL), because an SVG shown through <img> cannot load fonts.
 The route and its numbers come from web/data/new-york/routes.json.
+Only images: the GitHub app on a phone shows GeoJSON, STL and Mermaid blocks as plain code.
 """
 import json, math, re
 from pathlib import Path
@@ -135,70 +136,41 @@ def hero(t):
             f'<style>{css}</style>{"".join(b)}</svg>')
 
 
-def nav(label):
-    w = math.ceil(text(label, 22, 0, 0, INK)[1]) + 42
-    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w+6} 46" width="{w+6}" height="46" role="img" aria-label="{label}">'
-            + plate(0, 4, w, 40, '#000', ' opacity=".22"') + plate(0, 2, w, 40, BLAZE) + text(label, 22, 15, 30, INK)[0] + '</svg>')
+def button(label, fill, ink):
+    """Call to action: a plate with `label`."""
+    w = math.ceil(text(label, 22, 0, 0, ink)[1]) + 46
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w+6} 50" width="{w+6}" height="50" role="img" aria-label="{label}">'
+            + plate(0, 4, w, 44, '#000', ' opacity=".22"') + plate(0, 2, w, 44, fill) + text(label, 22, 17, 32, ink)[0] + '</svg>')
 
 
-def stl():
-    """Fingerpost as ASCII STL: a post and three pointed plates, the upper one with the scenic diamond."""
-    tris = []
-    def prism(poly, y0, y1):  # poly: counter-clockwise in x/z, convex; extruded along y
-        lo, hi = [(x, y0, z) for x, z in poly], [(x, y1, z) for x, z in poly]
-        for i in range(1, len(poly) - 1):
-            tris.append((lo[0], lo[i], lo[i + 1]))
-            tris.append((hi[0], hi[i + 1], hi[i]))
-        for i in range(len(poly)):
-            j = (i + 1) % len(poly)
-            tris.append((lo[i], hi[i], hi[j]))
-            tris.append((lo[i], hi[j], lo[j]))
-    prism([(-3, 0), (3, 0), (3, 96), (0, 102), (-3, 96)], -3, 3)
-    for z, side, y0, y1 in ((74, 1, -5, -3), (56, -1, 3, 5), (38, 1, -5, -3)):
-        p = [(-8, 0), (38, 0), (44, 7), (38, 14), (-8, 14)]
-        if side < 0:
-            p = [(-x, h) for x, h in reversed(p)]
-        prism([(x, z + h) for x, h in p], y0, y1)
-    prism([(14, 76), (19, 81), (14, 86), (9, 81)], -7, -5)
-    prism([(-16, -4), (16, -4), (16, 0), (-16, 0)], -12, 12)
-    def facet(a, b, c):
-        u, v = [b[i] - a[i] for i in range(3)], [c[i] - a[i] for i in range(3)]
-        n = (u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0])
-        m = math.hypot(*n)
-        vs = ''.join(f'   vertex {p[0]} {p[1]} {p[2]}\n' for p in (a, b, c))
-        return f' facet normal {n[0]/m:.3g} {n[1]/m:.3g} {n[2]/m:.3g}\n  outer loop\n{vs}  endloop\n endfacet\n'
-    return 'solid fingerpost\n' + ''.join(facet(*t) for t in tris) + 'endsolid fingerpost\n'
+# Title, what it does, highlighted.
+STEPS = (('Open data', 'OpenStreetMap, height, land cover, trees', False),
+         ('Packer', 'builds a region, rates it for beauty', False),
+         ('Region file', 'routes, search, map, relief', False),
+         ('Rust core', 'plans, guides, searches', True),
+         ('Your screen', 'Android, iPhone or browser', False))
 
 
-def geojson():
-    def line(kind, color, width):
-        r = ROUTES[kind]
-        k = math.cos(math.radians(40.76))
-        pts = simplify([(lon * k, lat) for lat, lon in r['line']], 6e-5)  # about 7 m
-        return {'type': 'Feature', 'properties': {'route': kind, 'minutes': MINUTES[kind], 'metres': r['len_m'], 'scenery of 100': r['beauty'],
-                                                  'stroke': color, 'stroke-width': width, 'stroke-opacity': 1},
-                'geometry': {'type': 'LineString', 'coordinates': [[round(x / k, 5), round(y, 5)] for x, y in pts]}}
-    def point(end, symbol):
-        lat, lon = DATA[end]['at']
-        return {'type': 'Feature', 'properties': {'name': DATA[end]['name'], 'marker-color': '#1B6CA8', 'marker-symbol': symbol},
-                'geometry': {'type': 'Point', 'coordinates': [lon, lat]}}
-    fc = {'type': 'FeatureCollection', 'features': [line('direct', '#59615B', 3), line('scenic', '#E0A800', 6), point('from', 'a'), point('to', 'b')]}
-    return json.dumps(fc, separators=(',', ':'))
-
-
-def block(readme, lang, body):
-    """Replaces the fenced block that follows <!-- lang --> in the README."""
-    out, n = re.subn(rf'(<!-- {lang} -->\n```{lang}\n).*?(\n```\n)', lambda m: m[1] + body.rstrip('\n') + m[2], readme, flags=re.S)
-    assert n == 1, f'README needs exactly one <!-- {lang} --> block'
-    return out
+def how(t):
+    """The way from the data to the screen, as plates down a post. Narrow, so a phone can read it."""
+    h = 104 * len(STEPS) + 24
+    b = [f'<rect width="600" height="{h}" rx="20" fill="{t["ground"]}"/>',
+         f'<rect x="44" y="34" width="14" height="{h - 34}" rx="2" fill="{t["post"]}"/><path d="M42 38L51 24L60 38Z" fill="{t["post"]}"/>']
+    for i, (title, sub, on) in enumerate(STEPS):
+        y, ink = 24 + i * 104, INK if on else t['ink']
+        b.append(plate(32, y + 3, 544, 80, '#000', ' opacity=".18"') + plate(32, y, 544, 80, BLAZE if on else t['high'])
+                 + text(title, 30, 76, y + 36, ink)[0] + text(sub, 22, 76, y + 65, ink, 600)[0])
+    label = 'How it works: ' + '. '.join(f'{title}: {sub}' for title, sub, _ in STEPS) + '.'
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 {h}" width="600" height="{h}" role="img" aria-label="{label}">'
+            f'{"".join(b)}</svg>')
 
 
 if __name__ == '__main__':
     for name, theme in THEMES.items():
         (OUT / f'hero-{name}.svg').write_text(hero(theme))
-    for label in ('Showcase', 'Features', 'Regions', 'Install', 'How it works', 'Privacy', 'Build'):
-        (OUT / f'nav-{label.split()[0].lower()}.svg').write_text(nav(label))
-    readme = ROOT / 'README.md'
-    if readme.exists():
-        readme.write_text(block(block(readme.read_text(), 'geojson', geojson()), 'stl', stl()))
+        (OUT / f'how-{name}.svg').write_text(how(theme))
+    for name, label, fill, ink in (('android', 'Download for Android', BLAZE, INK),
+                                   ('browser', 'Try it in the browser', '#59615B', '#FFFFFF'),
+                                   ('iphone', 'iPhone (alpha)', '#59615B', '#FFFFFF')):
+        (OUT / f'cta-{name}.svg').write_text(button(label, fill, ink))
     print('times', MINUTES)

@@ -21,7 +21,7 @@ def mask(size, radius):
     ImageDraw.Draw(big).rounded_rectangle((0, 0, big.width - 1, big.height - 1), radius * 3, fill=255)
     return big.resize(size, Image.LANCZOS)
 
-tags = []
+names = []
 for p in src:
     im = Image.open(p).convert('RGB')
     w, h = im.size
@@ -36,21 +36,33 @@ for p in src:
     frame.paste(im, (b, b), mask(im.size, 30))
     name = re.sub(r'^\d+-', '', p.stem)
     frame.save(out / f'{name}.webp', quality=82, method=6)
-    text = name.replace('-', ' ').capitalize()
-    tags.append((f'  <img src="docs/readme/shots/{name}.webp" width="160" alt="App screenshot: {text.lower()}">', text))
+    names.append(name)
 
-def row(t):
-    return ('<p align="center">\n' + '\n'.join(i for i, _ in t) + '\n</p>\n\n'
-            + '<p align="center"><sub>In order: ' + ', '.join(n.lower() for _, n in t) + '.</sub></p>')
+# The best six up front, three in a row so a phone shows them side by side; the rest behind folds.
+front = [n for n in ('home', 'three-routes', 'guidance', 'satellite', 'place-photos', 'ai-wish-route') if n in names]
+secret = [n for n in names if n.startswith(('space', 'easter'))]
+rest = [n for n in names if n not in front + secret]
 
-# The easter eggs stay behind a fold.
-secret = [t for t in tags if t[1].startswith(('Space', 'Easter'))]
-block = row([t for t in tags if t not in secret])
-if secret:
-    block += '\n\n<details>\n<summary>Spoiler: what happens if you keep zooming out</summary>\n\n' + row(secret) + '\n\n</details>'
+def words(n):
+    return n.replace('-', ' ').capitalize().replace('Ai ', 'AI ')
+
+def row(ns):
+    out = []
+    for i in range(0, len(ns), 3):
+        part = ns[i:i + 3]
+        imgs = '\n'.join(f'  <img src="docs/readme/shots/{n}.webp" width="31%" alt="App screenshot: {words(n).lower().replace('ai ', 'AI ')}">' for n in part)
+        out.append(f'<p align="center">\n{imgs}\n</p>\n<p align="center"><sub>' + ' · '.join(map(words, part)) + '</sub></p>')
+    return '\n\n'.join(out)
+
+def fold(title, ns):
+    return f'<details>\n<summary>{title}</summary>\n\n<br>\n\n' + row(ns) + '\n\n</details>'
+
+block = '\n\n'.join(([row(front)] if front else [])
+                    + ([fold('More screens', rest)] if rest else [])
+                    + ([fold('Spoiler: what happens if you keep zooming out', secret)] if secret else []))
 readme = Path('README.md')
 text, n = re.subn(r'(<!-- shots -->\n).*?(<!-- /shots -->)', lambda m: m[1] + block + '\n' + m[2], readme.read_text(), flags=re.S)
 assert n == 1, 'README needs exactly one <!-- shots --> block'
 readme.write_text(text)
-print(f'{len(tags)} shots:', ', '.join(p.name for p in src))
+print(f'{len(names)} shots:', ', '.join(p.name for p in src))
 PY

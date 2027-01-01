@@ -35,7 +35,7 @@ Logic tests (`ios/Tests`) run there too, against the real core.
 - The natural voice on iOS (download and playback; the engine itself was run on Linux)
 - A real region download over the network, in the background
 - AI and TomTom with a real key; live sources in the app
-- Signing in with Google: the iOS OAuth client ID is in `ios/App/Data/Google.swift` (setup: README, "Google sign-in setup"); it has never run against Google. The logic is tested against made-up answers
+- Signing in with Google: the iOS OAuth client ID is in `ios/App/Data/Google.swift` (setup: `BUILD.md`, "Google sign-in setup"); it has never run against Google. The logic is tested against made-up answers
 - Landscape, VoiceOver itself, the eight languages besides English and German
 
 ## Different from Android

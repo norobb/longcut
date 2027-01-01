@@ -22,3 +22,6 @@ __pycache__/
 # Website: built by tools/site-data.sh but checked in, because GitHub Actions publishes web/ as it is
 !web/data/**/*.pmtiles
 web/regions/
+
+# Working notes, stay on this machine
+docs/research/weitstrecke/
