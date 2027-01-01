@@ -135,6 +135,18 @@ test('GPX: escaped names, waypoints and one track, hidden ends left out', () => 
   for (const p of points) for (const end of [line[0], line.at(-1)]) assert.ok(L.metres(p, end) >= 199.8, `${L.metres(p, end)}`);
 });
 
+test('what can be avoided: the switches, by way of travelling, known to the core', async () => {
+  const read = (p) => readFileSync(new URL(`../web/${p}`, import.meta.url));
+  const html = String(read('go/index.html'));
+  const all = [...html.match(/id="avoid">.*?<\/fieldset>/s)[0].matchAll(/value="(\w+)"/g)].map((m) => m[1]);
+  assert.deepEqual(all.filter((v) => L.avoidable(v, 'foot')), ['ferry', 'unpaved', 'stairs']);
+  assert.deepEqual(all.filter((v) => L.avoidable(v, 'car')), ['motorway', 'toll', 'ferry', 'unpaved']);
+  const e = await createEngine(read('wasm/longcut_wasm.wasm'));
+  e.addRegion('new-york', read('data/new-york/graph.bin'), read('data/new-york/search.bin'));
+  const { routes } = e.call('route', { from: [40.7527, -73.9772], to: [40.7794, -73.9632], profile: 'foot', time: 1766750400, avoid: all });
+  assert.ok(routes.length);
+});
+
 test('both languages say the same things', () => {
   const keys = (o) => Object.entries(o).flatMap(([k, v]) => (v && typeof v === 'object' && !Array.isArray(v) ? keys(v).map((x) => `${k}.${x}`) : [k])).sort();
   assert.deepEqual(keys(go.de), keys(go.en));

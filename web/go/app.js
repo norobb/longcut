@@ -231,6 +231,8 @@ const taste = () => {
   $$('#taste input:checked').forEach((c) => c.value.split(' ').forEach((i) => { v[i] = 1; }));
   return v;
 };
+/** What to keep away from, as the core names it; switches that do not apply do not count. */
+const avoid = () => $$('#avoid input:checked').map((c) => c.value).filter((v) => L.avoidable(v, profile()));
 const ready = () => region && (region.online || inWorker.has(region.id));
 
 function regionList() {
@@ -502,7 +504,7 @@ async function select(i) {
   $$('#plates .plate').forEach((p, k) => p.classList.toggle('on', k === i));
   const route = options[i];
   planNote(route);
-  current = { route, country: ends.from?.country ?? ends.to?.country, profile: profile(), taste: taste(), title: route.kind === 'round' ? t.roundTrip : ends.to?.name ?? '', region, code: null };
+  current = { route, country: ends.from?.country ?? ends.to?.country, profile: profile(), taste: taste(), avoid: avoid(), title: route.kind === 'round' ? t.roundTrip : ends.to?.name ?? '', region, code: null };
   encode();
   if (map) {
     // The map draws by kind; two round trips share one.
@@ -559,7 +561,7 @@ async function compute() {
       mark('from');
     }
   }
-  const req = { from: ends.from.at, country: ends.from.country ?? ends.to?.country, profile: profile(), taste: taste(), ...localNow() };
+  const req = { from: ends.from.at, country: ends.from.country ?? ends.to?.country, profile: profile(), taste: taste(), avoid: avoid(), ...localNow() };
   try {
     const res = round
       ? await call('round', { ...req, dur_s: Number($('#dur').value), seed })
@@ -649,15 +651,20 @@ function showMode() {
   cancelSearch();
   $('#to-row').hidden = mode() === 'round';
   $('#round-row').hidden = mode() !== 'round';
+  $$('#avoid label').forEach((l) => { l.hidden = !L.avoidable(l.firstElementChild.value, profile()); });
 }
 $$('input[name=mode]').forEach((r) => r.addEventListener('change', () => {
   showMode();
   if (mode() === 'round') active = 'from';
   compute();
 }));
-$$('input[name=profile]').forEach((r) => r.addEventListener('change', compute));
+$$('input[name=profile]').forEach((r) => r.addEventListener('change', () => {
+  showMode();
+  compute();
+}));
 $('#dur').addEventListener('change', compute);
 $('#taste').addEventListener('change', compute);
+$('#avoid').addEventListener('change', compute);
 $('#another').addEventListener('click', () => { seed++; compute(); });
 
 /** From a received trip to the planner: same region, same destination. */
@@ -1022,7 +1029,7 @@ $('#g-offer').addEventListener('click', async () => {
     const line = s.trip.route.line;
     const res = await call('route', {
       from: s.me, country: s.trip.country, to: toStart ? line[0] : line.at(-1), profile: s.trip.profile,
-      only: toStart ? 'direct' : s.route.kind, heading: s.course, taste: s.trip.taste, ...localNow(),
+      only: toStart ? 'direct' : s.route.kind, heading: s.course, taste: s.trip.taste, avoid: s.trip.avoid, ...localNow(),
     });
     const route = res.routes[0];
     if (!route) throw new Error('no_route');
@@ -1077,7 +1084,7 @@ function stop(show = true) {
 }
 
 /** The planner as it was when guidance started. */
-async function backToPlan({ plan, route, profile: by, taste: wished }) {
+async function backToPlan({ plan, route, profile: by, taste: wished, avoid: avoided }) {
   // Cards of another trip, planned since or before a reload, do not belong to these fields.
   if (!options.includes(route)) {
     asked++;
@@ -1091,6 +1098,7 @@ async function backToPlan({ plan, route, profile: by, taste: wished }) {
   $(`input[name=mode][value=${plan.round ? 'round' : 'ab'}]`).checked = true;
   $(`input[name=profile][value=${by}]`).checked = true;
   $$('#taste input').forEach((c) => { c.checked = !!wished?.[c.value.split(' ')[0]]; });
+  $$('#avoid input').forEach((c) => { c.checked = !!avoided?.includes(c.value); });
   $('#dur').value = plan.dur;
   showMode();
   for (const end of ['from', 'to']) {
@@ -1201,6 +1209,8 @@ addEventListener('hashchange', () => {
 });
 
 setLang(lang);
+// The browser may bring the form back as it was left.
+showMode();
 resume();
 fromHash();
 navigator.serviceWorker?.register(new URL('./sw.js', import.meta.url)).catch(() => {});

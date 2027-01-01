@@ -255,5 +255,9 @@ export function gpx(route, title, hide, generic) {
   ].join('\n');
 }
 
+/** Which ways of travelling a switch under "Avoid" is for; what is not named here is for all. */
+const ONLY = { toll: ['car'], motorway: ['car'], stairs: ['foot', 'bike', 'scooter'] };
+export const avoidable = (feature, profile) => ONLY[feature]?.includes(profile) ?? true;
+
 /** The title of the issue that asks for a map; the beginning is PREFIX in tools/requests.mjs. */
 export const mapRequestTitle = (town) => `Map request: ${town}`;
