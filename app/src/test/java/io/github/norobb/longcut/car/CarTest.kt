@@ -36,10 +36,15 @@ import io.github.norobb.longcut.core.Camera
 import io.github.norobb.longcut.core.Fix
 import io.github.norobb.longcut.core.Hit
 import io.github.norobb.longcut.core.Place
+import io.github.norobb.longcut.live.BBox
+import io.github.norobb.longcut.live.FetchResult
 import io.github.norobb.longcut.live.LiveEvent
 import io.github.norobb.longcut.live.LiveKind
+import io.github.norobb.longcut.live.LiveRepository
+import io.github.norobb.longcut.live.LiveSource
 import io.github.norobb.longcut.nav.Seen
 import io.github.norobb.longcut.nav.Stop
+import io.github.norobb.longcut.nav.withTraffic
 import io.github.norobb.longcut.ui.place.Category
 import io.github.norobb.longcut.ui.text
 import io.github.norobb.longcut.core.Kind
@@ -241,6 +246,21 @@ class CarTest {
         click(rows(template())[2])
         assertTrue(!app.store.settings().voice)
         assertNotNull(rows(template())[2].image)
+        app.store.save(before)
+    }
+
+    @Test fun `the first routes stay when planning again with traffic fails`() = kotlinx.coroutines.runBlocking {
+        val before = app.store.settings()
+        app.store.save(before.copy(liveTraffic = true))
+        val first = listOf(route(Kind.DIRECT, 10))
+        val closed = object : LiveSource {
+            override val id = "t"
+            override fun covers(bbox: BBox) = true
+            override suspend fun fetch(bbox: BBox) = FetchResult.Data(listOf(LiveEvent("a", LiveKind.Works, first[0].line, closed = true, source = "t")), java.time.Instant.EPOCH)
+        }
+        var asked = 0
+        assertNull(app.withTraffic(Profile.CAR, first, LiveRepository(listOf(closed))) { asked++; throw CoreError(Err.ROADS) })
+        assertEquals(1, asked)
         app.store.save(before)
     }
 

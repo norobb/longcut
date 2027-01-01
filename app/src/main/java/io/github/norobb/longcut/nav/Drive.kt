@@ -12,6 +12,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import io.github.norobb.longcut.core.Camera
 import io.github.norobb.longcut.core.CameraType
+import io.github.norobb.longcut.core.CoreError
 import io.github.norobb.longcut.core.Fix
 import io.github.norobb.longcut.core.LatLon
 import io.github.norobb.longcut.core.Live
@@ -24,6 +25,7 @@ import io.github.norobb.longcut.live.CameraKind
 import io.github.norobb.longcut.live.CameraPoint
 import io.github.norobb.longcut.live.LiveEvent
 import io.github.norobb.longcut.live.LiveKind
+import io.github.norobb.longcut.live.LiveRepository
 import io.github.norobb.longcut.map.SpeedCamera
 import io.github.norobb.longcut.map.Traffic
 import io.github.norobb.longcut.map.TrafficKind
@@ -312,20 +314,20 @@ fun List<Camera>.mapCameras() = map { SpeedCamera(it.at) }
 
 /**
  * Fetch traffic along the ways found and plan again with it. Null if nothing disturbs, the user does not
- * want live traffic or the sources take too long: then the first suggestion stays.
+ * want live traffic, the sources take too long or planning again fails: then the first suggestion stays.
  */
-suspend fun App.withTraffic(profile: Profile, first: List<Route>, again: suspend (List<Live>) -> List<Route>): List<Route>? {
+suspend fun App.withTraffic(profile: Profile, first: List<Route>, sources: LiveRepository = live, again: suspend (List<Live>) -> List<Route>): List<Route>? {
     if (profile != Profile.CAR || first.isEmpty() || !store.settings().liveTraffic) return null
     val box = withContext(Dispatchers.Default) {
         motorways = first.flatMap { roads(it, 0) }.distinct()
         boxAhead(first.flatMap { it.line }, 0.0)
     } ?: return null
-    withTimeoutOrNull(15_000) { live.refresh(box) } ?: return null
-    val events = live.state.value.events
+    withTimeoutOrNull(15_000) { sources.refresh(box) } ?: return null
+    val events = sources.state.value.events
     val free = withContext(Dispatchers.Default) {
         val counting = events.filter { liveFor(listOf(it)).isNotEmpty() }
         first.none { r -> indexOf(r.line).let { index -> counting.any { index.covers(it.line, 0.0) } } }
     }
     if (free) return null
-    return again(liveFor(events)).ifEmpty { null }
+    return try { again(liveFor(events)).ifEmpty { null } } catch (_: CoreError) { null }
 }
