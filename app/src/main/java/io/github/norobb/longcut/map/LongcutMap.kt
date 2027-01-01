@@ -87,6 +87,7 @@ class MapState(start: LatLon, zoom: Double) {
     internal fun looked(c: CameraPosition) {
         bearing = if (c.bearing in 0.5..359.5) c.bearing else 0.0
         tilted = c.tilt > 0.5
+        turnVehicle(c)
     }
     /** North up and flat again; where the map looks stays. */
     fun north() = run { m -> m.moveCamera(CameraUpdateFactory.newCameraPosition(CameraPosition.Builder().bearing(0.0).tilt(0.0).build())) }
@@ -104,10 +105,23 @@ class MapState(start: LatLon, zoom: Double) {
     /** The style holds the marker; a fresh one does not yet. */
     internal var marked = false
         private set
-    internal fun me(me: Me?) {
+    /** The picture of the chosen vehicle, drawn again as the angle changes. */
+    internal var vehicle: VehicleLook? = null
+        set(v) { field = v; turnVehicle() }
+    private var heading: Double? = null
+    /** [turn] false where the camera moves next and [turnVehicle] follows: else a turn draws the vehicle twice a frame. */
+    internal fun me(me: Me?, turn: Boolean = true) {
+        heading = me?.bearing
+        if (turn) turnVehicle()
         val source = style?.getSourceAs<GeoJsonSource>(SRC_ME) ?: return
         source.setGeoJson(meJson(me))
         marked = true
+    }
+    internal fun turnVehicle() {
+        map?.let { turnVehicle(it.cameraPosition) }
+    }
+    private fun turnVehicle(camera: CameraPosition) {
+        vehicle?.look(style ?: return, heading ?: camera.bearing, camera)
     }
     /** The camera right here, without a flight of its own. */
     internal fun follow(at: LatLon, look: Look) {
@@ -297,9 +311,10 @@ fun LongcutMap(
     LaunchedEffect(style, routes) { val text = withContext(Dispatchers.Default) { routesJson(routes) }; put(SRC_ROUTES, text) }
     LaunchedEffect(style, marks) { put(SRC_PLACES, marksJson(marks)) }
     LaunchedEffect(style, vehicle, vehicleColour) {
-        style?.addImage(VEHICLE, vehicleBitmap(ctx.resources.displayMetrics.density, vehicle, vehicleColor(vehicleColour, colors), colors))
+        val density = ctx.resources.displayMetrics.density
+        state.vehicle = VehicleLook { yaw, tilt -> vehicleBitmap(density, vehicle, vehicleColor(vehicleColour, colors), colors, yaw, tilt) }
     }
-    LaunchedEffect(style, me) { if (me != null) put(SRC_ME, meJson(me)) }
+    LaunchedEffect(style, me) { if (me != null) state.me(me) }
     LaunchedEffect(style, traffic) { val text = withContext(Dispatchers.Default) { trafficJson(traffic) }; put(SRC_TRAFFIC, text) }
     LaunchedEffect(style, cameras) { val text = withContext(Dispatchers.Default) { camerasJson(cameras) }; put(SRC_CAMERAS, text) }
     LaunchedEffect(style, shops) { put(SRC_SHOPS, shopsJson(shops)) }

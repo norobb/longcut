@@ -99,8 +99,9 @@ fun Position(map: MapState, guide: GuideState?, here: Fix?) {
                 val acc = (g?.fix ?: fix)?.acc ?: 0.0
                 Me(p.at, acc, map.side ?: p.heading, g != null && car)
             }
-            if (moved(drawn, me) || me != null && !map.marked) { map.me(me); drawn = me }
+            if (moved(drawn, me) || me != null && !map.marked) { map.me(me, turn = false); drawn = me }
             if (pose != null) map.onPose?.invoke(pose, t)
+            map.turnVehicle()
             if (calm) { map.wake.receive(); continue }
             if (glide.still(t) && map.onPose == null || pose == null) map.wake.receive()
             else delay((if (g == null || g.session.profile == Profile.FOOT) SLOW_FRAME_MS else FRAME_MS) - 8)

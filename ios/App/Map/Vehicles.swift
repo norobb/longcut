@@ -35,11 +35,6 @@ private func polygon(_ points: [(CGFloat, CGFloat)]) -> UIBezierPath {
     return path
 }
 
-private func box(_ l: CGFloat, _ t: CGFloat, _ r: CGFloat, _ b: CGFloat, _ round: CGFloat) -> UIBezierPath {
-    let rect = CGRect(x: l, y: t, width: r - l, height: b - t)
-    return round > 0 ? UIBezierPath(roundedRect: rect, cornerRadius: round) : UIBezierPath(rect: rect)
-}
-
 private func circle(_ x: CGFloat, _ y: CGFloat, _ r: CGFloat) -> UIBezierPath {
     UIBezierPath(ovalIn: CGRect(x: x - r, y: y - r, width: 2 * r, height: 2 * r))
 }
@@ -70,85 +65,132 @@ func meDot(direction: Bool, body: UIColor, dark: Bool) -> UIImage {
     }
 }
 
-/// The marker of a driver, seen from above and pointing up: the map turns it with the direction and lays it flat.
-/// All shapes are this project's own, no maker's design.
-func vehicleImage(_ vehicle: Vehicle, _ colour: VehicleColour, dark isDark: Bool) -> UIImage {
-    let hex = vehicleTone(colour).hex(isDark)
-    let body = UIColor(hex: hex)
-    if vehicle == .arrow { return meDot(direction: true, body: body, dark: isDark) }
-    let rim = UIColor(hex: Sign.sheet.light)
-    let dark = UIColor(hex: Sign.ink.light)
-    let glass = UIColor(hex: blend(Sign.water.light, Sign.sheet.light, 0.7))
-    let shade = UIColor(hex: blend(hex, Sign.ink.light, 0.3))
+/// A block of a vehicle: its outline in a square of 60 seen from above, nose up, at `base`, and that of its `lid` at `top`.
+private struct Part {
+    var outline: [(Double, Double)]
+    var lid: [(Double, Double)]
+    var base: Double
+    var top: Double
+    var colour: UInt32
+}
+
+/// The first part is the light rim under the vehicle: it stays readable on light and on dark maps.
+private func vehicleParts(_ vehicle: Vehicle, body: UInt32) -> [Part] {
+    let rim = Sign.sheet.light
+    let dark = Sign.ink.light
+    let glass = blend(Sign.water.light, Sign.sheet.light, 0.7)
+    let shade = blend(body, Sign.ink.light, 0.3)
+    var out: [Part] = []
+    func prism(_ base: Double, _ top: Double, _ colour: UInt32, _ outline: [(Double, Double)]) {
+        out.append(Part(outline: outline, lid: outline, base: base, top: top, colour: colour))
+    }
+    /// A rectangle with its corners cut off by `cut`.
+    func ring(_ l: Double, _ t: Double, _ r: Double, _ b: Double, _ cut: Double) -> [(Double, Double)] {
+        [(l + cut, t), (r - cut, t), (r, t + cut), (r, b - cut), (r - cut, b), (l + cut, b), (l, b - cut), (l, t + cut)]
+    }
+    /// A block whose top is narrower by `side` and starts `front` further back and ends `back` sooner: sloped glass.
+    func box(_ l: Double, _ t: Double, _ r: Double, _ b: Double, _ cut: Double, _ base: Double, _ top: Double, _ colour: UInt32,
+             side: Double = 0, front: Double = 0, back: Double = 0) {
+        out.append(Part(outline: ring(l, t, r, b, cut), lid: ring(l + side, t + front, r - side, b - back, cut), base: base, top: top,
+                        colour: colour))
+    }
+    func wheels(_ front: Double, _ back: Double, _ x: Double = 15) {
+        for y in [front, back] {
+            for l in [x, 60 - x - 4] { box(l, y, l + 4, y + 9, 1, 0, 7, dark) }
+        }
+    }
+    switch vehicle {
+    case .arrow:
+        prism(0, 1, rim, [(30, 2), (53, 54), (30, 45), (7, 54)])
+        prism(1, 7, body, [(30, 9), (47, 48), (30, 40), (13, 48)])
+    case .city:
+        box(15, 6, 45, 55, 9, 0, 1, rim)
+        wheels(13, 39)
+        box(18, 9, 42, 52, 5, 3, 10, body, side: 0.5, front: 1)
+        box(19.5, 22, 40.5, 50, 3, 10, 16, glass, side: 2.5, front: 7, back: 2)
+        box(22, 29, 38, 48, 3, 16, 17.5, body)
+    case .estate:
+        box(15, 1, 45, 59, 8, 0, 1, rim)
+        wheels(9, 42)
+        box(18, 4, 42, 56, 4, 3, 10, body, side: 0.5, front: 1)
+        box(19.5, 18, 40.5, 55, 2, 10, 16, glass, side: 2.5, front: 7, back: 2)
+        box(22, 25, 38, 53, 2, 16, 17.5, body)
+        for x in [23.0, 35] { box(x, 28, x + 2, 50, 0, 17.5, 19, rim) }
+    case .sport:
+        box(13, 2, 47, 57, 8, 0, 1, rim)
+        wheels(12, 38, 14)
+        prism(2, 8, body, [(25, 4), (35, 4), (40, 11), (41, 25), (39, 32), (44, 40), (43, 54), (17, 54), (16, 40), (21, 32), (19, 25), (20, 11)])
+        box(22, 23, 38, 44, 3, 8, 13, glass, side: 3, front: 8, back: 6)
+        box(25, 31, 35, 38, 2, 13, 14, shade)
+        for x in [20.0, 38] { box(x, 50, x + 2, 52, 0, 8, 11, dark) }
+        box(17, 49, 43, 54, 1, 11, 12.5, dark)
+    case .van:
+        box(14, 2, 46, 58, 7, 0, 1, rim)
+        wheels(9, 41, 14)
+        box(17, 5, 43, 55, 4, 3, 12, body)
+        box(18, 9, 42, 54, 3, 12, 18, glass, side: 1.5, front: 7)
+        box(19.5, 16, 40.5, 54, 3, 18, 21, body)
+        // The pop-up roof and its hatch are what make it a camper.
+        box(21, 24, 39, 46, 3, 21, 24, rim)
+        box(24, 27, 36, 35, 1, 24, 25, dark)
+    case .snail:
+        /// Twelve corners pass for round at this size.
+        func disc(_ r: Double, _ base: Double, _ top: Double, _ colour: UInt32) {
+            prism(base, top, colour, (0..<12).map { i -> (Double, Double) in
+                let a = Double(i) * .pi / 6
+                return (30 + r * cos(a), 36 + r * sin(a))
+            })
+        }
+        box(21, 8, 39, 58, 8, 0, 1, rim)
+        box(23, 10, 37, 56, 6, 1, 6, blend(Sign.blaze.light, Sign.sheet.light, 0.55))
+        disc(14, 6, 14, body)
+        disc(10.5, 14, 17, rim)
+        disc(8, 17, 19.5, body)
+        disc(3.5, 19.5, 21, rim)
+        for x in [24.0, 33] {
+            box(x + 1, 12, x + 2.5, 13.5, 0, 6, 13, dark)
+            box(x, 11, x + 3.5, 14.5, 1, 13, 16, dark)
+        }
+    }
+    return out
+}
+
+/// The square of 60 in the picture of 66: a body seen from the side stays inside it at every angle.
+private let FIT = 0.85
+
+/// The marker of a driver in three dimensions, its nose `yaw` degrees clockwise from the top of the screen, looked at
+/// `tilt` degrees from straight above. Drawn here and not as a body of the map: that one would vanish behind houses.
+/// The same pictures stand in the picker. All shapes are this project's own, no maker's design.
+func vehicleImage(_ vehicle: Vehicle, _ colour: VehicleColour, dark isDark: Bool, yaw: Double = 0, tilt: Double = 45) -> UIImage {
+    let sy = sin(yaw * .pi / 180), cy = cos(yaw * .pi / 180)
+    let st = sin(tilt * .pi / 180), ct = cos(tilt * .pi / 180)
+    /// On the ground: to the right of the screen and away from the viewer.
+    func ground(_ p: (Double, Double)) -> (Double, Double) {
+        let x = (p.0 - 30) * FIT, f = (30 - p.1) * FIT
+        return (x * cy + f * sy, f * cy - x * sy)
+    }
     return picture(66) { cg in
-        // Drawn in a square of 60; the margin keeps rim and shadow whole.
-        cg.translateBy(x: 3, y: 3)
-        /// Light rim and shadow first, then the body: it stays readable on light and on dark maps.
-        func hull(_ path: UIBezierPath, _ color: UIColor) {
-            shadowed(cg, blur: 6, alpha: 0.45) {
-                fill(path, rim)
-                stroke(path, rim, 5)
-            }
-            fill(path, color)
+        func face(_ colour: UInt32, _ corners: [((Double, Double), Double)]) {
+            fill(polygon(corners.map { p, z in (CGFloat(33 + p.0), CGFloat(33 - p.1 * ct - z * FIT * st)) }), UIColor(hex: colour))
         }
-        func wheels(_ front: CGFloat, _ back: CGFloat, _ x: CGFloat = 15) {
-            for y in [front, back] {
-                for l in [x, 60 - x - 4] { fill(box(l, y, l + 4, y + 9, 1.5), dark) }
-            }
+        let parts = vehicleParts(vehicle, body: vehicleTone(colour).hex(isDark)).map {
+            (part: $0, ring: $0.outline.map(ground), lid: $0.lid.map(ground))
         }
-        switch vehicle {
-        case .city:
-            wheels(16, 36)
-            hull(box(18, 11, 42, 50, 11), body)
-            fill(polygon([(22, 24), (38, 24), (36, 18), (24, 18)]), glass)
-            fill(box(21.5, 25.5, 38.5, 40, 4), shade)
-            fill(box(23, 41.5, 37, 45.5, 2), glass)
-        case .estate:
-            wheels(12, 39)
-            hull(box(18, 5, 42, 55, 8), body)
-            fill(polygon([(21.5, 23), (38.5, 23), (36, 17), (24, 17)]), glass)
-            fill(box(21.5, 24.5, 38.5, 46, 3), shade)
-            for x in [CGFloat(24), 34] { fill(box(x, 27, x + 2, 44, 1), rim) }
-            fill(box(23, 47.5, 37, 50.5, 1.5), glass)
-        case .sport:
-            wheels(13, 37, 14)
-            hull(polygon([(25, 5), (35, 5), (40, 12), (41, 25), (39, 32), (44, 40), (43, 53), (17, 53), (16, 40), (21, 32), (19, 25), (20, 12)]), body)
-            fill(polygon([(23, 32), (37, 32), (34, 24), (26, 24)]), glass)
-            fill(box(24, 33, 36, 40, 3), shade)
-            fill(polygon([(25, 41), (35, 41), (37, 45), (23, 45)]), glass)
-            fill(box(17.5, 48, 42.5, 52, 1.5), dark)
-        case .van:
-            wheels(11, 40, 14)
-            hull(box(17, 6, 43, 54, 6), body)
-            fill(box(21, 10, 39, 16, 2), glass)
-            // The pop-up roof and its hatch are what make it a camper.
-            fill(box(21, 20, 39, 42, 3), rim)
-            fill(box(24, 23, 36, 31, 1.5), dark)
-            fill(box(29.5, 23, 30.5, 31, 0), glass)
-            fill(box(26, 45, 34, 50, 1.5), shade)
-        case .snail:
-            let foot = UIColor(hex: blend(Sign.blaze.light, Sign.sheet.light, 0.55))
-            for x in [CGFloat(-1), 1] {
-                let feeler = UIBezierPath()
-                feeler.move(to: CGPoint(x: 30 + 3 * x, y: 14))
-                feeler.addLine(to: CGPoint(x: 30 + 9 * x, y: 5))
-                stroke(feeler, rim, 5)
-                stroke(feeler, dark, 2)
-                fill(circle(30 + 9 * x, 5, 2.6), dark)
+        func away(_ ring: [(Double, Double)]) -> Double { ring.reduce(0) { $0 + $1.1 } / Double(ring.count) }
+        // The rim first, then from the ground up, and of what stands side by side the farther one first.
+        let order = parts.prefix(1) + parts.dropFirst().sorted { ($0.part.base, -away($0.ring)) < ($1.part.base, -away($1.ring)) }
+        for (n, entry) in order.enumerated() {
+            let (part, ring, lid) = (entry.part, entry.ring, entry.lid)
+            // The farther walls first: the nearer ones and the lid paint over what is not seen.
+            let walls = ring.indices.map { ($0, ($0 + 1) % ring.count) }.sorted { ring[$0.0].1 + ring[$0.1].1 > ring[$1.0].1 + ring[$1.1].1 }
+            for (i, j) in walls {
+                // Flanks in more shade than front and back.
+                let side = abs(ring[j].1 - ring[i].1) / max(hypot(ring[j].0 - ring[i].0, ring[j].1 - ring[i].1), 0.01)
+                face(blend(part.colour, Sign.ink.light, 0.1 + 0.25 * side),
+                     [(ring[i], part.base), (ring[j], part.base), (lid[j], part.top), (lid[i], part.top)])
             }
-            hull(box(23, 10, 37, 56, 7), foot)
-            shadowed(cg, blur: 6, alpha: 0.45) { fill(circle(30, 36, 16), rim) }
-            fill(circle(30, 36, 14), body)
-            // The shell's spiral, from the inside out; degrees clockwise from three o'clock.
-            func arc(_ x: CGFloat, _ y: CGFloat, _ r: CGFloat, _ from: CGFloat, _ sweep: CGFloat) {
-                stroke(UIBezierPath(arcCenter: CGPoint(x: x, y: y), radius: r, startAngle: from * .pi / 180,
-                                    endAngle: (from + sweep) * .pi / 180, clockwise: true), rim, 2.2)
-            }
-            arc(30, 36, 9, 90, 270)
-            arc(32, 34, 7, 0, 180)
-            arc(30, 35, 5, 180, 200)
-        case .arrow:
-            break
+            let roof = { face(part.colour, lid.map { ($0, part.top) }) }
+            if n == 0 { shadowed(cg, blur: 3, alpha: 0.45, roof) } else { roof() }
         }
     }
 }

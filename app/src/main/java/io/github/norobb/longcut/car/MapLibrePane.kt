@@ -37,7 +37,7 @@ import io.github.norobb.longcut.map.SRC_ROUTES
 import io.github.norobb.longcut.map.SRC_TRAFFIC
 import io.github.norobb.longcut.map.Shot
 import io.github.norobb.longcut.map.Travel
-import io.github.norobb.longcut.map.VEHICLE
+import io.github.norobb.longcut.map.VehicleLook
 import io.github.norobb.longcut.map.camerasJson
 import io.github.norobb.longcut.map.drawnFrom
 import io.github.norobb.longcut.map.icons
@@ -101,6 +101,7 @@ class MapLibrePane(private val ctx: Context, private val dpi: Float = ctx.resour
     private var here: Fix? = null
     /** The vehicle image the style holds. */
     private var vehicle: Pair<Vehicle, VehicleColour>? = null
+    private var look: VehicleLook? = null
     /** So lange bleibt die Karte, wo sie von Hand hingeschoben wurde. */
     private var heldUntil = 0L
 
@@ -151,6 +152,7 @@ class MapLibrePane(private val ctx: Context, private val dpi: Float = ctx.resour
             m.uiSettings.apply { isLogoEnabled = false; isAttributionEnabled = false; isCompassEnabled = false }
             map = m
             m.addOnCameraIdleListener { coverage(m) }
+            m.addOnCameraMoveListener { turnVehicle(m) }
             load()
         }
         scope.launch {
@@ -294,6 +296,8 @@ class MapLibrePane(private val ctx: Context, private val dpi: Float = ctx.resour
         if (now - lastFrame >= FRAME_MS - 8) {
             lastFrame = now
             step(m, now)
+            // After the camera has moved: else a turn draws the vehicle twice a frame.
+            turnVehicle(m)
         }
         // While it is held, the camera has to find its way back by itself.
         if (!glide.still(now) || now < heldUntil || now - heldUntil < 1_000) wake()
@@ -325,6 +329,10 @@ class MapLibrePane(private val ctx: Context, private val dpi: Float = ctx.resour
         }
     }
 
+    private fun turnVehicle(m: MapLibreMap) {
+        look?.look(style ?: return, drawn?.bearing ?: m.cameraPosition.bearing, m.cameraPosition)
+    }
+
     /** Everything that does not move: routes, places, reports. Only what changed is written, and away from the screen's thread. */
     private fun draw() {
         val m = map ?: return
@@ -334,7 +342,8 @@ class MapLibrePane(private val ctx: Context, private val dpi: Float = ctx.resour
         if (vehicle != set.vehicle to set.vehicleColour) {
             vehicle = set.vehicle to set.vehicleColour
             val colors = if (dark) Night else Day
-            s.addImage(VEHICLE, vehicleBitmap(dpi, set.vehicle, vehicleColor(set.vehicleColour, colors), colors))
+            look = VehicleLook { yaw, tilt -> vehicleBitmap(dpi, set.vehicle, vehicleColor(set.vehicleColour, colors), colors, yaw, tilt) }
+            turnVehicle(m)
         }
         val g = state
         val done = drawnFrom(g?.view?.state?.m ?: 0.0, g?.session?.route?.lenM ?: 0.0)

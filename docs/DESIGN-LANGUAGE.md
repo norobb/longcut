@@ -8,7 +8,7 @@ Longcut is the opposite of a shortcut. The design comes from one real object: th
 | **Plate** | Sign with a pointed end | Route choice, next turn, primary action. The point always faces where you go. |
 | **Post** | Holds the plates | Vertical line that carries the plates in route choice, history and onboarding. |
 | **Blaze** | Paint mark on a tree or rock | Highlights on the route, progress marks, the three route kinds. |
-| **Track** | The path on the map | Route line. Thick and solid where it is beautiful, thin where it is ordinary. |
+| **Track** | The path on the map | Route line. Equally thick and solid along its whole length. |
 | **Ground** | Terrain | Quiet map and surfaces. Never competes with a plate. |
 
 A plate is used only for something that leads somewhere. Settings rows, dialogs and lists are plain ground. One screen has at most one group of plates.

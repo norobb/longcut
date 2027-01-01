@@ -50,6 +50,8 @@ import io.github.norobb.longcut.data.hoursOf
 import io.github.norobb.longcut.ui.place.localTime
 import io.github.norobb.longcut.ui.place.time
 import io.github.norobb.longcut.ui.place.zoneAt
+import io.github.norobb.longcut.map.running
+import io.github.norobb.longcut.map.cut
 import io.github.norobb.longcut.map.nearest
 import io.github.norobb.longcut.data.fixes
 import io.github.norobb.longcut.ui.clock
@@ -371,6 +373,8 @@ class GuideService : Service() {
                 avoid = app.store.settings().avoiding(session.profile),
             ),
             online = app.store.settings().onlineMap, country = s.session.to?.countryCode.orEmpty(),
+            // The old way up to where it is joined again may bend far off the straight line.
+            along = session.route.line.let { cut(it, running(it), session.state?.m ?: 0.0, from) },
         ).routes.firstOrNull()?.let { spliced(it, rest) to it.lenM }
     } catch (_: CoreError) {
         null

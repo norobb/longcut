@@ -376,14 +376,11 @@ private fun labels(c: MapColors, lang: String, s: Schema): List<Map<String, Any>
 }
 
 /**
- * Der Weg wie gemalt: Kontur immer gleich, der gelbe Kern wächst mit der Schönheit.
- * Auch gewöhnliche Strecken behalten einen gelben Kern, sonst verliert man den Weg beim Fahren aus den Augen.
+ * The way as painted: a yellow core with an edge, equally wide everywhere. Widths by beauty read as a fault.
  */
 private fun routes(c: MapColors): List<Map<String, Any>> {
     fun width(plus: Number) = e("interpolate", e("exponential", 1.4), e("zoom")) +
-        listOf(11 to 0.65, 15 to 1.0, 18 to 1.9).flatMap { (z, k) ->
-            listOf(z, e("*", k, e("+", plus, e("interpolate", e("linear"), e("get", "b"), 20, 3.0, 45, 5.0, 80, 10.0))))
-        }
+        listOf(11 to 0.65, 15 to 1.0, 18 to 1.9).flatMap { (z, k) -> listOf(z, k * (6 + plus.toDouble())) }
     fun line(id: String, role: String, color: Any, width: Any, opacity: Number = 1) = mapOf(
         "id" to id, "type" to "line", "source" to SRC_ROUTES, "filter" to e("==", e("get", "role"), role),
         "layout" to mapOf("line-cap" to "round", "line-join" to "round"),
@@ -469,9 +466,17 @@ private fun marks(c: MapColors): List<Map<String, Any>> = listOf(
     endpoint("start", c.me, c.light),
     endpoint("pin", c.alert, c.light),
     mapOf(
-        "id" to "m-me", "type" to "symbol", "source" to SRC_ME, "filter" to e("==", e("geometry-type"), "Point"),
+        "id" to "m-me", "type" to "symbol", "source" to SRC_ME, "filter" to e("all", e("==", e("geometry-type"), "Point"), e("!=", e("get", "icon"), VEHICLE)),
         "layout" to mapOf(
             "icon-image" to e("get", "icon"), "icon-rotate" to e("get", "bearing"), "icon-rotation-alignment" to "map",
+            "icon-allow-overlap" to true, "icon-ignore-placement" to true,
+        ),
+    ),
+    // The driven vehicle is a picture in three dimensions already turned and tilted, see [VehicleLook]: it stays upright.
+    mapOf(
+        "id" to "m-car", "type" to "symbol", "source" to SRC_ME, "filter" to e("==", e("get", "icon"), VEHICLE),
+        "layout" to mapOf(
+            "icon-image" to e("get", "icon"), "icon-rotation-alignment" to "viewport", "icon-pitch-alignment" to "viewport",
             "icon-allow-overlap" to true, "icon-ignore-placement" to true,
         ),
     ),

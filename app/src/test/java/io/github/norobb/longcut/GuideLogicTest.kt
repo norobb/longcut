@@ -159,7 +159,9 @@ class GuideLogicTest {
 
     @Test fun aLongWayIsJoinedAgainFurtherOnAfterAWrongTurn() {
         val long = listOf(east(0.0, 0.0), east(100_000.0, 0.0))
-        assertEquals(21_000.0, wayBackOn(long, east(11_000.0, 1000.0), 0.0, emptyList())!!, 100.0)
+        assertEquals(61_000.0, wayBackOn(long, east(11_000.0, 1000.0), 0.0, emptyList())!!, 100.0)
+        // Hardly anything left behind the joining point.
+        assertNull(wayBackOn(long, east(45_000.0, 1000.0), 10_000.0, emptyList()))
         // A stop still ahead is not skipped.
         assertEquals(15_000.0, wayBackOn(long, east(11_000.0, 1000.0), 0.0, listOf(east(15_000.0, 0.0)))!!, 100.0)
         // Far off, or little left: plan afresh.
