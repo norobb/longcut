@@ -17,8 +17,8 @@ struct Rule {
     /// Bit 0 = Monday.
     days: u8,
     holiday: bool,
-    /// Minutes after midnight, end up to 48:00; empty = closed.
-    spans: Vec<(u16, u16)>,
+    /// Minutes after midnight, end up to 48:00; empty = closed. `true` = maybe open, the end is not known.
+    spans: Vec<(u16, u16, bool)>,
     /// Appended with a comma: adds instead of replacing.
     add: bool,
 }
@@ -34,6 +34,7 @@ enum Tok {
     Comma,
     Semi,
     Colon,
+    Plus,
     Off,
     Always,
 }
@@ -91,6 +92,7 @@ fn lex(s: &str) -> Option<Vec<Tok>> {
                 b',' => out.push(Tok::Comma),
                 b';' => out.push(Tok::Semi),
                 b':' => out.push(Tok::Colon),
+                b'+' => out.push(Tok::Plus),
                 _ => return None,
             }
             i += 1;
@@ -161,16 +163,30 @@ fn parse(spec: &str) -> Option<Vec<Rule>> {
             Some(Tok::Off) => i += 1,
             Some(Tok::Always) => {
                 (r.holiday, i) = (true, i + 1);
-                r.spans.push((0, DAY as u16));
+                r.spans.push((0, DAY as u16, false));
             }
             Some(Tok::Time(_)) => loop {
-                let (Some(Tok::Time(a)), Some(Tok::Dash), Some(Tok::Time(b))) = (at(i), at(i + 1), at(i + 2)) else { return None };
-                let end = if b > a { b } else { b + DAY as u16 };
+                let Some(Tok::Time(a)) = at(i) else { return None };
+                // "11:00+" and "17:00-23:00+": how long it stays open is not said.
+                let (end, open_end) = if at(i + 1) == Some(Tok::Plus) {
+                    i += 2;
+                    (a, true)
+                } else {
+                    let (Some(Tok::Dash), Some(Tok::Time(b))) = (at(i + 1), at(i + 2)) else { return None };
+                    let plus = at(i + 3) == Some(Tok::Plus);
+                    i += 3 + usize::from(plus);
+                    (if b > a { b } else { b + DAY as u16 }, plus)
+                };
                 if a >= DAY as u16 || end - a > DAY as u16 {
                     return None;
                 }
-                r.spans.push((a, end));
-                i += 3;
+                if end > a {
+                    r.spans.push((a, end, false));
+                }
+                if open_end {
+                    // Unknown until 05:00 the next morning, and at least for five hours.
+                    r.spans.push((end, (end + 5 * 60).max(DAY as u16 + 5 * 60), true));
+                }
                 if at(i) == Some(Tok::Comma) && matches!(at(i + 1), Some(Tok::Time(_))) {
                     i += 1;
                 } else {
@@ -345,10 +361,10 @@ fn holiday(day: i64, country: &str, at: LatLon) -> Option<bool> {
     if yes { Some(true) } else if maybe { None } else { Some(false) }
 }
 
-/// Opening intervals of one day in minutes since 1970; `None` = unknown.
-fn day(rules: &[Rule], day: i64, country: &str, at: LatLon) -> Option<Vec<(i64, i64)>> {
+/// Opening intervals of one day in minutes since 1970, `true` = maybe open; `None` = unknown.
+fn day(rules: &[Rule], day: i64, country: &str, at: LatLon) -> Option<Vec<(i64, i64, bool)>> {
     // Without a holiday calendar a holiday rule cannot be applied, unless it says the same for every day.
-    if !CALENDARS.contains(&country) && rules.iter().any(|r| r.holiday && r.days != 0x7f && r.spans != [(0, DAY as u16)]) {
+    if !CALENDARS.contains(&country) && rules.iter().any(|r| r.holiday && r.days != 0x7f && r.spans != [(0, DAY as u16, false)]) {
         return None;
     }
     match holiday(day, country, at) {
@@ -359,11 +375,11 @@ fn day(rules: &[Rule], day: i64, country: &str, at: LatLon) -> Option<Vec<(i64, 
 }
 
 /// The intervals of one day, which is a public holiday (`special`) or not.
-fn hours_of(rules: &[Rule], day: i64, special: bool) -> Option<Vec<(i64, i64)>> {
+fn hours_of(rules: &[Rule], day: i64, special: bool) -> Option<Vec<(i64, i64, bool)>> {
     let (_, m, d) = civil(day);
     let md = m * 100 + d;
     let weekday = (day + 3).rem_euclid(7);
-    let mut out: Vec<(u16, u16)> = vec![];
+    let mut out: Vec<(u16, u16, bool)> = vec![];
     let mut applied = false;
     for r in rules {
         let in_range = |&(a, b): &(u16, u16)| if a <= b { (a..=b).contains(&md) } else { md >= a || md <= b };
@@ -386,7 +402,7 @@ fn hours_of(rules: &[Rule], day: i64, special: bool) -> Option<Vec<(i64, i64)>> 
         return None;
     }
     let base = day * DAY;
-    Some(out.iter().map(|&(a, b)| (base + i64::from(a), base + i64::from(b))).collect())
+    Some(out.iter().map(|&(a, b, maybe)| (base + i64::from(a), base + i64::from(b), maybe)).collect())
 }
 
 /// Word, altitude of the sun, rising.
@@ -430,7 +446,8 @@ fn look(spec: &str, unix: i64, tz_s: i32, country: &str, at: LatLon, ahead: i64)
         Some(rules) => day(rules, d, country, at),
         None => day(&by_sun(&spec, d, tz_s, at)?, d, country, at),
     }).collect();
-    let mut spans: Vec<(i64, i64)> = days.iter().flatten().flatten().copied().collect();
+    let (maybe, sure): (Vec<_>, Vec<_>) = days.iter().flatten().flatten().copied().partition(|s| s.2);
+    let mut spans: Vec<(i64, i64)> = sure.iter().map(|s| (s.0, s.1)).collect();
     spans.sort_unstable();
     let mut merged: Vec<(i64, i64)> = vec![];
     for (a, b) in spans {
@@ -442,12 +459,14 @@ fn look(spec: &str, unix: i64, tz_s: i32, country: &str, at: LatLon, ahead: i64)
     let open = merged.iter().find(|s| s.0 <= now && now < s.1);
     // If today is unknown, only a night from yesterday counts; if yesterday is unknown, the
     // early hours are open as long as today says nothing.
-    if open.is_none() && (days[1].is_none() || days[0].is_none() && now - today * DAY < 6 * 60) {
+    let unsure = |t: i64| maybe.iter().any(|s| s.0 <= t && t < s.1);
+    if open.is_none() && (unsure(now) || days[1].is_none() || days[0].is_none() && now - today * DAY < 6 * 60) {
         return UNKNOWN;
     }
     let change = match open {
-        Some(s) => Some(s.1).filter(|end| *end < (today + ahead) * DAY),
-        None => merged.iter().map(|s| s.0).find(|start| *start > now),
+        // Closing time is no news if it may stay open after it.
+        Some(s) => Some(s.1).filter(|end| *end < (today + ahead) * DAY && !unsure(*end)),
+        None => merged.iter().map(|s| s.0).chain(maybe.iter().map(|s| s.0)).filter(|start| *start > now).min(),
     };
     // An unknown day in between (or right at the change) makes the time worthless.
     let change = change.filter(|c| (today + 1..=c.div_euclid(DAY)).all(|d| days[(d - today + 1) as usize].is_some()));
@@ -521,6 +540,31 @@ mod tests {
         check("Mo-Su 18:00-26:00", at(2026, 12, 15, 1, 30), O, "2026-12-15T02:00");
         // A closing day afterwards leaves yesterday's night standing.
         check("Mo-Su 20:00-03:00; Tu off", at(2026, 12, 15, 1, 0), O, "2026-12-15T03:00");
+    }
+
+    /// "+": certainly open as far as it says, then unknown until the morning, never guessed.
+    #[test]
+    fn open_end() {
+        // 2026-12-14 is a Monday.
+        let mo = |h, m| at(2026, 12, 14, h, m);
+        let tu = |h, m| at(2026, 12, 15, h, m);
+        let bare = "Mo 11:00+";
+        check(bare, mo(9, 0), C, "2026-12-14T11:00");
+        check(bare, mo(11, 0), U, "");
+        check(bare, tu(4, 59), U, "");
+        check(bare, tu(5, 0), C, "2026-12-21T11:00");
+        let range = "Mo-Su 17:00-23:00+";
+        check(range, mo(12, 0), C, "2026-12-14T17:00");
+        // Nobody knows that it closes at eleven.
+        check(range, mo(18, 0), O, "");
+        check(range, mo(23, 0), U, "");
+        check(range, tu(4, 0), U, "");
+        check(range, tu(6, 0), C, "2026-12-15T17:00");
+        check("Mo 11:00-14:00,18:00+", mo(12, 0), O, "2026-12-14T14:00");
+        check("Mo 11:00-14:00+,18:00-20:00", mo(19, 0), O, "");
+        check("Mo 22:00-06:00+", tu(7, 0), U, "");
+        check("Mo-Su 11:00+; Mo off", mo(12, 0), C, "2026-12-15T11:00");
+        check("Mo 09:00-sunset+", mo(10, 0), O, "");
     }
 
     #[test]
@@ -625,7 +669,7 @@ mod tests {
     #[test]
     fn anything_else_is_unknown() {
         for s in [
-            "", "Mo-Fr", "09:00+", "Mo-Fr 09:00-18:00+", "(sunrise+01:00)-sunset", "Mo-Fr 09:00-sunset+", "sunset", "09:00-sunset-00:30", "\"nach Vereinbarung\"",
+            "", "Mo-Fr", "(sunrise+01:00)-sunset", "sunrise+01:00-sunset", "Mo-Fr 09:00+18:00", "+", "09:00-18:00++", "sunset", "09:00-sunset-00:30", "\"nach Vereinbarung\"",
             "Mo-Fr 09:00-18:00 \"Küche bis 17 Uhr\"", "Su[1] 10:00-12:00", "week 1-10 Mo 10:00-12:00", "2026 Mo 10:00-12:00",
             "Mo-Fr 09:00-18:00 || Sa 10:00-12:00", "SH off", "by appointment", "Mo-Fr 25:99-26:00", "24/8", "Mo-Fr 09-18",
             "Mo-Fr 09:00", "Mo- 09:00-18:00", "Apr- 09:00-18:00", ";;;", ",", "Mo-Fr 09:00-18:00,", "💥", "Mo 99999:00-1:00",
