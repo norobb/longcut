@@ -147,6 +147,26 @@ test('what can be avoided: the switches, by way of travelling, known to the core
   assert.ok(routes.length);
 });
 
+test('a pasted link is a trip, a point or nothing special', () => {
+  const q = (text) => L.pasted(text)?.q;
+  assert.deepEqual(L.pasted('Look: https://norobb.github.io/longcut/go/#AbC_-9 tonight'), { code: 'AbC_-9' });
+  assert.deepEqual(L.pasted('longcut://go/#xyz'), { code: 'xyz' });
+  assert.equal(q('geo:40.75,-73.98'), '40.750000, -73.980000');
+  assert.equal(q('geo:40.75,-73.98,12;u=5?z=3'), '40.750000, -73.980000');
+  assert.equal(q('geo:0,0?q=38.84,0.1(Bar%20Sol)'), '38.840000, 0.100000');
+  assert.equal(q('geo:0,0?q=Carrer+Major+1%2C+D%C3%A9nia'), 'Carrer Major 1, Dénia');
+  assert.equal(q('https://www.google.com/maps/@40.75,-73.98,15z'), '40.750000, -73.980000');
+  // The pin of the place, not the middle of the view.
+  assert.equal(q('https://www.google.es/maps/place/Castell/@38.9,0.2,17z/data=!3d38.8408!4d0.1057'), '38.840800, 0.105700');
+  assert.equal(q('https://maps.google.com/?q=38.84,0.1'), '38.840000, 0.100000');
+  assert.equal(q('https://www.google.com/maps/dir/38.1,0.1/38.2,0.2/@38.9,0.9,10z'), '38.200000, 0.200000');
+  assert.equal(q('https://www.openstreetmap.org/?mlat=38.84&mlon=0.1#map=18/38.9/0.2'), '38.840000, 0.100000');
+  assert.equal(q('https://www.openstreetmap.org/#map=18/38.84/0.1'), '38.840000, 0.100000');
+  for (const text of ['Carrer Major 1', '40.75, -73.98', 'geo:0,0', 'geo:95.0,0.0', 'https://maps.app.goo.gl/AbCd', 'https://example.org/@40.75,-73.98', 'https://norobb.github.io/longcut/go/', 'https://www.google.com/maps/search/cafe/@40.75,-73.98,15z', 'https://www.google.com.evil.example/maps/@40.75,-73.98']) {
+    assert.equal(L.pasted(text), null, text);
+  }
+});
+
 test('both languages say the same things', () => {
   const keys = (o) => Object.entries(o).flatMap(([k, v]) => (v && typeof v === 'object' && !Array.isArray(v) ? keys(v).map((x) => `${k}.${x}`) : [k])).sort();
   assert.deepEqual(keys(go.de), keys(go.en));

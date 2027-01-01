@@ -259,5 +259,51 @@ export function gpx(route, title, hide, generic) {
 const ONLY = { toll: ['car'], motorway: ['car'], stairs: ['foot', 'bike', 'scooter'] };
 export const avoidable = (feature, profile) => ONLY[feature]?.includes(profile) ?? true;
 
+// ---- A link pasted into the search, as in geo/GeoLink.kt and data/PlacesFile.kt of the app ----
+
+const TRIP = /(?:longcut:\/\/go\/?|https:\/\/norobb\.github\.io\/longcut\/go\/?(?:index\.html)?)(?:\?[^#\s]*)?#([A-Za-z0-9_-]+)/i;
+const TLD = '(?:com|cat|(?:com?\\.)?[a-z]{2})';
+const MAPS = new RegExp(`^https?://(?:(?:www\\.)?google\\.${TLD}/maps|maps\\.google\\.${TLD}|maps\\.apple(?:\\.com)?|(?:www\\.)?openstreetmap\\.org)(?=[/?#]|$)`, 'i');
+const NUM = '(-?\\d{1,3}\\.\\d+)';
+/** In the order of how exactly they name the place: its own pin or marker, a query, the middle of the view. */
+const PLACE = [`!3d${NUM}!4d${NUM}`, `[?&]mlat=${NUM}&mlon=${NUM}`, `[?&/](?:q|query|ll|destination|daddr|search|viewpoint)[=/](?:loc:)?${NUM},\\+?\\s?${NUM}`].map((r) => new RegExp(r));
+const VIEW = [`(?:/@|[?&]center=)${NUM},${NUM}`, `#map=[\\d.]+/${NUM}/${NUM}`].map((r) => new RegExp(r));
+const PAIR = /^\s*([+-]?\d+(?:\.\d+)?)\s*,\s*([+-]?\d+(?:\.\d+)?)\s*$/;
+
+const onEarth = (m) => (m && Math.abs(m[1]) <= 90 && Math.abs(m[2]) <= 180 ? `${(+m[1]).toFixed(6)}, ${(+m[2]).toFixed(6)}` : null);
+
+/** The point a Google, Apple or OpenStreetMap link names itself, as "lat, lon"; short links hold none and are not followed. */
+function linkPoint(link) {
+  let s = link;
+  try { s = decodeURIComponent(link); } catch { /* a stray % */ }
+  const way = s.split('/maps/dir/')[1]?.split('?')[0].split('/').filter((x) => x && !/^(@|am=|data=)/.test(x));
+  const last = onEarth(way?.at(-1)?.match(PAIR));
+  if (last) return last;
+  // The view of a search or of a way shows where one looked, not the place.
+  const looked = way || s.includes('/maps/search/') || /[?&]q(uery)?=/.test(s);
+  for (const r of looked ? PLACE : [...PLACE, ...VIEW]) {
+    const at = onEarth(s.match(r));
+    if (at) return at;
+  }
+  return null;
+}
+
+/** A pasted trip link as `{ code }`, a `geo:` or map link as `{ q }` to search for; null for anything else. */
+export function pasted(text) {
+  const code = text.match(TRIP)?.[1];
+  if (code) return { code };
+  const geo = text.match(/^geo:([^?]*)(?:\?(.*))?$/i);
+  if (geo) {
+    const q = new URLSearchParams(geo[2]).get('q')?.trim();
+    if (q) return { q: onEarth(q.replace(/\(.*\)$/s, '').match(PAIR)) ?? q.slice(0, 200) };
+    const at = onEarth(geo[1].split(';')[0].split(',').slice(0, 2).join(',').match(PAIR));
+    // 0,0 is only the placeholder in front of a search.
+    return at && at !== '0.000000, 0.000000' ? { q: at } : null;
+  }
+  const link = text.match(/https?:\/\/\S+/)?.[0];
+  const at = link && MAPS.test(link) ? linkPoint(link) : null;
+  return at ? { q: at } : null;
+}
+
 /** The title of the issue that asks for a map; the beginning is PREFIX in tools/requests.mjs. */
 export const mapRequestTitle = (town) => `Map request: ${town}`;

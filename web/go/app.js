@@ -424,7 +424,17 @@ function cancelSearch() {
 
 async function search(input, submit = false) {
   cancelSearch();
-  const q = input.value.trim(), token = searching;
+  const typed = input.value.trim(), token = searching;
+  const link = L.pasted(typed);
+  if (link?.code) {
+    input.value = '';
+    // The same link again changes no address.
+    if (location.hash.slice(1) === link.code) fromHash();
+    else location.hash = link.code;
+    return;
+  }
+  // Only here the length is cut: a pasted link is longer than any address.
+  const q = link?.q ?? typed.slice(0, 200);
   if (q.length < 2) return;
   const center = map?.map.getCenter();
   const other = ends[input.id === 'from' ? 'to' : 'from'];
