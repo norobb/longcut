@@ -958,10 +958,11 @@ final class AppModel {
             return true
         }
         guard let target = parseGeo(s.trimmingCharacters(in: .whitespacesAndNewlines)) else { return false }
-        path = []
         // Here too: going on with guidance closes the plan.
         Task {
             await goOn()
+            // In one turn with what follows: a search page that stays open keeps the text handed to it.
+            path = []
             if let at = target.at {
                 if let name = target.text { goTo(Hit(name: name, kind: "point", at: at)) } else { goTo(at) }
             } else {
