@@ -216,39 +216,153 @@ fn easter(y: i64) -> (u16, u16) {
     ((n / 31) as u16, (n % 31 + 1) as u16)
 }
 
-/// shortcut: only the nationwide days and the usual ones of the two starting regions (Hamburg, València);
-/// local festivals are missing. More only with a holiday list per region in the package.
-fn holiday(day: i64, country: &str) -> bool {
+/// Days since 1970, the inverse of `civil`.
+fn days(y: i64, m: u16, d: u16) -> i64 {
+    let y = y - i64::from(m <= 2);
+    let (era, yoe) = (y.div_euclid(400), y.rem_euclid(400));
+    let doy = (153 * i64::from((m + 9) % 12) + 2) / 5 + i64::from(d) - 1;
+    era * 146_097 + yoe * 365 + yoe / 4 - yoe / 100 + doy - 719_468
+}
+
+/// Countries with a calendar below. Turkey has lunar holidays and stays out.
+const CALENDARS: [&str; 10] = ["CZ", "DE", "ES", "FR", "GB", "IT", "NL", "PL", "PT", "US"];
+
+/// Is `day` a public holiday at `at`? `None` = only in parts of the country or not every year, and the place does
+/// not tell. Regions are rough boxes that lie inside them.
+///
+/// Sources, read 2027-01-01: BOE-A-2026-21254 (Spain 2027), gov.uk/bank-holidays, opm.gov (US federal), the
+/// Wikipedia lists "Public holidays in …" for the others.
+///
+/// shortcut: town festivals are missing (Madrid, Barcelona, Lisbon, Augsburg, Italian patron saints), and Brandenburg's
+/// Easter and Whit Sunday; more only with a holiday list per region in the package.
+fn holiday(day: i64, country: &str, at: LatLon) -> Option<bool> {
     let (y, m, d) = civil(day);
-    let (em, ed) = easter(y);
-    // Days since Easter Sunday, counted over the year of the day.
-    let since = (0..=60).chain(-3..0).find(|k| {
-        let (_, mm, dd) = civil(day - k);
-        (mm, dd) == (em, ed)
-    });
     let md = (m, d);
-    let everywhere = matches!(md, (1, 1) | (12, 25));
-    everywhere
-        || match country {
-            "DE" => matches!(md, (5, 1) | (10, 3) | (10, 31) | (12, 26)) || matches!(since, Some(-2 | 1 | 39 | 50)),
-            "ES" => {
-                matches!(md, (1, 6) | (3, 19) | (5, 1) | (8, 15) | (10, 9) | (10, 12) | (11, 1) | (12, 6) | (12, 8))
-                    || matches!(since, Some(-2 | 1))
-            }
-            _ => false,
+    let (em, ed) = easter(y);
+    let since = day - days(y, em, ed);
+    // 0 = Monday.
+    let weekday = (day + 3).rem_euclid(7);
+    let (mon, tue) = (weekday == 0, weekday == 1);
+    let inside = |s: f64, w: f64, n: f64, e: f64| (s..=n).contains(&at[0]) && (w..=e).contains(&at[1]);
+    // Certainly one, or possibly one.
+    let (yes, maybe) = match country {
+        "DE" => {
+            // Schleswig-Holstein, Hamburg, Bremen and the north of Lower Saxony: 31 October and no other state day.
+            let north = inside(53.0, 8.0, 54.9, 10.55);
+            let state = matches!(md, (1, 6) | (3, 8) | (8, 15) | (9, 20) | (10, 31) | (11, 1))
+                || since == 60
+                // Day of Repentance and Prayer (Saxony): the Wednesday before 23 November.
+                || m == 11 && weekday == 2 && (16..=22).contains(&d)
+                // Berlin, once.
+                || (y, m, d) == (2028, 6, 17);
+            let all = matches!(md, (1, 1) | (5, 1) | (10, 3) | (12, 25) | (12, 26)) || matches!(since, -2 | 1 | 39 | 50);
+            (all || north && md == (10, 31), !north && state)
         }
+        "ES" => {
+            let national = |md| matches!(md, (1, 1) | (1, 6) | (5, 1) | (8, 15) | (10, 12) | (11, 1) | (12, 6) | (12, 8) | (12, 25));
+            // A national day on a Sunday is moved to Monday by some communities in some years.
+            let moved = mon && {
+                let (_, m, d) = civil(day - 1);
+                national((m, d))
+            };
+            let (own, some) = if inside(40.75, 0.8, 42.4, 3.35) {
+                // Catalonia
+                (since == 1 || matches!(md, (6, 24) | (9, 11) | (12, 26)), false)
+            } else if inside(38.0, -0.85, 39.8, 0.6) || inside(39.8, -0.4, 40.5, 0.6) {
+                // Valencian Community
+                (since == 1 || matches!(md, (3, 19) | (10, 9)), md == (6, 24))
+            } else if inside(40.15, -3.95, 40.8, -3.33) {
+                // Community of Madrid
+                (since == -3 || md == (5, 2), matches!(md, (3, 19) | (7, 25)))
+            } else {
+                let any = matches!(md, (2, 28) | (3, 1) | (3, 19) | (4, 23) | (5, 2) | (5, 17) | (5, 30) | (5, 31) | (6, 9)
+                    | (6, 13) | (6, 24) | (7, 25) | (7, 28) | (8, 5) | (9, 2) | (9, 8) | (9, 11) | (9, 15) | (10, 7) | (10, 9)
+                    | (10, 11) | (12, 3) | (12, 26));
+                (false, any || matches!(since, -3 | 1 | 60))
+            };
+            (national(md) || since == -2 || own, some || moved)
+        }
+        "FR" => {
+            let overseas = !inside(41.0, -5.5, 51.2, 9.8);
+            // Good Friday and 26 December: Alsace, Moselle and some overseas.
+            let alsace = (overseas || inside(47.4, 5.9, 49.6, 8.3)) && (since == -2 || md == (12, 26));
+            let abolition = overseas && (since == -24 || matches!(md, (4, 27) | (5, 22) | (5, 27) | (5, 28) | (6, 10) | (10, 9) | (12, 20)));
+            let all = matches!(md, (1, 1) | (5, 1) | (5, 8) | (7, 14) | (8, 15) | (11, 1) | (11, 11) | (12, 25)) || matches!(since, 1 | 39 | 50);
+            (all, alsace || abolition)
+        }
+        "IT" => {
+            let all = matches!(md, (1, 1) | (1, 6) | (4, 25) | (5, 1) | (6, 2) | (8, 15) | (11, 1) | (12, 8) | (12, 25) | (12, 26));
+            // South Tyrol has Whit Monday.
+            (all || since == 1 || y >= 2026 && md == (10, 4), since == 50 && inside(46.2, 10.35, 47.1, 12.5))
+        }
+        "NL" => {
+            // King's Day moves to Saturday when the 27th is a Sunday.
+            let king = md == (4, 27) && weekday != 6 || md == (4, 26) && weekday == 5;
+            (king || matches!(md, (1, 1) | (12, 25) | (12, 26)) || matches!(since, 0 | 1 | 39 | 49 | 50), since == -2 || md == (5, 5))
+        }
+        "PT" => {
+            let all = matches!(md, (1, 1) | (4, 25) | (5, 1) | (6, 10) | (8, 15) | (10, 5) | (11, 1) | (12, 1) | (12, 8) | (12, 25));
+            // Carnival is optional; Madeira and the Azores have days of their own.
+            let islands = at[1] < -12.0 && (matches!(md, (4, 2) | (7, 1) | (12, 26)) || since == 50);
+            (all || matches!(since, -2 | 0 | 60), since == -47 || islands)
+        }
+        "PL" => {
+            let all = matches!(md, (1, 1) | (1, 6) | (5, 1) | (5, 3) | (8, 15) | (11, 1) | (11, 11) | (12, 25) | (12, 26));
+            (all || y >= 2025 && md == (12, 24) || matches!(since, 0 | 1 | 49 | 60), false)
+        }
+        "CZ" => {
+            let all = matches!(md, (1, 1) | (5, 1) | (5, 8) | (7, 5) | (7, 6) | (9, 28) | (10, 28) | (11, 17) | (12, 24) | (12, 25) | (12, 26));
+            (all || matches!(since, -2 | 1), false)
+        }
+        "GB" => {
+            let all = matches!(md, (1, 1) | (12, 25) | (12, 26)) || since == -2 || mon && m == 5 && (d <= 7 || d >= 25);
+            // The days of only Scotland, England, Wales or Northern Ireland, and the substitutes for weekends.
+            let some = matches!(md, (1, 2) | (3, 17) | (7, 12) | (11, 30))
+                || since == 1
+                || mon && m == 8 && (d <= 7 || d >= 25)
+                || (mon || tue) && matches!(md, (12, 27) | (12, 28) | (1, 3) | (1, 4))
+                || mon && matches!(md, (12, 1) | (12, 2) | (3, 18) | (3, 19) | (7, 13) | (7, 14));
+            (all, some)
+        }
+        "US" => {
+            let thanksgiving = m == 11 && weekday == 3 && (22..=28).contains(&d);
+            let all = matches!(md, (1, 1) | (7, 4) | (12, 25)) || mon && (m == 5 && d >= 25 || m == 9 && d <= 7) || thanksgiving;
+            // Federal or state days on which many shops open as usual, and the day off for a weekend holiday.
+            let fixed = |md| matches!(md, (1, 1) | (6, 19) | (7, 4) | (11, 11) | (12, 25));
+            let observed = weekday == 4 && { let (_, m, d) = civil(day + 1); fixed((m, d)) } || mon && { let (_, m, d) = civil(day - 1); fixed((m, d)) };
+            let some = fixed(md)
+                || observed
+                || matches!(md, (2, 12) | (3, 31))
+                || since == -2
+                || mon && (matches!(m, 1 | 2) && (15..=21).contains(&d) || m == 10 && (8..=14).contains(&d))
+                // Election Day and the Friday after Thanksgiving.
+                || tue && m == 11 && (2..=8).contains(&d)
+                || weekday == 4 && m == 11 && (23..=29).contains(&d);
+            (all, some)
+        }
+        _ => (matches!(md, (1, 1) | (12, 25)), false),
+    };
+    if yes { Some(true) } else if maybe { None } else { Some(false) }
 }
 
 /// Opening intervals of one day in minutes since 1970; `None` = unknown.
-fn day(rules: &[Rule], day: i64, country: &str) -> Option<Vec<(i64, i64)>> {
+fn day(rules: &[Rule], day: i64, country: &str, at: LatLon) -> Option<Vec<(i64, i64)>> {
     // Without a holiday calendar a holiday rule cannot be applied, unless it says the same for every day.
-    if !matches!(country, "DE" | "ES") && rules.iter().any(|r| r.holiday && r.days != 0x7f && r.spans != [(0, DAY as u16)]) {
+    if !CALENDARS.contains(&country) && rules.iter().any(|r| r.holiday && r.days != 0x7f && r.spans != [(0, DAY as u16)]) {
         return None;
     }
+    match holiday(day, country, at) {
+        Some(special) => hours_of(rules, day, special),
+        // Maybe a holiday: only what holds either way is known.
+        None => hours_of(rules, day, true).filter(|h| hours_of(rules, day, false).as_ref() == Some(h)),
+    }
+}
+
+/// The intervals of one day, which is a public holiday (`special`) or not.
+fn hours_of(rules: &[Rule], day: i64, special: bool) -> Option<Vec<(i64, i64)>> {
     let (_, m, d) = civil(day);
     let md = m * 100 + d;
     let weekday = (day + 3).rem_euclid(7);
-    let special = holiday(day, country);
     let mut out: Vec<(u16, u16)> = vec![];
     let mut applied = false;
     for r in rules {
@@ -313,8 +427,8 @@ fn look(spec: &str, unix: i64, tz_s: i32, country: &str, at: LatLon, ahead: i64)
     let today = now.div_euclid(DAY);
     // Yesterday because of the nights, the days ahead for the next change.
     let days: Vec<_> = (today - 1..=today + ahead).map(|d| match &fixed {
-        Some(rules) => day(rules, d, country),
-        None => day(&by_sun(&spec, d, tz_s, at)?, d, country),
+        Some(rules) => day(rules, d, country, at),
+        None => day(&by_sun(&spec, d, tz_s, at)?, d, country, at),
     }).collect();
     let mut spans: Vec<(i64, i64)> = days.iter().flatten().flatten().copied().collect();
     spans.sort_unstable();
@@ -371,9 +485,11 @@ mod tests {
         assert_eq!((easter(2026), easter(2027), easter(2038)), ((4, 5), (3, 28), (4, 25)));
         // Good Friday, Easter Monday, Ascension 2026.
         for (m, d) in [(4, 3), (4, 6), (5, 14), (5, 25)] {
-            assert!(holiday(at(2026, m, d, 0, 0) / 86400, "DE"), "{m}-{d}");
+            assert_eq!(holiday(at(2026, m, d, 0, 0) / 86400, "DE", HAMBURG), Some(true), "{m}-{d}");
         }
-        assert!(!holiday(at(2026, 4, 2, 0, 0) / 86400, "DE") && !holiday(at(2026, 5, 14, 0, 0) / 86400, "ES"));
+        assert_eq!(holiday(at(2026, 4, 2, 0, 0) / 86400, "DE", HAMBURG), Some(false));
+        assert_eq!(holiday(at(2026, 5, 14, 0, 0) / 86400, "ES", HAMBURG), Some(false));
+        assert!((-1000..40_000).step_by(7).all(|z| { let (y, m, d) = civil(z); days(y, m, d) == z }));
     }
 
     #[test]
@@ -431,10 +547,59 @@ mod tests {
         // On the day before: the change behind the unknown day is not claimed.
         check("Mo-Sa 09:00-20:00", at(2026, 12, 24, 21, 0), C, "");
         // In a country without a calendar every holiday rule is unknown.
-        assert_eq!(status("Mo-Fr 09:00-17:00; PH off", at(2026, 7, 6, 12, 0), 0, "US", HAMBURG).0, U);
+        assert_eq!(status("Mo-Fr 09:00-17:00; PH off", at(2026, 7, 6, 12, 0), 0, "TR", HAMBURG).0, U);
         // Where it says the same for all days, none is needed.
         let park = |h| status("Mo-Su,PH 08:00-20:00", at(2026, 7, 14, h, 0), 0, "FR", HAMBURG).0;
         assert_eq!((park(12), park(21)), (O, C));
+    }
+
+    /// `Y` = holiday, `N` = none, `?` = depends on where one is or on the year.
+    fn days_are(country: &str, place: LatLon, y: i64, list: &str) {
+        for item in list.split_whitespace() {
+            let (md, want) = item.split_once('=').unwrap();
+            let (m, d) = md.split_once('-').unwrap();
+            let got = holiday(at(y, m.parse().unwrap(), d.parse().unwrap(), 0, 0) / 86400, country, place);
+            assert_eq!(match got { Some(true) => "Y", Some(false) => "N", None => "?" }, want, "{country} {place:?} {y}-{md}");
+        }
+    }
+
+    const BARCELONA: LatLon = [41.39, 2.17];
+    const MADRID: LatLon = [40.42, -3.70];
+    const DENIA: LatLon = [38.84, 0.11];
+    const MUNICH: LatLon = [48.14, 11.58];
+
+    #[test]
+    fn holidays_of_the_place() {
+        // The official Spanish calendar 2027 (BOE-A-2026-21254).
+        days_are("ES", BARCELONA, 2027, "1-6=Y 3-25=N 3-26=Y 3-29=Y 6-24=Y 9-11=Y 10-9=N 3-19=N 12-6=Y");
+        days_are("ES", MADRID, 2027, "3-19=? 3-25=Y 3-29=N 5-2=Y 6-24=N 8-16=? 10-9=N 9-11=N");
+        days_are("ES", DENIA, 2027, "3-19=Y 3-25=N 3-29=Y 6-24=? 10-9=Y 9-11=N 12-8=Y");
+        // Elsewhere in Spain a day of some community stays open to doubt.
+        days_are("ES", [37.39, -5.99], 2027, "3-1=? 3-25=? 10-9=? 10-12=Y 4-14=N");
+        days_are("DE", HAMBURG, 2027, "1-6=N 5-27=N 10-31=Y 11-1=N 5-6=Y");
+        days_are("DE", MUNICH, 2027, "1-6=? 3-8=? 5-27=? 8-15=? 10-31=? 11-1=? 11-17=? 10-3=Y 12-26=Y 7-6=N");
+        days_are("FR", [48.86, 2.35], 2027, "3-26=N 3-29=Y 5-8=Y 5-6=Y 5-17=Y 7-14=Y 11-11=Y 12-26=N");
+        days_are("FR", [48.58, 7.75], 2027, "3-26=? 12-26=?");
+        days_are("IT", [44.13, 9.72], 2027, "4-25=Y 6-2=Y 10-4=Y 3-29=Y 5-17=N");
+        days_are("NL", [52.37, 4.90], 2027, "4-27=Y 5-5=? 3-26=? 3-29=Y 5-17=Y");
+        days_are("NL", [52.37, 4.90], 2025, "4-26=Y 4-27=N");
+        days_are("PT", [38.72, -9.14], 2027, "2-9=? 3-26=Y 5-27=Y 6-10=Y 10-5=Y 6-13=N 12-26=N");
+        days_are("PL", [50.06, 19.94], 2027, "5-3=Y 5-27=Y 11-11=Y 12-24=Y");
+        days_are("CZ", [50.08, 14.43], 2027, "3-26=Y 5-8=Y 7-6=Y 11-17=Y 12-24=Y 6-2=N");
+        days_are("GB", [55.95, -3.19], 2027, "1-1=Y 1-4=? 3-26=Y 3-29=? 5-3=Y 5-31=Y 8-2=? 8-30=? 11-30=? 12-27=? 12-28=? 7-6=N");
+        days_are("US", [40.71, -74.0], 2027, "1-18=? 2-15=? 5-31=Y 6-18=? 7-4=Y 7-5=? 9-6=Y 10-11=? 11-11=? 11-25=Y 11-26=? 12-24=? 7-6=N");
+
+        let shop = "Mo-Sa 09:00-18:00; PH off";
+        let ask = |spec, country, place, t| status(spec, t, 0, country, place).0;
+        assert_eq!(ask(shop, "ES", BARCELONA, at(2027, 6, 24, 12, 0)), C);
+        assert_eq!(ask(shop, "ES", MADRID, at(2027, 10, 9, 12, 0)), O);
+        assert_eq!(ask(shop, "DE", MUNICH, at(2027, 1, 6, 12, 0)), U);
+        assert_eq!(ask(shop, "DE", HAMBURG, at(2027, 1, 6, 12, 0)), O);
+        // Where both ways give the same day, the answer is known after all, as on this Sunday.
+        assert_eq!(ask(shop, "DE", MUNICH, at(2027, 10, 31, 12, 0)), C);
+        assert_eq!(ask("Mo-Su,PH 09:00-18:00", "DE", MUNICH, at(2027, 1, 6, 12, 0)), O);
+        assert_eq!(ask("Mo-Fr 09:00-18:00; PH off", "FR", HAMBURG, at(2027, 7, 6, 12, 0)), O);
+        assert_eq!(ask("Mo-Sa 09:00-20:00; Su off; PH off", "NL", HAMBURG, at(2027, 7, 6, 12, 0)), O);
     }
 
     #[test]
