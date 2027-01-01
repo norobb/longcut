@@ -14,6 +14,7 @@ import Foundation
 @MainActor struct AppTrips: CarTrips {
     let core: Core
     let store: Store
+    let live: (any LiveFeed)?
     /// A fresh position, and the last known one.
     let position: @MainActor () async -> LatLon?
     let last: @MainActor () -> LatLon?
@@ -37,15 +38,23 @@ import Foundation
     }
 
     func routes(from: LatLon, to: Hit?, roundMin: Int?) async throws -> [Route] {
+        let first = try await ask(from, to, roundMin, [])
+        // As on the phone: once more with the traffic along the ways found; the first ones stay if that brings nothing.
+        // shortcut: the car shows them only afterwards (the sources get 15 s); show the first at once if that is too long a wait.
+        let better = try? await withTraffic(live, store.settings, .car, first) { try await ask(from, to, roundMin, $0) }
+        return better ?? first
+    }
+
+    private func ask(_ from: LatLon, _ to: Hit?, _ roundMin: Int?, _ jams: [Live]) async throws -> [Route] {
         let s = store.settings
         let now = unixMs() / 1000
         let avoid = s.avoiding(.car)
         guard let to else {
             return try await core.round(RoundReq(from: from, profile: .car, taste: s.taste, time: now,
-                                                 durS: Double(roundMin ?? 30) * 60, avoid: avoid), online: s.onlineMap).routes
+                                                 durS: Double(roundMin ?? 30) * 60, live: jams, avoid: avoid), online: s.onlineMap).routes
         }
-        return try await core.route(RouteReq(from: from, to: to.at, profile: .car, taste: s.taste, time: now, avoid: avoid),
-                                    online: s.onlineMap, country: to.countryCode ?? "").routes
+        return try await core.route(RouteReq(from: from, to: to.at, profile: .car, taste: s.taste, time: now, live: jams,
+                                             avoid: avoid), online: s.onlineMap, country: to.countryCode ?? "").routes
     }
 }
 

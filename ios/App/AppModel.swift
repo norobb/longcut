@@ -873,7 +873,7 @@ final class AppModel {
     /// What the car screens ask before guidance.
     func carTrips() -> AppTrips {
         let location = location
-        return AppTrips(core: core, store: store, position: { await location.position() }, last: { location.at })
+        return AppTrips(core: core, store: store, live: live, position: { await location.position() }, last: { location.at })
     }
 
     // MARK: Stops on the way
