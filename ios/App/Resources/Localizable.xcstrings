@@ -6512,6 +6512,71 @@
     }
    }
   },
+  "avoid_stairs": {
+   "extractionState": "manual",
+   "localizations": {
+    "ca": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Escales"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Treppen"
+     }
+    },
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Stairs"
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Escaleras"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Escaliers"
+     }
+    },
+    "it": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Scale"
+     }
+    },
+    "nl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Trappen"
+     }
+    },
+    "pl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Schody"
+     }
+    },
+    "pt": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Escadas"
+     }
+    },
+    "tr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Merdivenler"
+     }
+    }
+   }
+  },
   "avoid_toll": {
    "extractionState": "manual",
    "localizations": {
@@ -60121,61 +60186,61 @@
     "ca": {
      "stringUnit": {
       "state": "translated",
-      "value": "Sota les rutes pots evitar peatges, autopistes, ferris o camins sense asfaltar."
+      "value": "Sota les rutes pots evitar peatges, autopistes, ferris, camins sense asfaltar o escales."
      }
     },
     "de": {
      "stringUnit": {
       "state": "translated",
-      "value": "Unter den Routen kannst du Mautstraßen, Autobahnen, Fähren oder unbefestigte Wege meiden."
+      "value": "Unter den Routen kannst du Mautstraßen, Autobahnen, Fähren, unbefestigte Wege oder Treppen meiden."
      }
     },
     "en": {
      "stringUnit": {
       "state": "translated",
-      "value": "Under the routes you can avoid toll roads, motorways, ferries or unpaved roads."
+      "value": "Under the routes you can avoid toll roads, motorways, ferries, unpaved roads or stairs."
      }
     },
     "es": {
      "stringUnit": {
       "state": "translated",
-      "value": "Bajo las rutas puedes evitar peajes, autopistas, ferris o caminos sin asfaltar."
+      "value": "Bajo las rutas puedes evitar peajes, autopistas, ferris, caminos sin asfaltar o escaleras."
      }
     },
     "fr": {
      "stringUnit": {
       "state": "translated",
-      "value": "Sous les itinéraires, tu peux éviter péages, autoroutes, ferries ou chemins non revêtus."
+      "value": "Sous les itinéraires, tu peux éviter péages, autoroutes, ferries, chemins non revêtus ou escaliers."
      }
     },
     "it": {
      "stringUnit": {
       "state": "translated",
-      "value": "Sotto i percorsi puoi evitare pedaggi, autostrade, traghetti o strade sterrate."
+      "value": "Sotto i percorsi puoi evitare pedaggi, autostrade, traghetti, strade sterrate o scale."
      }
     },
     "nl": {
      "stringUnit": {
       "state": "translated",
-      "value": "Onder de routes kun je tolwegen, snelwegen, veerboten of onverharde wegen vermijden."
+      "value": "Onder de routes kun je tolwegen, snelwegen, veerboten, onverharde wegen of trappen vermijden."
      }
     },
     "pl": {
      "stringUnit": {
       "state": "translated",
-      "value": "Pod trasami możesz omijać drogi płatne, autostrady, promy i drogi nieutwardzone."
+      "value": "Pod trasami możesz omijać drogi płatne, autostrady, promy, drogi nieutwardzone i schody."
      }
     },
     "pt": {
      "stringUnit": {
       "state": "translated",
-      "value": "Por baixo dos percursos pode evitar portagens, autoestradas, ferries ou caminhos sem pavimento."
+      "value": "Por baixo dos percursos pode evitar portagens, autoestradas, ferries, caminhos sem pavimento ou escadas."
      }
     },
     "tr": {
      "stringUnit": {
       "state": "translated",
-      "value": "Rotaların altında ücretli yollardan, otoyollardan, feribotlardan veya toprak yollardan kaçınabilirsin."
+      "value": "Rotaların altında ücretli yollardan, otoyollardan, feribotlardan, toprak yollardan veya merdivenlerden kaçınabilirsin."
      }
     }
    }

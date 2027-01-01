@@ -54,8 +54,8 @@ enum Feat {
 
 /// Roads to stay off.
 enum Avoid: String, Codable, CaseIterable, Sendable {
-    case toll, motorway, ferry, unpaved
-    var carOnly: Bool { self == .toll || self == .motorway }
+    case toll, motorway, ferry, unpaved, stairs
+    func fits(_ profile: Profile) -> Bool { profile == .car ? self != .stairs : self != .toll && self != .motorway }
 }
 
 struct RouteReq: Encodable, Sendable {

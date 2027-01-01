@@ -8,7 +8,7 @@ struct AvoidRow: View {
     let toggle: (Avoid) -> Void
     @State private var open = false
 
-    private var offered: [Avoid] { Avoid.allCases.filter { profile == .car || !$0.carOnly } }
+    private var offered: [Avoid] { Avoid.allCases.filter { $0.fits(profile) } }
     private var names: String { offered.filter { avoid.contains($0) }.map { text("avoid_\($0.rawValue)") }.joined(separator: ", ") }
 
     var body: some View {

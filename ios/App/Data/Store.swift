@@ -123,7 +123,7 @@ struct Settings: Codable, Sendable, Equatable {
 
     /// What a request for `profile` has to stay off.
     func avoiding(_ profile: Profile) -> [Avoid] {
-        Avoid.allCases.filter { avoid.contains($0) && (profile == .car || !$0.carOnly) }
+        Avoid.allCases.filter { avoid.contains($0) && $0.fits(profile) }
     }
 
     func warnsAt(_ country: String) -> Bool { cameraWarn[country] ?? CameraLaw.enabledByDefault(country) }

@@ -41,9 +41,9 @@ final class SettingsTests: XCTestCase {
 
     func testTollAndMotorwayOnlyBindCarsAndGoOutInTheCoresWords() throws {
         var s = Settings()
-        s.avoid = [.ferry, .toll, .unpaved, .motorway]
-        XCTAssertEqual(s.avoiding(.foot), [.ferry, .unpaved])
-        XCTAssertEqual(s.avoiding(.car), Avoid.allCases)
+        s.avoid = [.ferry, .toll, .unpaved, .motorway, .stairs]
+        XCTAssertEqual(s.avoiding(.foot), [.ferry, .unpaved, .stairs])
+        XCTAssertEqual(s.avoiding(.car), [.toll, .motorway, .ferry, .unpaved])
         let req = RouteReq(from: [0, 0], to: [0, 0], profile: .car, taste: [], time: 0, maxS: 60, avoid: s.avoiding(.car), tzS: 3600)
         let wire = try Core.encode("route", req)
         XCTAssertTrue(wire.contains(#""avoid":["toll","motorway","ferry","unpaved"]"#), wire)
