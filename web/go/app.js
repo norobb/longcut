@@ -224,6 +224,12 @@ let active = 'from';             // which end a tap on the map sets
 let options = [], chosen = 0, asked = 0, seed = 0, searching = 0;
 const mode = () => $('input[name=mode]:checked').value;
 const profile = () => $('input[name=profile]:checked').value;
+/** Weights by feature of the core: a switch turns up the ones it names. */
+const taste = () => {
+  const v = Array(12).fill(0);
+  $$('#taste input:checked').forEach((c) => c.value.split(' ').forEach((i) => { v[i] = 1; }));
+  return v;
+};
 const ready = () => region && (region.online || inWorker.has(region.id));
 
 function regionList() {
@@ -266,7 +272,7 @@ async function showPlan() {
     region = list[0];
     $('#fields').disabled = false;
     planMap();
-    if (ends.to && !options.length) compute();
+    if ((ends.to || (mode() === 'round' && ends.from)) && !options.length) compute();
     return;
   }
   if (region) return choose(region);
@@ -322,16 +328,17 @@ async function choose(next) {
     $('#from-note').textContent = '';
     current = null;
     actions();
+    // Only here: coming back from guidance must keep what it had to say.
+    message('');
   }
   region = next;
   store.set('go.region', region.id);
   regionList();
-  message('');
   planMap();
   $('#fields').disabled = !ready();
   $('#load').hidden = true;
   $('#load-state').textContent = ready() && !region.online ? t.loaded : '';
-  if (ready()) return !options.length && ends.to ? compute() : undefined;
+  if (ready()) return !options.length && (ends.to || (mode() === 'round' && ends.from)) ? compute() : undefined;
   const cache = await self.caches?.open('longcut-region').catch(() => null);
   const dir = new URL(`regions/${next.id}/`, base).href;
   const stored = (await Promise.all(['graph', 'search'].map((n) => cache?.match(`${dir}${n}.bin.gz?d=${next.osm_date}`)))).every(Boolean);
@@ -431,8 +438,11 @@ async function search(input, submit = false) {
     }));
   }
   if (token !== searching) return;
-  $('#hits').replaceChildren(...(hits.length ? hits.map((h) => {
+  // A match that lacks a word of the query is a suggestion, not the place asked for.
+  const unsure = !!hits[0]?.partial;
+  $('#hits').replaceChildren(...(unsure ? [el('li', {}, el('p', { textContent: t.notOnMap(q) }))] : []), ...(hits.length ? hits.map((h) => {
     const b = el('button', { type: 'button' }, h.name, el('small', { textContent: [h.street, h.area, h.dist_m != null ? dist(h.dist_m) : ''].filter(Boolean).join(' · ') }));
+    if (h.partial) b.dataset.unsure = '1';
     b.addEventListener('click', () => {
       setEnd(input.id, h.at, h.name, h.country);
       if (input.id === 'from' && !ends.to && mode() !== 'round') $('#to').focus({ preventScroll: true });
@@ -440,8 +450,16 @@ async function search(input, submit = false) {
     });
     return el('li', {}, b);
   }) : [el('li', {}, el('p', { textContent: t.noHit }))]));
-  if (submit) $('#hits button')?.click();
+  if (submit && !unsure) $('#hits button')?.click();
   else if (region.online) hitsList.firstElementChild?.scrollIntoView({ block: 'nearest' });
+}
+
+/** "+6 min" against the direct way; without a card of its own the shortest of the others is it. */
+function against(r) {
+  if (r.kind === 'round') return '';
+  const direct = options.find((o) => o.kind === 'direct');
+  if (direct) return r.dur_s - direct.dur_s >= 60 ? `+${L.duration(r.dur_s - direct.dur_s)}` : '';
+  return options.every((o) => r.dur_s <= o.dur_s + 30) ? t.quickest : '';
 }
 
 function plates() {
@@ -456,18 +474,25 @@ function plates() {
     const name = r.kind === 'round' ? t.roundN(i + 1) : t[r.kind];
     return el('label', { className: `plate${i === chosen ? ' on' : ''}` }, input, el('span', { className: 'face' },
       el('b', {}, icon, name), el('strong', { textContent: L.duration(r.dur_s) }),
-      el('small', { textContent: [dist(r.len_m), whys(r)[0]].filter(Boolean).join(', ') })));
+      el('small', { textContent: [against(r), dist(r.len_m), whys(r)[0]].filter(Boolean).join(', ') })));
   });
   $('#plates').replaceChildren($('#plates legend'), ...rows);
   $('#post').hidden = !rows.length;
+}
+
+/** What the chosen way needs saying. */
+function planNote(route) {
+  const pushed = profile() === 'scooter' && route.segs.reduce((m, s) => m + (s.push ? s.len_m : 0), 0) > route.len_m / 2;
+  const warn = region.online ? route.warn.map((k) => t.warn[k]) : [];
+  $('#plan-state').textContent = [pushed ? t.pushed : '', ...warn].filter(Boolean).join(' ');
 }
 
 async function select(i) {
   chosen = i;
   $$('#plates .plate').forEach((p, k) => p.classList.toggle('on', k === i));
   const route = options[i];
-  if (region.online) $('#plan-state').textContent = route.warn.map((k) => t.warn[k]).filter(Boolean).join(' ');
-  const trip = (current = { route, country: ends.from?.country ?? ends.to?.country, profile: profile(), title: route.kind === 'round' ? t.roundTrip : ends.to?.name ?? '', region, code: null });
+  planNote(route);
+  const trip = (current = { route, country: ends.from?.country ?? ends.to?.country, profile: profile(), taste: taste(), title: route.kind === 'round' ? t.roundTrip : ends.to?.name ?? '', region, code: null });
   actions();
   if (map) {
     // The map draws by kind; two round trips share one.
@@ -494,7 +519,7 @@ async function compute() {
   if (!ready() || (!round && !ends.to)) return;
   if (!ends.from) return needStart(token);
   $('#plan-state').textContent = t.working;
-  const req = { from: ends.from.at, country: ends.from.country ?? ends.to?.country, profile: profile(), ...localNow() };
+  const req = { from: ends.from.at, country: ends.from.country ?? ends.to?.country, profile: profile(), taste: taste(), ...localNow() };
   try {
     const res = round
       ? await call('round', { ...req, dur_s: Number($('#dur').value), seed })
@@ -576,7 +601,8 @@ for (const input of [$('#from'), $('#to')]) {
 $('#form').addEventListener('submit', (ev) => {
   ev.preventDefault();
   const first = $('#hits button');
-  if (first) first.click();
+  // Enter never picks a mere suggestion.
+  if (first) { if (!first.dataset.unsure) first.click(); }
   else if (document.activeElement?.type === 'search') search(document.activeElement, true);
 });
 function showMode() {
@@ -591,6 +617,7 @@ $$('input[name=mode]').forEach((r) => r.addEventListener('change', () => {
 }));
 $$('input[name=profile]').forEach((r) => r.addEventListener('change', compute));
 $('#dur').addEventListener('change', compute);
+$('#taste').addEventListener('change', compute);
 $('#another').addEventListener('click', () => { seed++; compute(); });
 
 /** From a received trip to the planner: same region, same destination. */
@@ -691,6 +718,8 @@ const saveState = (state) => store.set('go.state', JSON.stringify({ state, t: Da
 
 async function start(trip, saved) {
   if (!navigator.geolocation) return message(t.noGeo);
+  // Planned here: ending leads back to the planner. Kept with the trip, so also after a reload.
+  if (!saved && view === 'plan') trip.plan = { from: ends.from, to: ends.to, round: mode() === 'round', dur: $('#dur').value, region: region?.id, seed };
   prime();
   message('');
   $('#resume').hidden = true;
@@ -944,7 +973,7 @@ $('#g-offer').addEventListener('click', async () => {
     const line = s.trip.route.line;
     const res = await call('route', {
       from: s.me, country: s.trip.country, to: toStart ? line[0] : line.at(-1), profile: s.trip.profile,
-      only: toStart ? 'direct' : s.route.kind, heading: s.course, ...localNow(),
+      only: toStart ? 'direct' : s.route.kind, heading: s.course, taste: s.trip.taste, ...localNow(),
     });
     const route = res.routes[0];
     if (!route) throw new Error('no_route');
@@ -994,8 +1023,34 @@ function stop(show = true) {
   }
   if (show) {
     current = s.trip;
-    showTrip().then(() => $('#go').focus({ preventScroll: true }));
+    (s.trip.plan ? backToPlan(s.trip) : showTrip()).then(() => $('#go').focus({ preventScroll: true }));
   }
+}
+
+/** The planner as it was when guidance started. */
+async function backToPlan({ plan, route, profile: by, taste: wished }) {
+  // Cards of another trip, planned since or before a reload, do not belong to these fields.
+  if (!options.includes(route)) {
+    asked++;
+    options = [];
+    chosen = 0;
+    plates();
+    current = null;
+    actions();
+    seed = plan.seed ?? 0;
+  }
+  $(`input[name=mode][value=${plan.round ? 'round' : 'ab'}]`).checked = true;
+  $(`input[name=profile][value=${by}]`).checked = true;
+  $$('#taste input').forEach((c) => { c.checked = !!wished?.[c.value.split(' ')[0]]; });
+  $('#dur').value = plan.dur;
+  showMode();
+  for (const end of ['from', 'to']) {
+    ends[end] = plan[end];
+    $(`#${end}`).value = plan[end]?.name ?? '';
+  }
+  // After a reload no region is chosen yet, and choosing one anew would empty the fields.
+  region = (await regions()).find((r) => r.id === plan.region) ?? region;
+  await showPlan();
 }
 
 $('#go').addEventListener('click', () => start(current));
@@ -1081,7 +1136,7 @@ $$('input[name=lang]').forEach((r) => r.addEventListener('change', () => {
   resume();
   if (view === 'trip') tripText();
   if (view === 'plan') {
-    if (region?.online && current) $('#plan-state').textContent = current.route.warn.map((k) => t.warn[k]).filter(Boolean).join(' ');
+    if (current) planNote(current.route);
     cancelSearch();
     regionList();
     plates();
