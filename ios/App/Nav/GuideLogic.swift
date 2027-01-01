@@ -76,7 +76,7 @@ private func junction(_ there: [LatLon], _ rest: [LatLon]) -> Turn {
 }
 
 /// With this much left of a way loaded from the net, a wrong turn leads back to it: planning it anew takes long.
-private let LONG_M = 50_000.0
+let LONG_M = 50_000.0
 /// How far ahead the way is joined again: far enough for the router to leave the old one for a faster street.
 private let AHEAD_M = 50_000.0
 /// With less than this left after the joining point the way is planned afresh.

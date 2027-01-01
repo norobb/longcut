@@ -4,10 +4,12 @@ import Foundation
 let TRAFFIC_MS = 180_000
 /// How often what is left of the known traffic is counted again.
 let COUNT_MS = 20_000
+let COSTLY_REST_MS = 900_000
 
 /// From this much additional delay, in seconds, asking is worth it; on long drives a tenth of the time left.
 private let JAM_S = 300
 private let GAIN_S = 120
+private let BIG_JAM_S = 900
 /// Farther away a message is not on the road of the route.
 private let NEAR_M = 40.0
 
@@ -137,6 +139,12 @@ func ahead(_ events: [LiveEvent], _ route: [LatLon], _ fromM: Double) -> Ahead {
 /// A new closure or clearly more delay than last time.
 func worthAsking(_ now: Ahead, baselineS: Int, knownClosed: Set<String>, leftS: Double) -> Bool {
     !now.closedIds.subtracting(knownClosed).isEmpty || Double(now.delayS - baselineS) >= max(Double(JAM_S), leftS / 10)
+}
+
+/// Whether another way is to be computed now, `sudden` being `worthAsking`. `costly`: a long way with no region here, so only
+/// for something new or a much longer jam, and only when `rested` since the last plan.
+func worthPlanning(sudden: Bool, _ now: Ahead, baselineS: Int, costly: Bool, rested: Bool) -> Bool {
+    costly ? rested && (sudden || now.delayS - baselineS >= BIG_JAM_S) : sudden
 }
 
 /// Seconds the new way saves, or nil if it shall not be offered.

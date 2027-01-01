@@ -34,6 +34,20 @@ final class DriveTests: XCTestCase {
         XCTAssertFalse(worthAsking(Ahead(closedIds: ["a"]), baselineS: 0, knownClosed: ["a"], leftS: 600))
     }
 
+    func testALongWayWithoutARegionIsPlannedRarely() {
+        func plan(_ delayS: Int, sudden: Bool = false, costly: Bool = true, rested: Bool = true) -> Bool {
+            worthPlanning(sudden: sudden, Ahead(delayS: delayS), baselineS: 100, costly: costly, rested: rested)
+        }
+        // Where it is cheap, whatever is worth asking about.
+        XCTAssertTrue(plan(0, sudden: true, costly: false, rested: false))
+        XCTAssertFalse(plan(5_000, costly: false))
+        // Where it is costly, something new or a much longer jam, and not again for a while.
+        XCTAssertFalse(plan(999))
+        XCTAssertTrue(plan(1_000))
+        XCTAssertTrue(plan(0, sudden: true))
+        XCTAssertFalse(plan(5_000, sudden: true, rested: false))
+    }
+
     func testOfferOnlyWhenItReallyHelps() {
         XCTAssertEqual(gain(Ahead(delayS: 600), leftS: 1500, Ahead(), otherS: 1200), 300)
         XCTAssertNil(gain(Ahead(delayS: 600), leftS: 1500, Ahead(), otherS: 1400))

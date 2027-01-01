@@ -29,6 +29,8 @@ private let NEVER = -1_000_000_000
     private var cameras: [Camera] = []
     private let alerts = CameraAlerts()
     private var lastTraffic = NEVER
+    /// Not before this another plan on a long way with no region here, see `worthPlanning`.
+    private var costlyAfter = NEVER
     private var lastCount = NEVER
     private var lastArrival = NEVER
     /// What was last known about the destination at arrival: nothing, closing soon, shut; and for which one.
@@ -261,11 +263,13 @@ private let NEVER = -1_000_000_000
         }
     }
 
+    /// One downloaded region holds the way between both.
+    private func local(_ a: LatLon, _ b: LatLon) -> Bool { regions.contains { $0.covers(a) && $0.covers(b) } }
+
     /// A wrong turn on a long way with no region here: back to it a bit further on, not the whole of it anew.
     private func rejoined(_ s: GuideState, _ fix: Fix) async -> (Route, Double)? {
         let line = s.session.route.line
-        guard s.view?.offRoute == true, let end = line.last,
-              !regions.contains(where: { $0.covers(fix.at) && $0.covers(end) }) else { return nil }
+        guard s.view?.offRoute == true, let end = line.last, !local(fix.at, end) else { return nil }
         let to = await offMain { wayBackOn(line, fix.at, passed: s.session.state?.m ?? 0, vias: openVias(s.session)) }
         guard let to else { return nil }
         // No lead: a way of one's own is shared whole.
@@ -473,12 +477,25 @@ private let NEVER = -1_000_000_000
         let leftS = view.withJam(here.delayS, here.hereS).leftS
         if guide.state?.offer != nil && !here.closed && here.delayS < 120 { guide.state?.offer = nil }
         // A round trip has no destination one could reach another way, and a shared route is not swapped for one.
-        if !s.session.swappable || !worthAsking(here, baselineS: baselineS, knownClosed: knownClosed, leftS: leftS) { return }
+        guard s.session.swappable, let end = s.session.route.line.last else { return }
+        let sudden = worthAsking(here, baselineS: baselineS, knownClosed: knownClosed, leftS: leftS)
+        // Roads from the net for all of a long way are hundreds of megabytes: not every few minutes, also not after a failure.
+        let costly = view.leftM >= LONG_M && !local(fix.at, end)
+        let now = guide.now()
+        if !worthPlanning(sudden: sudden, here, baselineS: baselineS, costly: costly, rested: now >= costlyAfter) { return }
+        if costly { costlyAfter = now + COSTLY_REST_MS }
         let other = await fresh(with, fix)
         await RoadPlanner.shared.release()
         guard let other else { return }
         let there = await offMain { ahead(events, other.line, 0) }
-        guard let saved = gain(here, leftS: leftS, there, otherS: other.durS) else { return }
+        guard let saved = gain(here, leftS: leftS, there, otherS: other.durS) else {
+            // Turned down on its merits: there is no need to ask about the same again. An offer is marked where it is made.
+            if costly && routeId == asked {
+                baselineS = here.delayS
+                knownClosed.formUnion(here.closedIds)
+            }
+            return
+        }
         guard !closed, let cur = guide.state, routeId == asked, !replacing, cur.view?.offRoute == false else { return }
         baselineS = here.delayS
         knownClosed.formUnion(here.closedIds)
