@@ -174,5 +174,52 @@ export function follows(found, since) {
   return m < FOLLOW || m - (since ?? m) >= FOLLOW || (since == null ? m : Math.min(since, m));
 }
 
+// ---- Sharing with hidden ends, as in app/.../data/Share.kt ----
+
+/** What lies this close to a hidden end is cut off (straight-line distance). */
+const TRIM_M = 200;
+/** Below this hardly any way would remain after trimming. */
+const MIN_LEFT_M = 100;
+/** The code is stored to about a metre: cut a little more, so no point ends up inside the hidden circle. */
+const ROUNDING_M = 2;
+
+/** Metres from the start at every point of the line. */
+const running = (line) => line.reduce((at, p, i) => (at.push(i ? at[i - 1] + metres(line[i - 1], p) : 0), at), []);
+
+/** Metre at which the line is `TRIM_M` away from its start for the first time; null if it never is. */
+function leaves(line) {
+  const end = line[0];
+  const i = line.findIndex((p) => metres(end, p) >= TRIM_M);
+  if (i < 1) return null;
+  let inside = 0, outside = 1;
+  for (let k = 0; k < 30; k++) {
+    const f = (inside + outside) / 2;
+    const p = [line[i - 1][0] + (line[i][0] - line[i - 1][0]) * f, line[i - 1][1] + (line[i][1] - line[i - 1][1]) * f];
+    if (metres(end, p) < TRIM_M) inside = f;
+    else outside = f;
+  }
+  const at = running(line);
+  return at[i - 1] + outside * (at[i] - at[i - 1]);
+}
+
+/** `[from, to]` in metres that is left with both ends hidden; null if the way is too short for that. */
+export function kept(line) {
+  if (line.length < 2) return null;
+  const from = leaves(line), back = leaves([...line].reverse());
+  if (from == null || back == null) return null;
+  const to = running(line).at(-1) - back;
+  return to - from >= MIN_LEFT_M ? [from, to] : null;
+}
+
+/** What goes into a link. A hidden end takes its highlights and, being the destination, the title with it. */
+export function linkRequest(route, profile, title, hide) {
+  const cut = hide && kept(route.line);
+  if (!cut) return { route, profile, title };
+  const [from, to] = cut;
+  const ends = [route.line[0], route.line.at(-1)];
+  const pois = route.pois.filter((p) => p.name.trim() && p.m >= from && p.m <= to && ends.every((e) => metres(e, p.at) >= TRIM_M));
+  return { route: { ...route, pois }, profile, title: '', from_m: from + ROUNDING_M, to_m: to - ROUNDING_M };
+}
+
 /** The title of the issue that asks for a map; the beginning is PREFIX in tools/requests.mjs. */
 export const mapRequestTitle = (town) => `Map request: ${town}`;

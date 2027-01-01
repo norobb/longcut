@@ -174,6 +174,7 @@ async function showTrip() {
   const trip = current;
   section('trip');
   tripText();
+  encode();
   const { route } = trip;
   const region = L.regionFor(await regions(), route.line);
   if (current !== trip || g) return;
@@ -203,7 +204,7 @@ async function fromHash() {
   if (!code) return showPlan();
   try {
     const trip = await call('open_share', { code });
-    current = { ...trip, code };
+    current = { ...trip, code, received: code };
     await showTrip();
     $('#trip-title').focus({ preventScroll: true });
   } catch (err) {
@@ -501,18 +502,39 @@ async function select(i) {
   $$('#plates .plate').forEach((p, k) => p.classList.toggle('on', k === i));
   const route = options[i];
   planNote(route);
-  const trip = (current = { route, country: ends.from?.country ?? ends.to?.country, profile: profile(), taste: taste(), title: route.kind === 'round' ? t.roundTrip : ends.to?.name ?? '', region, code: null });
-  actions();
+  current = { route, country: ends.from?.country ?? ends.to?.country, profile: profile(), taste: taste(), title: route.kind === 'round' ? t.roundTrip : ends.to?.name ?? '', region, code: null };
+  encode();
   if (map) {
     // The map draws by kind; two round trips share one.
     map.show(options.map((r, k) => ({ ...r, kind: k === i ? 'sel' : `other${k}` })), 'sel');
     fit(route.line);
   }
-  const res = await call('share', { route, profile: trip.profile, title: trip.title }).catch(() => null);
-  if (current !== trip) return;
+}
+
+let coded = 0;
+/** The code of the link: the whole way, or without its ends while "hide" is ticked. */
+async function encode() {
+  const trip = current, token = ++coded;
+  if (!trip) return;
+  const can = !!L.kept(trip.route.line);
+  $('#hide').disabled = !can;
+  if (!can) $('#hide').checked = false;
+  $('#hide-short').hidden = can;
+  const hide = $('#hide').checked;
+  trip.code = null;
+  // A link shown for copying belongs to the old code.
+  $('#link').hidden = true;
+  $('#share-state').textContent = '';
+  actions();
+  const req = L.linkRequest(trip.route, trip.profile, trip.title, hide);
+  // A received link stays as it came unless its ends are to be hidden.
+  const res = trip.received && !hide ? { code: trip.received } : await call('share', req).catch(() => null);
+  if (token !== coded || current !== trip) return;
   trip.code = res?.code;
+  trip.linkTitle = req.title;
   actions();
 }
+$('#hide').addEventListener('change', encode);
 
 async function compute() {
   const token = ++asked;
@@ -681,7 +703,8 @@ $('#share').addEventListener('click', async () => {
   const link = `${new URL('go/', base).href}#${current.code}`;
   if (navigator.share) {
     try {
-      return await navigator.share({ title: current.title || t.shared, url: link });
+      // Never the name of a hidden destination.
+      return await navigator.share({ title: current.linkTitle || t.shared, url: link });
     } catch (err) {
       if (err.name === 'AbortError') return;
     }

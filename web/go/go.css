@@ -26,6 +26,7 @@
 .feedback { display: grid; justify-items: start; gap: 0.25rem; margin-top: 0.75rem; }
 .feedback .btn { justify-content: center; color: var(--ink); }
 .go input:disabled, .go select:disabled { opacity: 0.6; }
+.go .taste input:disabled + span { color: var(--post); border: 2px dashed var(--post); cursor: default; }
 .go progress { flex: 1; height: 0.75rem; accent-color: var(--blaze); }
 .hits { list-style: none; margin: 0; padding: 0; background: var(--sheet); border-radius: 12px; overflow: clip; }
 .hits:empty { display: none; }

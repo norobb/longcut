@@ -102,6 +102,24 @@ test('on the way to the start, only a fix close to the shared line takes it up',
   assert.ok(at(0.10005, 20));
 });
 
+test('a link with hidden ends shows nothing within 200 m of them, nor the destination name', async () => {
+  const e = await createEngine(readFileSync(new URL('../web/wasm/longcut_wasm.wasm', import.meta.url)));
+  // About 1.1 km due north, one highlight by the start, one in the middle.
+  const line = Array.from({ length: 11 }, (_, i) => [38.84 + i * 0.001, 0.1]);
+  const poi = (i, name) => ({ at: line[i], m: i * 111.195, off_m: 0, kind: 'viewpoint', name, rank: 1 });
+  const route = { kind: 'direct', line, len_m: 1112, dur_s: 800, up_m: 0, down_m: 0, beauty: 0, segs: [], why: [], pois: [poi(1, 'Door'), poi(5, 'Tower')], steps: [], warn: [] };
+  const open = (hide) => e.call('open_share', { code: e.call('share', L.linkRequest(route, 'foot', 'Home', hide)).code });
+  assert.equal(open(false).title, 'Home');
+  assert.ok(L.metres(open(false).route.line[0], line[0]) < 2);
+  const hidden = open(true);
+  assert.equal(hidden.title, '');
+  assert.deepEqual(hidden.route.pois.map((p) => p.name), ['Tower']);
+  for (const p of hidden.route.line) for (const end of [line[0], line.at(-1)]) assert.ok(L.metres(p, end) >= 200, `${L.metres(p, end)}`);
+  // Too short to cut: the caller has to say so.
+  assert.equal(L.kept(line.slice(0, 5)), null);
+  assert.ok(L.kept(line));
+});
+
 test('both languages say the same things', () => {
   const keys = (o) => Object.entries(o).flatMap(([k, v]) => (v && typeof v === 'object' && !Array.isArray(v) ? keys(v).map((x) => `${k}.${x}`) : [k])).sort();
   assert.deepEqual(keys(go.de), keys(go.en));
