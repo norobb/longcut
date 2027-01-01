@@ -170,7 +170,12 @@ export function townIndex(rows) {
   return index;
 }
 
-const isCountry = (code, text) => LANGUAGES.some((l) => words(new Intl.DisplayNames([l], { type: 'region' }).of(code)).join(' ') === text);
+// A US state in two letters is not meant as a country ("Pasadena, CA" is not the one in Canada). DE stays Germany.
+const US_STATES = new Set('al ak az ar ca co ct fl ga hi id il in ia ks ky la me md ma mi mn ms mo mt ne nv nh nj nm ny nc nd oh ok or pa ri sc sd tn tx ut vt va wa wv wi wy'.split(' '));
+
+/** Is `text` (words, no blanks: "U.S.A." is "usa") this country: its code, or its long or short name in one of our languages? */
+const isCountry = (code, text) => (text === code.toLowerCase() && !US_STATES.has(text)) ||
+  LANGUAGES.some((l) => ['long', 'short'].some((style) => words(new Intl.DisplayNames([l], { type: 'region', style }).of(code)).join('') === text));
 
 /**
  * [lat, lon] or null. The longest beginning of `q` that is a town counts, the rest may name the country, the biggest town wins.
@@ -181,7 +186,7 @@ export function findTown(q, index) {
   for (let n = asked.length; n > 0; n--) {
     const found = index.get(asked.slice(0, n).join(' '));
     if (!found) continue;
-    const inCountry = found.filter((t) => isCountry(t.code, asked.slice(n).join(' ')));
+    const inCountry = found.filter((t) => isCountry(t.code, asked.slice(n).join('')));
     return (inCountry.length ? inCountry : found).reduce((a, b) => (b.people > a.people ? b : a)).at;
   }
   return null;

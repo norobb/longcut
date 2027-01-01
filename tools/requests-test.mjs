@@ -153,6 +153,20 @@ test('a town is found by any of its names, the country decides between namesakes
   assert.equal(findTown('!!', rows), null);
 });
 
+test('a country may be named short or by its code, a US state is not taken for one', () => {
+  const row = (name, country, lat, people) => ['1', name, name, '', lat, 0, 'P', 'PPL', country, '', '', '', '', '', people].join('\t');
+  const rows = townIndex([
+    row('Cambridge', 'GB', 52, 145000), row('Cambridge', 'US', 42, 118000),
+    row('Pasadena', 'US', 34, 140000), row('Pasadena', 'CA', 49, 3000),
+    row('Halle', 'DE', 51, 240000), row('Halle', 'BE', 50, 400000),
+  ]);
+  for (const q of ['Cambridge, USA', 'Cambridge, US', 'Cambridge, U.S.A.', 'Cambridge, United States']) assert.deepEqual(findTown(q, rows), [42, 0], q);
+  for (const q of ['Cambridge, UK', 'Cambridge, U.K.', 'Cambridge, GB', 'Cambridge']) assert.deepEqual(findTown(q, rows), [52, 0], q);
+  assert.deepEqual(findTown('Pasadena, CA', rows), [34, 0]);
+  assert.deepEqual(findTown('Pasadena, Canada', rows), [49, 0]);
+  assert.deepEqual(findTown('Halle, DE', rows), [51, 0]);
+});
+
 test('old regions are due, the oldest first and not all at once', () => {
   const now = Date.parse('2027-02-01');
   const aged = (id, days) => ({ id, osm_date: new Date(now - days * 86400e3).toISOString().slice(0, 10) });
