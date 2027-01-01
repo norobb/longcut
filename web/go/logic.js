@@ -221,5 +221,39 @@ export function linkRequest(route, profile, title, hide) {
   return { route: { ...route, pois }, profile, title: '', from_m: from + ROUNDING_M, to_m: to - ROUNDING_M };
 }
 
+/** The `[lat, lon]` line between two distances from its start. */
+function cut(line, from, to) {
+  const at = running(line);
+  const on = (m) => {
+    const i = Math.max(1, at.findIndex((x) => x >= m));
+    const f = (m - at[i - 1]) / (at[i] - at[i - 1] || 1);
+    return [0, 1].map((k) => line[i - 1][k] + (line[i][k] - line[i - 1][k]) * f);
+  };
+  return [on(from), ...line.filter((_, i) => at[i] > from && at[i] < to), on(to)];
+}
+
+const ENTITIES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' };
+// Control characters are forbidden in XML 1.0.
+const xml = (s) => s.replace(/[\0-\x08\x0b-\x1f]/g, '').replace(/[&<>"']/g, (c) => ENTITIES[c]);
+const point = (p) => `lat="${p[0].toFixed(6)}" lon="${p[1].toFixed(6)}"`;
+
+/** GPX 1.1 without times, as `gpx` in data/Share.kt: waypoints, then one track. Hidden ends as in the link. */
+export function gpx(route, title, hide, generic) {
+  const ends = hide && kept(route.line);
+  const req = linkRequest(route, '', title, hide);
+  const line = ends ? cut(route.line, ...ends) : route.line;
+  const pois = req.route.pois.filter((p) => p.name.trim());
+  return [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<gpx version="1.1" creator="Longcut" xmlns="http://www.topografix.com/GPX/1/1">',
+    ...pois.map((p) => `  <wpt ${point(p.at)}><name>${xml(p.name)}</name></wpt>`),
+    `  <trk><name>${xml(req.title || generic)}</name><trkseg>`,
+    ...line.map((p) => `    <trkpt ${point(p)}/>`),
+    '  </trkseg></trk>',
+    '</gpx>',
+    '',
+  ].join('\n');
+}
+
 /** The title of the issue that asks for a map; the beginning is PREFIX in tools/requests.mjs. */
 export const mapRequestTitle = (town) => `Map request: ${town}`;

@@ -719,6 +719,14 @@ $('#share').addEventListener('click', async () => {
   }
 });
 
+// A file made on this device, for a watch, a bike computer or another app.
+$('#gpx').addEventListener('click', () => {
+  const text = L.gpx(current.route, current.title, $('#hide').checked, t.shared);
+  const url = URL.createObjectURL(new Blob([text], { type: 'application/gpx+xml' }));
+  el('a', { href: url, download: 'longcut.gpx' }).click();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+});
+
 // ---- Guiding ----
 
 let g = null;          // the running guidance

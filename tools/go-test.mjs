@@ -120,6 +120,21 @@ test('a link with hidden ends shows nothing within 200 m of them, nor the destin
   assert.ok(L.kept(line));
 });
 
+test('GPX: escaped names, waypoints and one track, hidden ends left out', () => {
+  const line = Array.from({ length: 11 }, (_, i) => [38.84 + i * 0.001, 0.1]);
+  const pois = [{ at: line[1], m: 111, name: 'Door' }, { at: line[5], m: 556, name: 'Bar <"Sol" & \x01Mar>' }];
+  const full = L.gpx({ line, pois }, 'Home', false, 'Shared trip');
+  assert.match(full, /<wpt lat="38\.841000" lon="0\.100000"><name>Door<\/name><\/wpt>/);
+  assert.match(full, /<name>Bar &lt;&quot;Sol&quot; &amp; Mar&gt;<\/name>/);
+  assert.match(full, /<trk><name>Home<\/name>/);
+  assert.equal(full.match(/<trkpt /g).length, 11);
+  const hidden = L.gpx({ line, pois }, 'Home', true, 'Shared trip');
+  assert.doesNotMatch(hidden, /Door|Home/);
+  assert.match(hidden, /<trk><name>Shared trip<\/name>/);
+  const points = [...hidden.matchAll(/<trkpt lat="([^"]+)" lon="([^"]+)"/g)].map((m) => [+m[1], +m[2]]);
+  for (const p of points) for (const end of [line[0], line.at(-1)]) assert.ok(L.metres(p, end) >= 199.8, `${L.metres(p, end)}`);
+});
+
 test('both languages say the same things', () => {
   const keys = (o) => Object.entries(o).flatMap(([k, v]) => (v && typeof v === 'object' && !Array.isArray(v) ? keys(v).map((x) => `${k}.${x}`) : [k])).sort();
   assert.deepEqual(keys(go.de), keys(go.en));
