@@ -2,14 +2,14 @@ package io.github.norobb.longcut.ui.welcome
 
 import io.github.norobb.longcut.core.Feat
 
-/** Ein Bildpaar aus `assets/photos.json`, auf die Merkmale reduziert ([Feat]). */
+/** An image pair from `assets/photos.json`, reduced to the features ([Feat]). */
 data class TastePair(val left: Set<Int>, val right: Set<Int>)
 
 enum class Answer { LEFT, RIGHT, EITHER }
 
 /**
- * Gewicht je Merkmal in −1..1: Mittel über alle beantworteten Paare, in denen nur eine Seite das Merkmal hat.
- * „Beide egal“ zählt als 0 mit und dämpft so eine einzelne andere Antwort.
+ * Weight per feature in −1..1: mean over all answered pairs in which only one side has the feature.
+ * "Either is fine" counts as 0 and so dampens a single other answer.
  */
 fun tasteWeights(answers: Map<TastePair, Answer>): List<Float> = List(Feat.COUNT) { f ->
     val votes = answers.mapNotNull { (pair, answer) ->

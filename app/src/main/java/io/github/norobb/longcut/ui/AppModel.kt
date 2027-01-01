@@ -71,10 +71,13 @@ import kotlinx.coroutines.withTimeoutOrNull
 /** So far, in metres, "around here" reaches. */
 private const val AROUND_M = 1_200.0
 
-/** Seiten über der Karte. [Home] ist die Karte selbst. */
+/** Pages above the map. [Home] is the map itself. */
 sealed interface Page {
     data object Home : Page
-    /** `start` = es wird der Startpunkt gesucht, sonst das Ziel; `spot` = der gemerkte Ort wird festgelegt. */
+    /**
+     * `start` = the starting point is being searched, otherwise the destination; `spot` = the saved place is being
+     * set.
+     */
     data class Search(val start: Boolean = false, val spot: Spot? = null) : Page
     data object Walks : Page
     data class WalkDetail(val id: Long) : Page
@@ -83,16 +86,16 @@ sealed interface Page {
     data object Sources : Page
     /** Report a problem; `route` = profile and kind of the route it is about. */
     data class Report(val route: String? = null) : Page
-    /** `id` aus der Region, oder nur ein Treffer ohne Einzelheiten. */
+    /** `id` from the region, or just a hit without details. */
     data class Place(val id: String = "", val hit: Hit? = null) : Page
     data object Drive : Page
     /** The saved places, and files of other apps. */
     data object Saved : Page
     data object Keys : Page
     data object Wish : Page
-    /** Das Osterei hinter der Versionsnummer. */
+    /** The Easter egg behind the version number. */
     data object Egg : Page
-    /** Weiter heraus als die Karte reicht. */
+    /** Further out than the map reaches. */
     data object Space : Page
 }
 
@@ -100,26 +103,26 @@ enum class PlanStatus { LOCATING, LOADING, READY, FAILED }
 
 enum class LocationAsk { NONE, REQUEST, WAITING, DENIED }
 
-/** Eine Planung: Weg zu einem Ziel oder, mit `roundMin`, ein Rundweg. */
+/** One planning: a way to a destination or, with `roundMin`, a round trip. */
 data class Plan(
     val to: Hit? = null,
-    /** Null = aktueller Standort. */
+    /** Null = current location. */
     val from: Hit? = null,
     val roundMin: Int? = null,
-    /** Gewünschte Ankunft in Unix-Sekunden. */
+    /** Desired arrival in Unix seconds. */
     val arriveBy: Long? = null,
     val status: PlanStatus = PlanStatus.LOCATING,
     val routes: List<Route> = emptyList(),
     val picked: Int = 0,
-    /** Bei FAILED; null = kein Standort. */
+    /** For FAILED; null = no location. */
     val err: Err? = null,
-    /** Zusätzliche Vorlieben nur für diese Planung, etwa aus einem Wunsch in Worten. */
+    /** Extra preferences for this planning only, for instance from a wish in words. */
     val likes: Set<Like> = emptySet(),
-    /** Rundweg: andere Zahl, andere Vorschläge. */
+    /** Round trip: a different number, different suggestions. */
     val seed: Int = 0,
-    /** Zwischenziele in dieser Reihenfolge; ohne Ziel führt der Weg über sie zurück zum Start. */
+    /** Stops in this order; without a destination the way leads through them back to the start. */
     val via: List<Hit> = emptyList(),
-    /** Nummern in [via], zu denen kein Weg führt. */
+    /** Numbers in [via] that no way leads to. */
     val skipped: List<Int> = emptyList(),
     /** A route received in a link, with the profile it was made for: shown as it is and never recalculated. */
     val received: Profile? = null,
@@ -185,14 +188,14 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         mapTarget = at
         if (!settings.welcomed) update { it.copy(welcomed = true) }
     }
-    /** Suchtext aus einem Link; die Suchseite übernimmt ihn und setzt ihn auf null. */
+    /** Search text from a link; the search page takes it over and sets it to null. */
     var searchText by mutableStateOf<String?>(null)
 
     val google = Google(app, store, viewModelScope)
 
     private val aiVault = KeyVault(File(app.filesDir, "ai.bin"))
     private val tomtomVault = KeyVault(File(app.filesDir, TOMTOM_FILE))
-    /** Das eine aktive KI-Konto; null ohne Schlüssel. */
+    /** The one active AI account; null without a key. */
     var ai by mutableStateOf(aiVault.load())
         private set
     var tomtom by mutableStateOf(tomtomVault.loadText())
@@ -269,7 +272,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     val settings get() = store.settings()
     fun update(f: (Settings) -> Settings) = store.save(f(settings))
 
-    /** Null, bis die Regionen gelesen sind. */
+    /** Null until the regions are read. */
     var regions by mutableStateOf<List<Meta>?>(null)
         private set
     var maps by mutableStateOf<List<MapFiles>>(emptyList())
@@ -285,7 +288,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         updateRegions()
     }
 
-    /** Der Ort, dessen Gebäude gerade auf der Karte gewählt wird. */
+    /** The place whose building is currently being chosen on the map. */
     var picking by mutableStateOf<Spot?>(null)
     fun pickOnMap(s: Spot) {
         closePlan()
@@ -294,10 +297,10 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         picking = s
     }
 
-    /** Gewählte Art in der Suche; bleibt über Ortsansicht und Karte hinweg. */
+    /** Kind selected in the search; persists across the place view and the map. */
     var category by mutableStateOf<Category?>(null)
     var openNow by mutableStateOf(false)
-    /** Treffer, die als Marken auf der Karte liegen. */
+    /** Hits that lie on the map as markers. */
     var mapPlaces by mutableStateOf<List<io.github.norobb.longcut.core.Place>>(emptyList())
     /** Looking for places right on the map, in what it shows; [mapPlaces] are the hits. */
     var browsing by mutableStateOf(false)
@@ -357,7 +360,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     /** The parked car, or where one stands, to park it there. */
     fun parking() { parkedHit()?.let(::showPoint) ?: here?.let { drop(it.at) } }
 
-    /** Zeitzone am Punkt `at`; ohne passende Region gilt die Zone des Geräts. */
+    /** Time zone at the point `at`; without a matching region the device's zone applies. */
     fun zone(at: LatLon): ZoneId = regions.orEmpty().zoneAt(at)
 
     /** A received trip that waits for the answer whether it may replace the running guidance. */
@@ -389,7 +392,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     var here by mutableStateOf<Fix?>(null)
         private set
     private var locating: Job? = null
-    /** Nur solange die App sichtbar ist; während der Führung liefert der Dienst. */
+    /** Only while the app is visible; during guidance the service delivers. */
     fun locate(on: Boolean) {
         locating?.cancel()
         locating = if (on) viewModelScope.launch { fixes(getApplication(), 1_000).collect { here = it } } else null
@@ -411,7 +414,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         open(Page.Place(h.id.orEmpty(), h))
     }
 
-    /** Kennungen gelten nur bis zum nächsten Kartenpaket, deshalb merkt sich der Verlauf keine. */
+    /** IDs are only valid until the next map package, so the history stores none. */
     private fun remember(hit: Hit) { store.remember(hit.copy(id = null)) }
     fun goTo(hit: Hit) {
         if (hit.at != store.parked()?.at) remember(hit)
@@ -422,7 +425,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         pages.retainAll { it == Page.Home }
         compute(Plan(from = draftStart ?: plan?.from, to = hit))
     }
-    /** Ziel per langem Druck: Name aus der Umgebung, sonst nur der Punkt. */
+    /** Destination by long press: name from the surroundings, otherwise just the point. */
     fun goTo(at: LatLon) {
         viewModelScope.launch {
             val near = try { core.reverse(at) } catch (_: CoreError) { null }
@@ -430,13 +433,13 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         }
     }
     fun roundTrip(min: Int, likes: Set<Like> = emptySet()) = compute(Plan(from = draftStart, roundMin = min, likes = likes))
-    /** Ein bestätigter Wunsch: Ziel, wahlweise mit Dauer, Zwischenzielen und Vorlieben nur für diese Planung. */
+    /** A confirmed wish: destination, optionally with duration, stops and preferences for this planning only. */
     fun goTo(hit: Hit, minutes: Int?, likes: Set<Like>, via: List<Hit> = emptyList()) {
         store.remember(hit.copy(id = null))
         pages.retainAll { it == Page.Home }
         compute(Plan(from = draftStart ?: plan?.from, to = hit, arriveBy = arrival(minutes), likes = likes, via = via))
     }
-    /** Ein Wunsch ohne Ziel: über die Zwischenziele zurück zum Start. */
+    /** A wish without a destination: through the stops back to the start. */
     fun tour(via: List<Hit>, minutes: Int?, likes: Set<Like>) = compute(Plan(from = draftStart, arriveBy = arrival(minutes), likes = likes, via = via))
     private fun arrival(minutes: Int?) = minutes?.let { System.currentTimeMillis() / 1000 + it * 60L }
     fun otherRounds() { plan?.let { compute(it.copy(seed = it.seed + 1)) } }
@@ -508,7 +511,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
             ?: freshFix(getApplication(), 12_000)?.also { here = it }?.at
     }
 
-    /** Die Führung braucht den genauen Standort; [Root] fragt danach und sagt, wenn er fehlt. */
+    /** Guidance needs the precise location; [Root] asks for it and says when it is missing. */
     var locationAsk by mutableStateOf(LocationAsk.NONE)
 
     fun start() {

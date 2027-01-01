@@ -31,7 +31,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.norobb.longcut.R
 
-/** Farben aus docs/DESIGN-LANGUAGE.md. `onBlaze` ist in beiden Modi dunkel, weil das Schild gelb bleibt. */
+/** Colours from docs/DESIGN-LANGUAGE.md. `onBlaze` is dark in both modes because the sign stays yellow. */
 @Immutable
 data class SignColors(
     val dark: Boolean,
@@ -48,10 +48,10 @@ internal val Night = SignColors(
     sheetHigh = Color(0xFF2A302B), post = Color(0xFFA3ACA4), water = Color(0xFF7DB9E8), moss = Color(0xFF83C99A), rowan = Color(0xFFFF9A8E),
 )
 
-/** Hintergrundbild als Option: nur die Schilder übernehmen seine Farbe, Flächen und Bedeutungsfarben bleiben. */
+/** Wallpaper as an option: only the signs take on its colour, surfaces and meaning colours stay. */
 private fun SignColors.with(s: ColorScheme) = copy(blaze = s.primaryContainer, onBlaze = s.onPrimaryContainer)
 
-/** Material-Bausteine bekommen dieselben Farben. Gelb ist nie `primary`: das wäre gelbe Schrift auf hellem Grund. */
+/** Material components get the same colours. Yellow is never `primary`: that would be yellow text on a light ground. */
 private fun SignColors.scheme(): ColorScheme = (if (dark) darkColorScheme() else lightColorScheme()).copy(
     primary = ink, onPrimary = ground, primaryContainer = blaze, onPrimaryContainer = onBlaze, inversePrimary = blaze,
     secondary = post, onSecondary = sheet, secondaryContainer = sheetHigh, onSecondaryContainer = ink,
@@ -70,7 +70,7 @@ val NationalPark = FontFamily(
 
 private fun type(size: Int, line: Int, weight: Int) = TextStyle(
     fontFamily = NationalPark, fontWeight = FontWeight(weight), fontSize = size.sp, lineHeight = line.sp,
-    // Zeiten und Entfernungen sollen beim Zählen nicht springen.
+    // Times and distances should not jump while counting.
     fontFeatureSettings = "tnum",
     lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None),
 )
@@ -89,12 +89,12 @@ private val Corners = Shapes(
     largeIncreased = RoundedCornerShape(14.dp), extraLargeIncreased = RoundedCornerShape(20.dp), extraExtraLarge = RoundedCornerShape(20.dp),
 )
 
-/** Schönheit als Farbe, überall gleich: unscheinbar in Pfostengrau, schön in Schildgelb. */
+/** Beauty as a colour, the same everywhere: plain in post grey, beautiful in sign yellow. */
 fun beautyColor(b: Int, c: SignColors): Color = lerp(c.post, c.blaze, ((b - 25) / 55f).coerceIn(0f, 1f))
 
 private val LocalSign = staticCompositionLocalOf { Day }
 
-/** Kurzform für die Farben der Designsprache: `Sign.blaze`. */
+/** Short form for the design language colours: `Sign.blaze`. */
 val Sign: SignColors @Composable get() = LocalSign.current
 
 @Composable

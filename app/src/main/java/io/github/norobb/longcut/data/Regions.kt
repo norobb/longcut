@@ -32,10 +32,10 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
-/** Liegt unter `filesDir/regions/<id>/`. */
+/** Lives under `filesDir/regions/<id>/`. */
 fun regionRoot(ctx: Context) = File(ctx.filesDir, "regions").apply { mkdirs() }
 
-/** Kartendateien tragen ihr Datum im Namen, weil MapLibre eine ausgetauschte Datei am selben Pfad nicht neu liest. */
+/** Map files carry their date in the name, because MapLibre does not re-read a file swapped at the same path. */
 fun mapFiles(ctx: Context, metas: List<Meta>): List<MapFiles> = metas.mapNotNull { m ->
     val files = File(regionRoot(ctx), m.id).listFiles().orEmpty().sortedByDescending { it.name }
     fun find(prefix: String) = files.firstOrNull { it.name.startsWith(prefix) && it.extension == "pmtiles" }?.path
@@ -45,21 +45,21 @@ fun mapFiles(ctx: Context, metas: List<Meta>): List<MapFiles> = metas.mapNotNull
 @Serializable
 data class RegionFile(val name: String, val size: Long, val sha256: String = "")
 
-/** Hier und nur hier steht, woher Regionen kommen. Format: docs/CATALOG.md. */
+/** Here and only here is where regions come from. Format: docs/CATALOG.md. */
 const val CATALOG_URL = "https://github.com/norobb/longcut/releases/download/regions/catalog.json"
 
-/** Fassung von graph.bin, die der mitgelieferte Kern liest (`format::MAGIC`). */
+/** Version of graph.bin that the bundled core reads (`format::MAGIC`). */
 const val GRAPH_FORMAT = 2
 private const val CATALOG_FORMAT = 1
 
-/** `region.json` eines Pakets; im Katalog tragen die Dateinamen zusätzlich `<id>-`. */
+/** `region.json` of a package; in the catalogue the file names additionally carry `<id>-`. */
 @Serializable
 data class RegionInfo(
     val id: String,
-    /** Sprache → Name. */
+    /** Language → name. */
     val name: Map<String, String> = emptyMap(),
     @SerialName("osm_date") val osmDate: String = "",
-    /** Süd, West, Nord, Ost; leer in alten Paketen. */
+    /** South, west, north, east; empty in old packages. */
     val bbox: List<Double> = emptyList(),
     val format: Int = GRAPH_FORMAT,
     val files: List<RegionFile> = emptyList(),
@@ -67,7 +67,7 @@ data class RegionInfo(
     val country: String = "",
 ) {
     val size get() = files.sumOf { it.size }
-    /** Diese App kann das Paket noch nicht lesen. */
+    /** This app cannot read the package yet. */
     val tooNew get() = format > GRAPH_FORMAT
     /** Whether this offer replaces an installed region of [date]; [changed]: a better search.bin may come with the same map date. */
     fun newerThan(date: String, changed: (RegionInfo) -> Boolean) = !tooNew && (osmDate > date || osmDate == date && changed(this))
@@ -78,19 +78,19 @@ data class RegionInfo(
 @Serializable
 private data class CatalogFile(val format: Int, val regions: List<RegionInfo> = emptyList())
 
-/** [NEWER]: erst eine neuere App kann das lesen. [GONE]: die Region steht nicht mehr im Katalog. */
+/** [NEWER]: only a newer app can read this. [GONE]: the region is no longer in the catalogue. */
 enum class LoadError { NET, SPACE, CORRUPT, NEWER, GONE }
 
 class RegionException(val error: LoadError) : Exception(error.name)
 
 private val ID = Regex("[a-z0-9_-]{1,64}")
-/** Erlaubnisliste: nur diese Namen landen auf der Platte, Pfade sind damit ausgeschlossen. */
+/** Allow list: only these names end up on disk, which rules out paths. */
 private val NAME = Regex("""graph\.bin|search\.bin|NOTICE|(map|relief)-[0-9-]{1,20}\.pmtiles""")
 private val SHA = Regex("[0-9a-f]{64}")
 private const val MAX_REGION = 4L shl 30
 private const val MAX_INFO = 64 * 1024
 private const val MAX_CATALOG = 256 * 1024
-/** Bleibt auf dem Gerät immer frei. */
+/** Always stays free on the device. */
 private const val SPARE = 64L shl 20
 private const val INFO = "region.json"
 private val installing = Any()
@@ -108,7 +108,7 @@ private fun valid(i: RegionInfo) = validId(i.id) && (i.bbox.isEmpty() || i.bbox.
 
 fun parseInfo(bytes: ByteArray): RegionInfo = parse(bytes, RegionInfo.serializer()).also { if (!valid(it)) corrupt() }
 
-/** Prüft jeden Eintrag streng; was eine neuere App braucht, bleibt ohne Dateien sichtbar. */
+/** Checks every entry strictly; what needs a newer app stays visible without files. */
 fun parseCatalog(bytes: ByteArray): List<RegionInfo> {
     val catalog = parse(bytes, CatalogFile.serializer())
     if (catalog.format > CATALOG_FORMAT) throw RegionException(LoadError.NEWER)
@@ -123,7 +123,7 @@ fun parseCatalog(bytes: ByteArray): List<RegionInfo> {
     }
 }
 
-/** Unfertiges heißt nie `graph.bin`, sonst lädt der Kern den halben Ordner als Region. */
+/** Unfinished data is never called `graph.bin`, otherwise the core loads the half folder as a region. */
 private fun partName(n: String) = if (n == "graph.bin") "graph.bin.tmp" else n
 
 internal fun sha256(f: File): String {
@@ -138,7 +138,7 @@ internal fun sha256(f: File): String {
 internal fun connect(url: String) = (URL(url).openConnection() as HttpURLConnection).apply {
     connectTimeout = 8_000
     readTimeout = 30_000
-    // Sonst packt Android um, und Bereichsangaben passen nicht mehr zur Datei.
+    // Otherwise Android repacks, and range requests no longer match the file.
     setRequestProperty("Accept-Encoding", "identity")
 }
 
@@ -153,7 +153,7 @@ internal fun InputStream.readAtMost(max: Int): ByteArray {
     }
 }
 
-/** Angebot im Release; leer, solange noch nichts veröffentlicht ist. */
+/** Offer in the release; empty while nothing is published yet. */
 fun catalog(url: String): List<RegionInfo> = try {
     val c = connect(url)
     when (c.responseCode) {
@@ -165,7 +165,7 @@ fun catalog(url: String): List<RegionInfo> = try {
     throw RegionException(LoadError.NET)
 }
 
-/** Holt den Rest einer Datei; was schon da ist, bleibt bei Abbruch erhalten. */
+/** Fetches the rest of a file; what is already there is kept on interruption. */
 internal fun fetch(url: String, f: File, size: Long, check: () -> Unit, at: (Long) -> Unit) {
     if (f.length() > size) f.delete()
     var have = f.length()
@@ -196,7 +196,7 @@ internal fun fetch(url: String, f: File, size: Long, check: () -> Unit, at: (Lon
     if (have < size) throw IOException("kurz")
 }
 
-/** Kennung `LONGCUT` und die Fassung im achten Byte. */
+/** Identifier `LONGCUT` and the version in the eighth byte. */
 private fun checkGraph(f: File) {
     val head = ByteArray(8)
     if (f.length() < head.size) corrupt()
@@ -206,7 +206,7 @@ private fun checkGraph(f: File) {
     if (head[7].toInt() != GRAPH_FORMAT) corrupt()
 }
 
-/** Ersetzt die Region erst, wenn die neue vollständig geprüft ist. */
+/** Replaces the region only once the new one is fully verified. */
 private fun install(root: File, id: String, part: File) = synchronized(installing) {
     val tmp = File(part, partName("graph.bin"))
     checkGraph(tmp)
@@ -229,7 +229,7 @@ fun removeRegion(root: File, id: String) = synchronized(installing) {
     if (File(root, id).renameTo(old)) old.deleteRecursively()
 }
 
-/** Lädt nach `.<id>.part/`, setzt dort fort, prüft und installiert. Die Dateien liegen neben dem Katalog. */
+/** Downloads to `.<id>.part/`, resumes there, verifies and installs. The files sit next to the catalogue. */
 fun download(
     url: String,
     id: String,
@@ -243,7 +243,7 @@ fun download(
     if (info.tooNew) throw RegionException(LoadError.NEWER)
     try {
         val part = File(root, ".$id.part")
-        // Neuer Stand im Release: Reste des alten passen nicht dazu.
+        // New state in the release: leftovers of the old one do not fit it.
         if (File(part, INFO).let { it.exists() && runCatching { parseInfo(it.readBytes()) }.getOrNull() != info }) part.deleteRecursively()
         part.mkdirs()
         File(part, INFO).writeText(AppJson.encodeToString(RegionInfo.serializer(), info))
@@ -267,7 +267,7 @@ fun download(
     }
 }
 
-/** Liest eine `.longcut`-Datei (ZIP mit den Dateien einer Region) und gibt die Region-ID zurück. */
+/** Reads a `.longcut` file (ZIP with the files of a region) and returns the region ID. */
 fun importRegion(input: InputStream, root: File, free: () -> Long = { root.usableSpace }, check: () -> Unit = {}): String {
     val dir = File(root, ".import~")
     dir.deleteRecursively()
@@ -319,7 +319,7 @@ fun importRegion(input: InputStream, root: File, free: () -> Long = { root.usabl
     }
 }
 
-/** Räumt nach einem Prozess-Ende auf und meldet angefangene Downloads. */
+/** Cleans up after a process death and reports started downloads. */
 fun recoverRegions(root: File): Map<String, Load> {
     val partial = mutableMapOf<String, Load>()
     for (d in root.listFiles().orEmpty()) {
@@ -340,10 +340,10 @@ fun recoverRegions(root: File): Map<String, Load> {
 
 data class Load(val name: String, val done: Long, val total: Long, val running: Boolean, val error: LoadError? = null)
 
-/** Zustand der Liste im Netz; [IDLE], bis jemand danach fragt. */
+/** State of the list on the network; [IDLE] until someone asks for it. */
 enum class Catalog { IDLE, LOADING, OK, OFFLINE, BROKEN, NEWER }
 
-/** Lebt am Prozess, damit ein Download das Verlassen der Seite übersteht. Aufrufe nur vom Main-Thread. */
+/** Lives on the process, so a download survives leaving the page. Call only from the main thread. */
 class RegionLoader(
     private val root: File, private val url: String = CATALOG_URL, private val main: CoroutineDispatcher = Dispatchers.Main,
     private val reload: suspend () -> Unit,
@@ -360,7 +360,7 @@ class RegionLoader(
         private set
     var importError by mutableStateOf<LoadError?>(null)
         private set
-    /** Die Oberfläche liest dann die Regionen neu. */
+    /** The UI then reads the regions anew. */
     var onChange: () -> Unit = {}
 
     /** Whether [offer] holds other files than the installed region: a better search.bin may come with the same map date. */
@@ -397,7 +397,7 @@ class RegionLoader(
         onChange()
     }
 
-    /** Nur auf einen Tipp hin: fragt beim Release nach. */
+    /** Only on a tap: asks the release. */
     fun refresh() {
         if (catalog == Catalog.LOADING) return
         catalog = Catalog.LOADING
@@ -418,11 +418,11 @@ class RegionLoader(
         loads[id] = Load(offer?.label() ?: before?.name ?: id, before?.done ?: 0, before?.total ?: offer?.size ?: 0, running = true)
         val previous = jobs[id]
         jobs[id] = scope.launch {
-            // Der alte Lauf darf nicht mehr in dieselbe Datei schreiben.
+            // The old run must no longer write into the same file.
             previous?.join()
             try {
                 download(url, id, root, check = { ensureActive(); if (hold()) throw IOException("not now") }) { done, total ->
-                    // Gesperrt, damit ein gleichzeitiges „Pausieren“ nicht überschrieben wird.
+                    // Locked, so a simultaneous „Pausieren“ is not overwritten.
                     synchronized(loads) {
                         val l = loads[id]
                         if (isActive && l != null && (done == total || done - l.done > total / 500 || total != l.total)) loads[id] = l.copy(done = done, total = total)
@@ -460,7 +460,7 @@ class RegionLoader(
             loads.remove(id)
         }
         jobs[id] = scope.launch {
-            // Sonst installiert ein laufendes Update die Region nach dem Löschen wieder.
+            // Otherwise a running update installs the region again after the deletion.
             previous?.cancelAndJoin()
             File(root, ".$id.part").deleteRecursively()
             removeRegion(root, id)
@@ -478,7 +478,7 @@ class RegionLoader(
                 importRegion(input, root)
                 changed()
             } catch (e: Exception) {
-                // Fremde Datei: auch ein kaputter Dateianbieter darf die App nicht beenden.
+                // Foreign file: not even a broken file provider may kill the app.
                 importError = (e as? RegionException)?.error ?: LoadError.CORRUPT
             } finally {
                 importing = false

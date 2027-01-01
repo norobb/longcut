@@ -26,7 +26,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
 
-/** Vorlieben aus dem ersten Start. Jede wirkt auf ein oder zwei Merkmale. */
+/** Preferences from the first start. Each acts on one or two features. */
 @Serializable
 enum class Like(val feats: List<Int>) {
     SEA(listOf(Feat.SEA, Feat.WATER)),
@@ -37,11 +37,11 @@ enum class Like(val feats: List<Int>) {
     SHADE(listOf(Feat.TREE_SHADE, Feat.CANYON)),
 }
 
-/** [AUTO]: Meilen und mph nur, wo Gerät bzw. Ort sie erwarten. */
+/** [AUTO]: miles and mph only where the device or the place expects them. */
 @Serializable
 enum class Units { AUTO, METRIC, MILES_FEET, MILES_YARDS }
 
-/** Ziele, die man sich merkt. */
+/** Destinations that are remembered. */
 @Serializable
 enum class Spot { HOME, WORK, SCHOOL }
 
@@ -74,9 +74,9 @@ data class Settings(
     val welcomed: Boolean = false,
     val profile: Profile = Profile.FOOT,
     val likes: Set<Like> = emptySet(),
-    /** Aus Rückmeldungen gelernt, je Merkmal −1..1. */
+    /** Learned from feedback, −1..1 per feature. */
     val learned: List<Float> = List(Feat.COUNT) { 0f },
-    /** Aus den Bildpaaren der Einführung, je Merkmal −1..1. */
+    /** From the image pairs of the introduction, −1..1 per feature. */
     val pictures: List<Float> = List(Feat.COUNT) { 0f },
     /** Off keeps [warningsOnly], so that the mute button brings back what was chosen. */
     val voice: Boolean = true,
@@ -99,7 +99,7 @@ data class Settings(
     val gender: Gender = Gender.FEMALE,
     val units: Units = Units.AUTO,
     val satellite: Boolean = false,
-    /** Was ab Werk an ist, schickt wenig und erst beim Benutzen; jedes lässt sich abschalten. */
+    /** What is on by default sends little and only on use; each can be switched off. */
     val onlineSearch: Boolean = true,
     val onlinePlaces: Boolean = true,
     /** The line that says whole sentences need an AI key was closed. */
@@ -109,12 +109,12 @@ data class Settings(
     /** Which builds the updater offers: from CI, and debug ones. Null = the kind that is installed. */
     val ci: Boolean? = null,
     val debugApk: Boolean? = null,
-    /** Alles Folgende geht ins Netz oder ist rechtlich heikel und bleibt ab Werk aus. */
+    /** Everything below goes online or is legally delicate and stays off by default. */
     val onlineMap: Boolean = false,
     val liveTraffic: Boolean = false,
     /** Spain's official list of cameras, once a week, besides those that come with the region. */
     val cameraList: Boolean = false,
-    /** Blitzerwarnung je Land; fehlt eines, gilt [CameraLaw.enabledByDefault]. */
+    /** Speed camera warning per country; where one is missing, [CameraLaw.enabledByDefault] applies. */
     val cameraWarn: Map<String, Boolean> = emptyMap(),
 ) {
     val voiceMode get() = if (!voice) VoiceMode.OFF else if (warningsOnly) VoiceMode.WARNINGS else VoiceMode.ALL
@@ -129,14 +129,14 @@ data class Settings(
         get() = List(Feat.COUNT) { f -> (learned[f] + 0.5f * pictures[f] + if (likes.any { f in it.feats }) 0.6f else 0f).coerceIn(-1f, 1f) }
 }
 
-/** Ein Weg im Rückblick. */
+/** A way in the history. */
 @Serializable
 data class Walk(
-    /** Startzeit in Unix-Millisekunden, zugleich Schlüssel. */
+    /** Start time in Unix milliseconds, also the key. */
     val id: Long,
     val end: Long,
     val profile: Profile,
-    /** Leer beim Rundweg. */
+    /** Empty for a round trip. */
     val to: String,
     val route: Route,
     val walkedM: Double,
@@ -148,7 +148,7 @@ data class Walk(
     val shared: Boolean = false,
 )
 
-/** Laufende Führung, damit sie ein Prozess-Ende übersteht. */
+/** Running guidance, so that it survives the end of the process. */
 @Serializable
 data class Session(
     val route: Route,
@@ -156,11 +156,11 @@ data class Session(
     val to: Hit?,
     val state: NavState?,
     val started: Long,
-    /** Das auf früheren Routen Gelaufene; nach einer Neuberechnung beginnt [route] erst dort. */
+    /** What was travelled on earlier routes; after a recalculation [route] only begins there. */
     val done: Route? = null,
-    /** Meter, die der Kern mitzählt, obwohl sie nur ein GPS-Sprung waren. */
+    /** Metres the core counts although they were only a GPS jump. */
     val skippedM: Double = 0.0,
-    /** Zwischenziele auf [route]; eine Neuberechnung behält die noch offenen. */
+    /** Intermediate stops on [route]; a recalculation keeps the ones still open. */
     val via: List<LatLon> = emptyList(),
     /** A route received in a link: leaving it leads back to it instead of replacing it. */
     val shared: Boolean = false,
@@ -174,12 +174,12 @@ data class Session(
     val walkedM get() = ((state?.walkedM ?: 0.0) - skippedM).coerceAtLeast(0.0)
 }
 
-/** Kleine JSON-Dateien im privaten Speicher; Schreiben ersetzt die Datei in einem Schritt. */
+/** Small JSON files in private storage; writing replaces the file in one step. */
 class Store(ctx: Context, private val onPlaces: () -> Unit = {}) {
     private val dir = ctx.filesDir
     private val walks = File(dir, "walks").apply { mkdirs() }
 
-    /** Oberfläche und Führungsdienst ändern dieselbe Fassung, sonst überschreibt eine veraltete Kopie die andere. */
+    /** UI and guidance service change the same copy, otherwise a stale copy overwrites the other. */
     private var current by mutableStateOf(read(File(dir, "settings.json"), Settings.serializer()) ?: Settings())
     init { units = current.units }
 
@@ -196,7 +196,7 @@ class Store(ctx: Context, private val onPlaces: () -> Unit = {}) {
     fun clearRecents() { File(dir, "recents.json").delete(); onPlaces() }
 
     private var spots by mutableStateOf(read(File(dir, "spots.json"), SPOTS) ?: emptyMap())
-    /** Zuhause, Arbeit, Uni. Bleiben auf dem Gerät. */
+    /** Home, work, university. They stay on the device. */
     fun spots() = spots
     fun setSpot(s: Spot, h: Hit?) {
         spots = if (h == null) spots - s else spots + (s to h.copy(id = null, distM = null, missing = null))
@@ -289,14 +289,14 @@ class Store(ctx: Context, private val onPlaces: () -> Unit = {}) {
     private fun <T> load(f: File, s: KSerializer<T>): T? =
         runCatching { AppJson.decodeFromString(s, AtomicFile(f).readFully().decodeToString()) }.getOrNull()
 
-    /** False, wenn nichts geschrieben wurde, etwa bei vollem Speicher; die alte Datei bleibt dann stehen. */
+    /** False if nothing was written, for example when storage is full; the old file then remains. */
     private fun <T> store(f: File, s: KSerializer<T>, v: T): Boolean {
         val a = AtomicFile(f)
         var out: java.io.FileOutputStream? = null
         return try {
             out = a.startWrite()
             out.write(AppJson.encodeToString(s, v).encodeToByteArray())
-            // `finishWrite` verschluckt Fehler; erst `sync` sagt, ob die Daten wirklich liegen.
+            // `finishWrite` swallows errors; only `sync` tells whether the data is really stored.
             out.fd.sync()
             a.finishWrite(out)
             true

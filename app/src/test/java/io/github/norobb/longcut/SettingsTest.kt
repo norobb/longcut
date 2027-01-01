@@ -44,7 +44,7 @@ class SettingsTest {
         assertTrue(AppJson.encodeToString(RouteReq.serializer(), req.copy(tzS = 3600)).contains(""""tz_s":3600"""))
     }
 
-    /** Die App liefert eine Kopie der Lizenz mit; sie darf nicht veralten. */
+    /** The app ships a copy of the license; it must not go stale. */
     @Test fun bundledLicenseMatchesRepository() {
         assertEquals(File("../LICENSE").readText(), File("src/main/assets/licenses/AGPL-3.0.txt").readText())
     }

@@ -34,7 +34,7 @@ import io.github.norobb.longcut.ui.AppModel
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
-/** Lizenztext aus den Assets. */
+/** License text from the assets. */
 enum class License(val title: String, val asset: String) {
     ODBL("Open Database License 1.0", "licenses/ODbL-1.0.txt"),
     CC_BY("Creative Commons BY 4.0", "licenses/CC-BY-4.0.txt"),
@@ -51,10 +51,10 @@ enum class License(val title: String, val asset: String) {
     MIT_ONNX("MIT License, ONNX Runtime", "licenses/MIT-onnxruntime.txt"),
 }
 
-/** Namen und vorgeschriebene Quellenvermerke bleiben im Original, nur die Erklärung wird übersetzt. */
+/** Names and required attributions stay in the original, only the explanation is translated. */
 private class Source(val name: String, @StringRes val what: Int, val credit: String = "", val url: String = "", val license: License? = null)
 
-/** Der Vermerk steht bei den Bildern selbst, damit Karte und Quellenseite nie auseinanderlaufen. */
+/** The attribution sits with the images themselves, so that the map and the sources page never drift apart. */
 private fun imagery(id: String, name: String, url: String) = Source(name, R.string.sources_aerial, IMAGERY.first { it.id == id }.credit, url)
 
 private val groups: List<Pair<Int, List<Source>>> = listOf(
@@ -151,7 +151,7 @@ private val groups: List<Pair<Int, List<Source>>> = listOf(
 @Composable
 fun SourcesPage(m: AppModel) = SourcesContent(m.regions.orEmpty(), m::back)
 
-/** `open` zeigt statt der Liste die Angaben zu einer Quelle samt Lizenztext. */
+/** `open` shows the details of one source with its license text instead of the list. */
 @Composable
 fun SourcesContent(regions: List<Meta>, onBack: () -> Unit, open: String? = null, scrollTo: Int = 0) {
     var shown by rememberSaveable { mutableStateOf(open) }
@@ -211,7 +211,7 @@ private fun dataDate(iso: String): String? {
 private fun Detail(s: Source, onBack: () -> Unit) {
     val ctx = LocalContext.current
     val web = LocalUriHandler.current
-    // Feste Zeilenumbrüche der Vorlagen würden auf dem Handy mitten im Satz brechen.
+    // The fixed line breaks of the originals would break mid-sentence on a phone.
     val paragraphs = remember(s) {
         s.license?.let { l -> ctx.assets.open(l.asset).bufferedReader().use { it.readText() } }
             ?.split(Regex("\n\\s*\n"))?.map { p -> p.lines().joinToString(" ") { it.trim().trimStart('#').trim() }.trim() }

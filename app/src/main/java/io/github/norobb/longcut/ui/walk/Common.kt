@@ -44,7 +44,7 @@ import io.github.norobb.longcut.ui.beautyColor
 import kotlin.math.cos
 import kotlin.math.min
 
-/** Speichert die Antwort und lernt daraus; eine geänderte Antwort ersetzt die alte. */
+/** Saves the answer and learns from it; a changed answer replaces the old one. */
 fun AppModel.rate(walk: Walk, liked: Boolean): Walk {
     if (walk.liked == liked) return walk
     val next = walk.copy(liked = liked)
@@ -55,7 +55,7 @@ fun AppModel.rate(walk: Walk, liked: Boolean): Walk {
 
 val Walk.durS get() = (end - id).coerceAtLeast(0) / 1000.0
 
-/** Höhepunkte, an denen man wirklich vorbeikam: höchstens [max], die wichtigsten, in Laufrichtung. */
+/** Highlights you really passed: at most [max], the most important ones, in walking direction. */
 fun Walk.highlights(max: Int): List<RoutePoi> =
     route.pois.filter { it.name.isNotBlank() && (arrived || it.m <= passedM) }.sortedByDescending { it.rank }.take(max).sortedBy { it.m }
 
@@ -67,7 +67,7 @@ fun walkDate(ctx: Context, ms: Long, time: Boolean = true): String = DateUtils.f
 fun walkName(walk: Walk) = walk.to.ifEmpty { stringResource(R.string.kind_round) }
 
 
-/** Bildet Punkte verzerrungsarm und mittig in die Zeichenfläche ab. */
+/** Maps points onto the drawing area, centred and with little distortion. */
 private fun DrawScope.projector(line: List<LatLon>, pad: Float): (LatLon) -> Offset {
     val k = cos(Math.toRadians(line.first()[0]))
     val x0 = line.minOf { it[1] * k }
@@ -101,7 +101,7 @@ fun shape(route: Route, most: Int = 200): List<Pair<Int, List<LatLon>>> {
     }
 }
 
-/** Die Form eines Wegs, nach Schönheit eingefärbt. Rein dekorativ, der Text daneben trägt die Angaben. */
+/** The shape of a way, coloured by beauty. Purely decorative, the text next to it carries the information. */
 @Composable
 fun RouteShape(route: Route, modifier: Modifier = Modifier) {
     val colors = Sign
@@ -114,7 +114,7 @@ fun RouteShape(route: Route, modifier: Modifier = Modifier) {
     }
 }
 
-/** Vorschau beim Teilen: Abgeschnittenes gestrichelt, Geteiltes kräftig mit Anfang und Ende. */
+/** Preview when sharing: what is cut off is dashed, what is shared is bold with start and end. */
 @Composable
 fun TrimPreview(full: List<LatLon>, shared: List<LatLon>, modifier: Modifier = Modifier) {
     val scheme = MaterialTheme.colorScheme
@@ -129,7 +129,7 @@ fun TrimPreview(full: List<LatLon>, shared: List<LatLon>, modifier: Modifier = M
     }
 }
 
-/** Die eine Frage: zwei große Antworten, jederzeit umschaltbar. */
+/** The one question: two large answers, switchable at any time. */
 @Composable
 fun Rating(liked: Boolean?, onRate: (Boolean) -> Unit, modifier: Modifier = Modifier) {
     val yes = stringResource(R.string.walk_yes)

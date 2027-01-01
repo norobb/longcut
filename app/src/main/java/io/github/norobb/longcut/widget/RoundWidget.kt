@@ -17,10 +17,10 @@ const val EXTRA_MINUTES = "min"
 private val BUTTONS = listOf(30 to R.id.widget_30, 60 to R.id.widget_60, 90 to R.id.widget_90)
 val ROUND_MINUTES = BUTTONS.map { it.first }
 
-/** Widget „Einfach raus“: eine Taste je Dauer. */
+/** Widget „Einfach raus“: one button per duration. */
 class RoundWidget : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
-        // Ab Android 12 wählt das System je nach Größe selbst; davor passt die Tastenreihe in jede Größe.
+        // From Android 12 the system chooses by size itself; before that the row of buttons fits every size.
         val views = if (Build.VERSION.SDK_INT >= 31) RemoteViews(
             mapOf(
                 SizeF(100f, 40f) to roundViews(context, R.layout.widget_row),
@@ -36,7 +36,7 @@ fun roundViews(context: Context, layout: Int) = RemoteViews(context.packageName,
     for ((min, id) in BUTTONS) {
         setContentDescription(id, context.getString(R.string.widget_round, min))
         val open = Intent(context, MainActivity::class.java).setAction(ACTION_ROUND).putExtra(EXTRA_MINUTES, min)
-        // Der Request-Code hält die drei Ziele auseinander.
+        // The request code keeps the three targets apart.
         setOnClickPendingIntent(id, PendingIntent.getActivity(context, min, open, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
     }
 }

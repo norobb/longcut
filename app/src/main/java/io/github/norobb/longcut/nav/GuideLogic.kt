@@ -38,7 +38,7 @@ const val COAST_AFTER_MS = 3_000L
 /** A fix without a place, [now] in `elapsedRealtime`: the core then goes on from the last one by itself, as in a tunnel. */
 fun placeless(last: Fix, now: Long) = Fix(listOf(999.0, 999.0), 0.0, last.t + (now - last.elapsedMs))
 
-/** Zuletzt gelaufen, nicht nur gestartet: eine lange Tour bleibt fortsetzbar. */
+/** Last moved, not just started: a long tour stays resumable. */
 fun lastActive(s: Session) = maxOf(s.started, s.state?.lastT ?: 0)
 
 fun expired(s: Session, now: Long) = now - lastActive(s) > RESUME_MS
@@ -83,7 +83,10 @@ fun droveOn(before: Boolean, connected: Boolean, measured: Double?, smoothed: Do
 /** The spot saved when the car let go on this way still holds where one arrives [at], unless one has [driven] there. */
 fun leftBehind(p: Parked?, s: Session, at: LatLon, driven: Boolean) = !driven && p != null && p.time >= s.started && meters(p.at, at) < ON_FOOT_M
 
-/** Rundwege werden nie neu gerechnet: das Ziel wäre der Start und die Runde weg. A shared one only gets led back to. */
+/**
+ * Round trips are never recalculated: the destination would be the start and the loop gone. A shared one only gets led
+ * back to.
+ */
 fun mayReroute(kind: Kind, offRoute: Boolean, running: Boolean, now: Long, notBefore: Long, shared: Boolean = false) =
     (kind != Kind.ROUND || shared) && offRoute && !running && now >= notBefore
 
@@ -147,17 +150,17 @@ fun spliced(there: Route, rest: Route): Route {
 
 fun tooLong(newS: Double, leftS: Double?) = leftS != null && newS > leftS * 1.3 + 180
 
-/** Zustand für die neue Route: Gelaufenes und Tempo bleiben, Position und Ansagen beginnen neu. */
+/** State for the new route: what was travelled and the speed stay, position and announcements start anew. */
 fun carried(old: NavState?) =
-    // Ohne `markM = 0` zählte der Kern die alte Strecke ein zweites Mal als gelaufen.
+    // Without `markM = 0` the core would count the old distance as travelled a second time.
     old?.copy(m = 0.0, markM = 0.0, peakM = 0.0, offSince = null, saidStep = 0, saidStage = 0, saidPoi = 0, arrived = false)
 
 private const val JUMP_SLACK_M = 100.0
 
-/** Schneller, in m/s, ist man mit dieser Art nicht, solange das GPS nicht selbst mehr Tempo misst (Fähre). */
+/** One is not faster than this, in m/s, with this mode, unless the GPS itself measures more speed (ferry). */
 private fun fastest(p: Profile) = when (p) { Profile.FOOT -> 6.0; Profile.BIKE -> 17.0; Profile.SCOOTER -> 10.0; Profile.CAR -> 70.0 }
 
-/** Zuwachs an gelaufener Strecke, der in der Zeit seit der letzten Marke nicht zu schaffen war; sonst 0. */
+/** Increase in travelled distance that could not be covered in the time since the last mark; otherwise 0. */
 fun jumped(profile: Profile, old: NavState?, new: NavState, speed: Double?): Double {
     val gained = new.walkedM - (old?.walkedM ?: 0.0)
     val seconds = ((new.markT - (old?.markT ?: new.markT)) / 1000.0).coerceAtLeast(0.0)
@@ -168,7 +171,7 @@ fun jumped(profile: Profile, old: NavState?, new: NavState, speed: Double?): Dou
 /** Metres of the joined way that lie behind: what was walked before a new route, plus the progress on this one. */
 fun passed(s: Session) = (s.done?.lenM ?: 0.0) + (s.state?.peakM ?: 0.0)
 
-/** Die ersten `upTo` Meter einer Route. */
+/** The first `upTo` metres of a route. */
 fun head(route: Route, upTo: Double): Route {
     val at = running(route.line)
     val len = upTo.coerceIn(0.0, at.lastOrNull() ?: 0.0)
@@ -181,7 +184,7 @@ fun head(route: Route, upTo: Double): Route {
         else if (left >= s.lenM) s.copy(i = minOf(s.i, line.lastIndex))
         else s.copy(i = minOf(s.i, line.lastIndex), lenM = left, durS = s.durS * left / s.lenM)
     }
-    // shortcut: Höhenmeter und Gründe anteilig; genau ginge es nur im Kern.
+    // shortcut: ascent and reasons prorated; exact values would only be possible in the core.
     val part = if (route.lenM > 0) (len / route.lenM).coerceAtMost(1.0) else 0.0
     return route.copy(
         line = line, segs = segs, lenM = len, durS = segs.sumOf { it.durS }, upM = route.upM * part, downM = route.downM * part,
@@ -189,7 +192,7 @@ fun head(route: Route, upTo: Double): Route {
     )
 }
 
-/** Hängt die neue Route an das schon Gelaufene. */
+/** Appends the new route to what has already been travelled. */
 fun joined(done: Route?, next: Route): Route {
     if (done == null || done.line.isEmpty()) return next
     val time = done.durS + next.durS
@@ -209,7 +212,7 @@ fun joined(done: Route?, next: Route): Route {
     )
 }
 
-/** Reihenfolge der Ansagen; nach der Ankunft ist alles andere egal. */
+/** Order of the announcements; after arrival nothing else matters. */
 fun ordered(events: List<NavEvent>): List<NavEvent> =
     if (NavEvent.Arrived in events) listOf(NavEvent.Arrived)
     else events.sortedBy {
@@ -223,7 +226,7 @@ fun ordered(events: List<NavEvent>): List<NavEvent> =
         }
     }
 
-/** Vibrationsmuster (Pause, An, Pause, …), in der Hosentasche unterscheidbar. */
+/** Vibration patterns (pause, on, pause, …), distinguishable in a trouser pocket. */
 enum class Buzz(vararg val ms: Long) {
     LEFT(0, 90, 120, 90),
     RIGHT(0, 450),
@@ -239,24 +242,25 @@ fun buzz(turn: Turn) = when (turn) {
     Turn.DEPART, Turn.STRAIGHT, Turn.RIDE, Turn.ROUNDABOUT, Turn.ARRIVE -> Buzz.TICK
 }
 
-/** Gerundet, wie man es sagen würde: bis 200 m auf Zehner, darüber auf Fünfziger. */
+/** Rounded the way one would say it: up to 200 m to tens, above that to fifties. */
 fun spokenMeters(m: Double): Int =
     if (m < 200) (m / 10).roundToInt().coerceAtLeast(1) * 10 else (m / 50).roundToInt() * 50
 
-/** Richtung von a nach b in Grad, 0 = Norden. */
+/** Direction from a to b in degrees, 0 = north. */
 fun heading(a: LatLon, b: LatLon) =
     (Math.toDegrees(atan2((b[1] - a[1]) * cos(Math.toRadians(a[0])), b[0] - a[0])) + 360) % 360
 
 /**
- * Winkel zum nächsten Punkt der Linie, bezogen auf die Blickrichtung: 0 = voraus, 90 = rechts.
- * Only looked for around [passed], the progress: this is asked with every fix, and a line may be thousands of kilometres long.
+ * Angle to the next point of the line, relative to the heading: 0 = ahead, 90 = right.
+ * Only looked for around [passed], the progress: this is asked with every fix, and a line may be thousands of
+ * kilometres long.
  */
 fun wayBack(line: List<LatLon>, at: LatLon, looking: Double, passed: Double = 0.0): Double {
     val near = nearest(line, at, passed - LOST_M, passed + LOST_M) ?: return 0.0
     return (heading(at, near.at) - looking + 360) % 360
 }
 
-/** Wegstück, auf dem man `m` Meter nach dem Start steht. */
+/** Route segment one is on `m` metres after the start. */
 fun segAt(route: Route, m: Double): Seg? {
     var end = 0.0
     return route.segs.firstOrNull { end += it.lenM; end > m } ?: route.segs.lastOrNull()

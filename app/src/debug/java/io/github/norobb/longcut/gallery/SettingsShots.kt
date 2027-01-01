@@ -57,7 +57,7 @@ private fun Demo(start: Settings, language: String? = "Deutsch", ask: Boolean = 
 
 private val full = Settings(welcomed = true, profile = Profile.BIKE, likes = setOf(Like.SEA, Like.VIEW), learned = learned)
 
-/** Adaptives Icon zeigt nur die mittleren 72 von 108 dp seiner Ebenen. */
+/** An adaptive icon shows only the middle 72 of the 108 dp of its layers. */
 @Composable
 private fun Icon(size: Int, shape: Shape, mono: Boolean) {
     val c = MaterialTheme.colorScheme
@@ -83,7 +83,7 @@ private fun IconSheet() {
     }
 }
 
-/** Die echten RemoteViews in drei Größen. */
+/** The real RemoteViews in three sizes. */
 @Composable
 private fun WidgetSheet() {
     val ctx = LocalContext.current.createConfigurationContext(LocalConfiguration.current)

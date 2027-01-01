@@ -60,12 +60,12 @@ fun WalksPage(m: AppModel) {
     WalksContent(walks, onOpen = { m.open(Page.WalkDetail(it)) }, onBack = m::back)
 }
 
-/** `walks = null` heißt: wird noch gelesen. */
+/** `walks = null` means: still being read. */
 @Composable
 fun WalksContent(walks: List<Walk>?, onOpen: (Long) -> Unit, onBack: () -> Unit) {
     val res = LocalResources.current
     val bar = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
-    // Kopf und Liste bleiben auch quer und auf dem Tablet in derselben Spalte.
+    // Header and list stay in the same column in landscape and on tablets too.
     Surface(Modifier.fillMaxSize()) { Box(contentAlignment = Alignment.TopCenter) { Scaffold(
         Modifier.widthIn(max = 600.dp).nestedScroll(bar.nestedScrollConnection),
         topBar = {

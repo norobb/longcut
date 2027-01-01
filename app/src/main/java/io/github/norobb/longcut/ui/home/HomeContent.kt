@@ -90,12 +90,12 @@ data class HomeUi(
     val profile: Profile,
     val notice: Notice? = null,
     val hasRegion: Boolean = true,
-    /** Genauigkeit in Metern, nur für [Notice.INACCURATE]. */
+    /** Accuracy in metres, only for [Notice.INACCURATE]. */
     val accuracy: Double = 0.0,
     val found: Boolean = true,
-    /** Nur mit eingerichtetem KI-Konto gibt es den Wunsch in Worten. */
+    /** The wish in words exists only with an AI account set up. */
     val wish: Boolean = false,
-    /** Die gemerkten Orte, die es gibt. */
+    /** The saved places that exist. */
     val spots: Map<Spot, Hit> = emptyMap(),
     val satellite: Boolean = false,
     /** The app crashed last time and that has not been answered yet. */
@@ -117,7 +117,7 @@ class HomeActions(
     val open: (Page) -> Unit = {},
     val act: (Notice) -> Unit = {},
     val dismiss: (Notice) -> Unit = {},
-    /** Verdeckter Rand in Pixeln: links, oben, rechts, unten. */
+    /** Covered edge in pixels: left, top, right, bottom. */
     val inset: (IntArray) -> Unit = {},
     val spot: (Hit) -> Unit = {},
     val satellite: () -> Unit = {},
@@ -129,7 +129,10 @@ class HomeActions(
     val places: () -> Unit = {},
 )
 
-/** Bedienung über der Karte. Hochkant oben Suche und unten Werkzeuge, ab 600 dp Breite alles links. */
+/**
+ * Controls above the map. In portrait, search at the top and tools at the bottom; from 600 dp width everything on
+ * the left.
+ */
 @Composable
 fun HomeContent(ui: HomeUi, on: HomeActions, menuOpen: Boolean = false) {
     var open by rememberSaveable { mutableStateOf(menuOpen) }
@@ -164,7 +167,7 @@ fun HomeContent(ui: HomeUi, on: HomeActions, menuOpen: Boolean = false) {
         }
         val actions: @Composable () -> Unit = {
             Row(verticalAlignment = Alignment.Bottom) {
-                // Bei offenem Menü weichen die Knöpfe, sonst bricht der Kartennachweis um.
+                // With the menu open the buttons give way, otherwise the map attribution wraps.
                 // Two by two: in a single row they would push the round trips off a narrow screen.
                 if (!open) {
                     Column {
@@ -208,7 +211,7 @@ fun HomeContent(ui: HomeUi, on: HomeActions, menuOpen: Boolean = false) {
             }
         } else {
             Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
-                // Bei großer Schrift scrollt der obere Teil, statt unter die Werkzeuge zu geraten.
+                // With a large font the upper part scrolls instead of ending up under the tools.
                 val free = with(density) { bottomStart.toDp() } - 48.dp
                 Column(
                     Modifier.align(Alignment.TopCenter).heightIn(max = free.coerceAtLeast(120.dp))
@@ -218,7 +221,7 @@ fun HomeContent(ui: HomeUi, on: HomeActions, menuOpen: Boolean = false) {
                 ) { top() }
                 Column(
                     Modifier.align(Alignment.BottomCenter).fillMaxWidth()
-                        // Das offene Menü ist nur kurz da und soll den Ausschnitt nicht verschieben.
+                        // The open menu is only there briefly and should not shift the visible map area.
                         .onGloballyPositioned { if (!open) { bottomStart = it.boundsInRoot().top.roundToInt(); report() } },
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
@@ -230,7 +233,7 @@ fun HomeContent(ui: HomeUi, on: HomeActions, menuOpen: Boolean = false) {
     }
 }
 
-/** Die Suche führt irgendwohin, also ein Schild. Solange die Rundwege offen sind, tritt es zurück. */
+/** The search leads somewhere, so a sign. While the round trips are open, it steps back. */
 @Composable
 private fun SearchPlate(label: String, icon: Int, lead: Boolean, onClick: () -> Unit) {
     Plate(
@@ -243,7 +246,7 @@ private fun SearchPlate(label: String, icon: Int, lead: Boolean, onClick: () -> 
     }
 }
 
-/** Die gemerkten Orte als schnelle Ziele. */
+/** The saved places as quick destinations. */
 @Composable
 private fun SpotRow(spots: Map<Spot, Hit>, favourites: List<Hit>, go: (Hit) -> Unit) {
     FlowRow(Modifier.widthIn(max = 600.dp).fillMaxWidth(), Arrangement.spacedBy(8.dp), Arrangement.spacedBy(8.dp)) {
@@ -330,7 +333,7 @@ private fun NoteRow(modifier: Modifier, text: String, action: String?, onAct: ()
     }
 }
 
-/** „Einfach raus“: aufgeklappt hängen die Dauern als Schilder am Pfosten. */
+/** “Just get out”: when expanded, the durations hang on the post as signs. */
 @Composable
 private fun RoundMenu(open: Boolean, setOpen: (Boolean) -> Unit, round: (Int) -> Unit) {
     val state = stringResource(if (open) R.string.home_menu_open else R.string.home_menu_closed)
@@ -357,7 +360,7 @@ private fun RoundMenu(open: Boolean, setOpen: (Boolean) -> Unit, round: (Int) ->
     }
 }
 
-/** Werkzeugleiste als Brett. Schmaler als vier Arten und drei Knöpfe nebeneinander: zwei Zeilen. */
+/** Toolbar as a board. Narrower than four modes and three buttons side by side: two rows. */
 @Composable
 private fun Toolbar(active: Profile, on: HomeActions, modifier: Modifier) {
     val board = RoundedCornerShape(14.dp)

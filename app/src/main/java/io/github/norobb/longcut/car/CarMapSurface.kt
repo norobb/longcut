@@ -22,13 +22,13 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 
-/** Inhalt der Kartenfläche. Getrennt, damit Aufbau und Abbau ohne MapLibre prüfbar sind. */
+/** Content of the map surface. Separate, so setup and teardown can be tested without MapLibre. */
 interface MapPane {
     val view: View
-    /** [area] ist der von der Bedienung des Autos freie Ausschnitt; [preview] zählt nur ohne Führung. */
+    /** [area] is the part left free by the car's controls; [preview] counts only without guidance. */
     fun show(state: GuideState?, area: Rect, preview: List<Route>, places: List<Mark> = emptyList())
     fun style(dark: Boolean)
-    /** Von Hand verschoben, Strecke wie bei `GestureDetector.onScroll`. */
+    /** Panned by hand, distance as in `GestureDetector.onScroll`. */
     fun scroll(dx: Float, dy: Float)
     fun zoom(factor: Float)
     /** Back to the own position. */
@@ -53,7 +53,7 @@ internal fun freeArea(full: Rect, visible: Rect, stable: Rect) = Rect(full).appl
     if (!stable.isEmpty) intersect(stable)
 }
 
-/** Zeichnet in die Fläche des Autos: virtuelles Display mit Presentation darauf. */
+/** Draws into the car's surface: a virtual display with a Presentation on it. */
 class CarMapSurface(
     private val car: Context,
     private val pane: (Context) -> MapPane,
@@ -86,7 +86,7 @@ class CarMapSurface(
         show(surfaceContainer.surface ?: return, surfaceContainer.width, surfaceContainer.height, surfaceContainer.dpi)
     }
 
-    /** Neue Größe heißt neues Display: alles Alte weg, dann neu. */
+    /** A new size means a new display: remove everything old, then build anew. */
     fun show(target: Surface, width: Int, height: Int, dpi: Int) {
         detach()
         if (!target.isValid || width <= 0 || height <= 0) return
@@ -126,7 +126,7 @@ class CarMapSurface(
     override fun onScale(focusX: Float, focusY: Float, scaleFactor: Float) { shown?.zoom(scaleFactor) }
 
     override fun onSurfaceDestroyed(surfaceContainer: SurfaceContainer) {
-        // Ein verspätetes Abmelden der alten Fläche darf die neue nicht treffen.
+        // A late detach of the old surface must not hit the new one.
         if (surfaceContainer.surface === surface) detach()
     }
 

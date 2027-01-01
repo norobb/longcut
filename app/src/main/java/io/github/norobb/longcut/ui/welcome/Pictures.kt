@@ -55,7 +55,7 @@ private data class PhotoFile(val pairs: List<PhotoPair>)
 
 private val lenient = Json { ignoreUnknownKeys = true }
 
-/** Namen wie `feat::NAMES` im Kern. */
+/** Names as in `feat::NAMES` in the core. */
 private val names = listOf("sea", "water", "green", "forest", "historic", "view", "quiet", "tree_shade", "canyon", "lively", "remote", "ugly")
 
 fun photoPairs(ctx: Context): List<PhotoPair> =
@@ -63,7 +63,7 @@ fun photoPairs(ctx: Context): List<PhotoPair> =
 
 private fun Photo.feats() = features.map { names.indexOf(it) }.toSet()
 
-/** Ein Paar nach dem anderen: Antippen heißt „lieber hier entlang“. Nach jeder Antwort gehen die Gewichte an [onWeights]. */
+/** One pair after another: a tap means "rather this way". After each answer the weights go to [onWeights]. */
 @Composable
 fun TastePairs(onWeights: (List<Float>) -> Unit) {
     val ctx = LocalContext.current

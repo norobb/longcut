@@ -94,7 +94,7 @@ enum class Category(val label: Int, vararg val cats: String) {
 
 data class NearbyResult(val places: List<Place> = emptyList(), val err: Err? = null)
 
-/** Gewählte Art samt Ergebnis; `result` null = lädt noch. */
+/** Selected kind with its result; `result` null = still loading. */
 data class Nearby(val category: Category, val openNow: Boolean, val located: Boolean, val result: NearbyResult?, val step: LocationStep? = null)
 
 private val KIND_LABELS = mapOf(
@@ -124,7 +124,7 @@ fun Resources.stopMark(s: Stop) = placeMark(s.place).copy(name = "${s.place.titl
 
 private fun shopIcon(kind: String) = ShopCategory.entries.find { it.name.equals(kind, true) } ?: ShopCategory.OTHER
 
-/** Arten als schlichte Liste, bei normaler Schrift zweispaltig. `words` füllen nur das Suchfeld. */
+/** Kinds as a plain list, in two columns at normal font size. `words` only fill the search field. */
 @Composable
 fun Categories(pick: (Category) -> Unit, words: List<String>, search: (String) -> Unit) {
     val entries: List<Pair<String, () -> Unit>> =
@@ -201,19 +201,22 @@ fun LazyListScope.nearbyList(n: Nearby, openNow: (Boolean) -> Unit, pick: (Place
     }
 }
 
-/** Index des Ortes, dessen Marke höchstens `reach` Pixel vom Tipp entfernt liegt. */
+/** Index of the place whose marker is at most `reach` pixels from the tap. */
 private fun MapLibreMap.nearest(tap: LatLng, at: List<LatLon>, reach: Float): Int? {
     val t = projection.toScreenLocation(tap)
     return at.indices.map { i -> i to projection.toScreenLocation(LatLng(at[i][0], at[i][1])).let { hypot(it.x - t.x, it.y - t.y) } }
         .filter { it.second <= reach }.minByOrNull { it.second }?.first
 }
 
-/** Karte mit den Treffern: Tipp auf eine Marke öffnet die Ortsansicht. Above it the kinds, and the search in what the map shows. */
+/**
+ * Map with the hits: a tap on a marker opens the place view. Above it the kinds, and the search in what the map
+ * shows.
+ */
 @Composable
 fun PlacesOverlay(m: AppModel, map: MapState) {
     val places = m.mapPlaces
     BackHandler(m.pages.size == 1, m::closePlaces)
-    // Nach einer Drehung steht die Karte erst etwas später.
+    // After a rotation the map is only there a little later.
     var ready by remember { mutableStateOf(map.map) }
     val density = LocalDensity.current.density
     /** Moved since the last search: what is shown and what is on the screen no longer belong together. */
@@ -236,7 +239,7 @@ fun PlacesOverlay(m: AppModel, map: MapState) {
         delay(1_000)
         elsewhere = false
     }
-    // MapLibre meldet Tipps nur über die Karte selbst; LongcutMap bietet dafür nichts an.
+    // MapLibre reports taps only through the map itself; LongcutMap offers nothing for that.
     DisposableEffect(ready, places) {
         val listener = MapLibreMap.OnMapClickListener { tap ->
             val i = ready?.nearest(tap, places.map { it.at }, 32 * density)

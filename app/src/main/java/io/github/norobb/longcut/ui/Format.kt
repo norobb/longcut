@@ -23,10 +23,10 @@ import kotlin.math.roundToInt
 
 const val MILE = 1609.344
 
-/** Gewählte Einheiten; setzt nur der [io.github.norobb.longcut.data.Store]. Als State, damit offene Ansichten folgen. */
+/** Selected units; set only by the [io.github.norobb.longcut.data.Store]. As State so that open views follow. */
 var units by mutableStateOf(Units.AUTO)
 
-/** Kleine Einheit neben der Meile (Meter je Einheit, true = Fuß, false = Yard), null = metrisch. */
+/** Small unit next to the mile (metres per unit, true = feet, false = yards), null = metric. */
 fun smallImperial(l: Locale, u: Units = units): Pair<Double, Boolean>? = when (u) {
     Units.METRIC -> null
     Units.MILES_FEET -> 0.3048 to true
@@ -39,17 +39,17 @@ fun smallImperial(l: Locale, u: Units = units): Pair<Double, Boolean>? = when (u
     }
 }
 
-/** Höhenmeter: in jedem Meilenmaß in Fuß. */
+/** Elevation gain: in feet for every mile-based system. */
 fun Resources.height(m: Double): String {
     val n = NumberFormat.getIntegerInstance(configuration.locales[0])
     return if (smallImperial(configuration.locales[0]) != null) getString(R.string.unit_ft, n.format((m / 0.3048).roundToInt()))
     else getString(R.string.unit_m, n.format(m.roundToInt()))
 }
 
-/** Unter 0,1 Meile die kleine Einheit, auf 10 gerundet, ab 300 auf 50. */
+/** Below 0.1 mile the small unit, rounded to 10, from 300 on to 50. */
 fun small(m: Double, unit: Double): Int = (m / unit).let { if (it < 300) (it / 10).roundToInt() * 10 else (it / 50).roundToInt() * 50 }
 
-/** Unter 1 km auf 10 m gerundet, darüber mit einer Nachkommastelle; Meilen, wo das Gerät so eingestellt ist. */
+/** Below 1 km rounded to 10 m, above with one decimal; miles where the device is set that way. */
 fun Resources.distance(m: Double): String {
     val n = NumberFormat.getInstance(configuration.locales[0])
     smallImperial(configuration.locales[0])?.let { (unit, feet) ->
@@ -130,7 +130,7 @@ private val ROUNDABOUTS = listOf(
 @get:DrawableRes
 val Step.icon get() = if (turn == Turn.ROUNDABOUT && angle in 1..360) ROUNDABOUTS[((angle + 22) / 45).coerceIn(1, 8) - 1] else turn.icon
 
-/** Symbol für Suchtreffer und Punkte am Weg. */
+/** Icon for search hits and points along the way. */
 @DrawableRes
 fun placeIcon(kind: String) = when (kind) {
     "beach" -> R.drawable.ic_beach

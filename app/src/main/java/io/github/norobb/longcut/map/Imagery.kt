@@ -1,11 +1,11 @@
 package io.github.norobb.longcut.map
 
 /**
- * Freie Luftbilder, von unten nach oben. [boxes]: West, Süd, Ost, Nord. Dienste, die außerhalb ihres
- * Landes weiß statt nichts liefern (Spanien, Polen, Niederlande, Hamburg), sind enger umrissen;
- * wer außerhalb 404 meldet (Frankreich, Tschechien), liegt darüber.
+ * Free aerial imagery, from bottom to top. [boxes]: west, south, east, north. Services that return white instead of
+ * nothing outside their country (Spain, Poland, the Netherlands, Hamburg) are outlined more tightly;
+ * those that answer 404 outside (France, Czechia) lie above them.
  * National aerials only from zoom 8: further out their rectangles and gaps show as straight edges over Sentinel-2.
- * shortcut: Rechtecke statt Grenzverlauf; an Grenzen kann ein weißer Streifen bleiben.
+ * shortcut: rectangles instead of the border line; a white strip may remain at borders.
  */
 class Imagery(val id: String, val url: String, val maxZoom: Int, val credit: String, val boxes: List<DoubleArray>, val minZoom: Int = 8)
 
@@ -45,7 +45,7 @@ val IMAGERY = listOf(
     ),
 )
 
-/** Wessen Bilder im Ausschnitt (Süd, West, Nord, Ost) zu sehen sind; ganz Verdecktes nennt niemand. */
+/** Whose imagery is visible in the view (south, west, north, east); nobody names what is completely covered. */
 fun imageryCredits(view: DoubleArray, zoom: Double): List<String> {
     val here = IMAGERY.filter { i -> zoom >= i.minZoom && i.boxes.any { it[0] < view[3] && it[2] > view[1] && it[1] < view[2] && it[3] > view[0] } }
     val covering = here.indexOfLast { i -> i.boxes.any { it[0] <= view[1] && it[2] >= view[3] && it[1] <= view[0] && it[3] >= view[2] } }

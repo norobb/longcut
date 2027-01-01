@@ -7,8 +7,8 @@ enum class CameraDirection { Both, Forward, Backward }
 enum class AlertStage { Early, Near, Passed }
 
 /**
- * [routeM] ist die Lage auf der Route, bei Abschnittskontrolle der Anfang mit [endM] als Ende.
- * [limitKmh] 0 heißt unbekannt.
+ * [routeM] is the position on the route, for average speed checks the start, with [endM] as the end.
+ * [limitKmh] 0 means unknown.
  */
 data class CameraPoint(
     val id: String,
@@ -25,16 +25,16 @@ data class CameraAlert(
     val stage: AlertStage,
     val speeding: Boolean,
     val playTone: Boolean,
-    /** Schnitt seit der Einfahrt, nur innerhalb eines Abschnitts. */
+    /** Average since entry, only inside a section. */
     val averageKmh: Double? = null,
 )
 
-/** Gehört zu einer Fahrt; bei neuer Route [reset]. */
+/** Belongs to one trip; [reset] on a new route. */
 class CameraAlerts {
     private val played = mutableSetOf<Pair<String, AlertStage>>()
     private val entered = mutableMapOf<String, Pair<Double, Double>>()
 
-    /** [timeS] ist eine stetig laufende Uhr in Sekunden. */
+    /** [timeS] is a steadily running clock in seconds. */
     fun next(
         cameras: List<CameraPoint>,
         positionM: Double,
@@ -53,7 +53,7 @@ class CameraAlerts {
             return alert(camera, camera.endM!! - positionM, AlertStage.Near, over(average ?: speedKmh, limit), average)
         }
         val prewarn = prewarningDistance(speedKmh)
-        // Was vorn liegt, geht vor; „vorbei“ nur für angekündigte Blitzer.
+        // What lies ahead takes priority; „passed“ only for announced cameras.
         val upcoming = ahead.filter { it.routeM - positionM in 0.0..prewarn }.minByOrNull { it.routeM }
         val camera = upcoming ?: ahead
             .filter { positionM - (it.endM ?: it.routeM) in 0.0..PASSED_M && warned(it.id) }
@@ -83,7 +83,7 @@ class CameraAlerts {
     companion object {
         private const val PASSED_M = 150.0
 
-        /** Zwölf Sekunden Fahrt, mindestens 80 und höchstens 500 m. */
+        /** Twelve seconds of driving, at least 80 and at most 500 m. */
         fun prewarningDistance(speedKmh: Double) = (speedKmh.coerceAtLeast(0.0) / 3.6 * 12).coerceIn(80.0, 500.0)
 
         private fun nearDistance(speedKmh: Double) = (speedKmh.coerceAtLeast(0.0) / 3.6 * 3).coerceIn(25.0, 100.0)

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Maßzeichen für Meilenmaße, siehe smallImperial in Format.kt. -->
+<!-- Unit symbols for mile measures, see smallImperial in Format.kt. -->
 <resources>
     <string name="unit_ft" translatable="false">%1$s\u00A0ft</string>
     <string name="unit_yd" translatable="false">%1$s\u00A0yd</string>

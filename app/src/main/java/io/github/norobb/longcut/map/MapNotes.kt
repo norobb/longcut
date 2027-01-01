@@ -43,7 +43,7 @@ import org.maplibre.android.offline.OfflineManager
 
 private const val CACHE_BYTES = 100L * 1024 * 1024
 
-/** Deckelt, was von den Netzkacheln auf dem Gerät liegen bleibt. */
+/** Caps what stays on the device from the network tiles. */
 internal fun limitCache(ctx: Context) = OfflineManager.getInstance(ctx).setMaximumAmbientCacheSize(
     CACHE_BYTES,
     object : OfflineManager.FileSourceCallback {
@@ -69,7 +69,7 @@ private fun rememberConnected(): Boolean {
     return on
 }
 
-/** Über der Karte: wem die Kacheln gehören, und warum außerhalb der Regionen nichts kommt. */
+/** Above the map: who owns the tiles, and why nothing shows outside the regions. */
 @Composable
 internal fun BoxScope.MapNotes(inset: IntArray, regions: Boolean, online: Boolean, imagery: List<String> = emptyList()) {
     val d = LocalDensity.current
@@ -111,7 +111,7 @@ private fun Credit(text: String, modifier: Modifier) {
         Surface(
             shape = RoundedCornerShape(4.dp),
             color = MaterialTheme.colorScheme.surface.copy(alpha = 0.6f),
-            // Zur halb durchsichtigen Fläche kennt das Thema keine Schriftfarbe, im Dunkeln wäre sie schwarz.
+            // The theme knows no text colour for the translucent surface; in dark mode it would be black.
             contentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f),
         ) {
             Text(

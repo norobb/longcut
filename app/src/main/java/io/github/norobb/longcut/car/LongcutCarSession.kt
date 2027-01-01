@@ -29,7 +29,7 @@ import io.github.norobb.longcut.nav.Seen
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
-/** Eine Verbindung zum Auto. Liest die Führung aus [Guide.state], rechnet selbst nichts. */
+/** One connection to the car. Reads the guidance from [Guide.state], computes nothing itself. */
 class LongcutCarSession(
     trips: CarTrips? = null,
     private val pane: (Context) -> MapPane = ::MapLibrePane,
@@ -52,7 +52,7 @@ class LongcutCarSession(
         val surface = CarMapSurface(carContext, pane) { carContext.isDarkMode }
         map = surface
         carContext.getCarService(AppManager::class.java).setSurfaceCallback(surface)
-        // Muss vor navigationStarted stehen.
+        // Must come before navigationStarted.
         navigation.setNavigationManagerCallback(object : NavigationManagerCallback {
             override fun onStopNavigation() {
                 // The library also reports this when the session dies; guidance then stays on the phone.
@@ -65,7 +65,7 @@ class LongcutCarSession(
         asked = intent
         val interrupted = Guide.state.value == null
         val resumed = Guide.resume(carContext)
-        // Nicht „immediate“: erst wenn der erste Bildschirm liegt.
+        // Not „immediate“: only once the first screen is in place.
         lifecycleScope.launch(Dispatchers.Main) {
             resumed.join()
             // An interrupted trip has just come back: its guidance belongs beneath the destination asked for meanwhile.
@@ -89,7 +89,7 @@ class LongcutCarSession(
         }
     }
 
-    /** Ziel aus `geo:`, auch von der Sprachsteuerung des Autos. */
+    /** Destination from `geo:`, also from the car's voice control. */
     private fun target(intent: Intent): Screen? {
         val t = intent.dataString?.let(::parseGeo) ?: return null
         val at = t.at ?: return CarSearchScreen(carContext, trips, t.text.orEmpty())
@@ -132,7 +132,7 @@ class LongcutCarSession(
         store.park(Parked(at.at, System.currentTimeMillis()))
     }
 
-    /** Trennen: Die Führung läuft auf dem Handy weiter, nur das Auto wird losgelassen. Near the destination one has arrived. */
+    /** Disconnect: guidance continues on the phone, only the car is released. Near the destination one has arrived. */
     override fun onDestroy(owner: LifecycleOwner) {
         val surface = map ?: return
         map = null
@@ -150,7 +150,7 @@ class LongcutCarSession(
             Guide.stop(carContext)
             Guide.simulating = false
         }
-        // Der Host kann schon weg sein.
+        // The host may already be gone.
         runCatching {
             if (navigating) navigation.navigationEnded()
             navigation.clearNavigationManagerCallback()

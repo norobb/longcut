@@ -52,7 +52,7 @@ import kotlinx.coroutines.launch
 
 internal const val LIGHT_YEAR_KM = 9.4607e12
 
-/** Mittlere Entfernungen; Voyager 1 ist Ende 2026 rund einen Lichttag weit. */
+/** Mean distances; at the end of 2026 Voyager 1 is about one light day away. */
 private val TARGETS = listOf(
     R.string.space_moon to 384_400.0,
     R.string.space_sun to 149.6e6,
@@ -63,10 +63,10 @@ private val TARGETS = listOf(
 )
 private val PROPER = mapOf(3 to "Voyager 1", 4 to "Proxima Centauri")
 
-/** Jahre zu Fuß bei 5 km/h, ohne Pause. */
+/** Years on foot at 5 km/h, without a break. */
 fun walkingYears(km: Double) = km / 5.0 / 8766.0
 
-/** Ein Wegweiser zu fernen Zielen; die Schilder lassen sich um den Pfosten anschubsen. */
+/** A signpost to distant destinations; the signs can be given a push around the post. */
 @Composable
 fun EggPage(back: () -> Unit) {
     val spin = remember { Animatable(0f) }
@@ -82,10 +82,10 @@ fun EggPage(back: () -> Unit) {
             BoxWithConstraints(
                 Modifier.fillMaxSize().draggable(
                     rememberDraggableState { d -> scope.launch { spin.snapTo(spin.value + d / 3f) } }, Orientation.Horizontal,
-                    // Ausschwingen wie ein angestoßenes Schild; ohne Systemanimationen steht es sofort.
+                    // Swings out like a nudged sign; without system animations it stops at once.
                     onDragStopped = { v ->
                         spin.animateDecay(v / 3f, exponentialDecay(frictionMultiplier = 0.6f))
-                        // Zur Ruhe zeigt jedes Schild ganz nach links oder rechts, sonst wäre es unlesbar.
+                        // At rest every sign points fully left or right, otherwise it would be unreadable.
                         spin.animateTo(round(spin.value / 180) * 180, spring(dampingRatio = 0.35f, stiffness = 120f))
                     },
                 ),
@@ -99,7 +99,7 @@ fun EggPage(back: () -> Unit) {
                         val right = face >= 0
                         Plate(
                             Modifier.padding(vertical = 7.dp).offset(x = if (right) half - 4.dp else 4.dp).width(half - 4.dp).swingIn(i, Unit)
-                                // Von der Seite gesehen wird das Schild schmal, nie spiegelverkehrt.
+                                // Seen from the side the sign gets narrow, never mirrored.
                                 .graphicsLayer {
                                     scaleX = abs(face).coerceAtLeast(0.12f)
                                     transformOrigin = androidx.compose.ui.graphics.TransformOrigin(if (right) 0f else 1f, 0.5f)
@@ -108,7 +108,7 @@ fun EggPage(back: () -> Unit) {
                         ) {
                             Column {
                                 Text(name?.let { stringResource(it) } ?: PROPER.getValue(i), style = MaterialTheme.typography.titleMedium)
-                                // Über zehn Milliarden Kilometer sagt die Zahl nur noch in Lichtjahren etwas.
+                                // Above ten billion kilometres the number only means something in light years.
                                 Text(if (km < 1e11) res.distance(km * 1000) else stringResource(R.string.space_ly, compact.format(km / LIGHT_YEAR_KM)), style = MaterialTheme.typography.bodyMedium)
                                 Text(stringResource(R.string.egg_years, compact.format(walkingYears(km))), style = MaterialTheme.typography.bodySmall)
                             }

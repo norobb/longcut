@@ -63,10 +63,10 @@ import kotlinx.coroutines.launch
 import io.github.norobb.longcut.ui.sign.Bar
 import io.github.norobb.longcut.ui.sign.PlainButton
 
-/** Zustand des Sprachmodells. `progress` 0..1 während des Ladens. */
+/** State of the language model. `progress` 0..1 while loading. */
 data class ModelState(val installed: Boolean, val progress: Float? = null, val error: LoadError? = null)
 
-/** Lebt mit dem Prozess: das Laden läuft weiter, wenn man die Seite verlässt. */
+/** Lives with the process: loading continues when one leaves the page. */
 private object VoiceDownload {
     val state = MutableStateFlow<ModelState?>(null)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -256,7 +256,7 @@ fun DriveContent(
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 Text(stringResource(R.string.drive_notice_who, size))
-                // Die Lizenz bleibt im Original.
+                // The licence stays in the original.
                 Text(remember { notice(ctx) }, Modifier.padding(top = 12.dp), style = MaterialTheme.typography.bodySmall)
             }
         },

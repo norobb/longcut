@@ -90,7 +90,7 @@ import kotlin.math.roundToInt
 
 private const val STEPS = 8
 
-/** `ASK` = noch nicht gefragt. */
+/** `ASK` = not asked yet. */
 enum class Grant { ASK, GRANTED, DENIED }
 
 data class WelcomeState(
@@ -99,12 +99,12 @@ data class WelcomeState(
     val likes: Set<Like> = emptySet(),
     val regions: RegionsState = RegionsState(),
     val location: Grant = Grant.ASK,
-    /** Null = vor Android 13, dort fragt niemand. */
+    /** Null = before Android 13, nobody asks there. */
     val notifications: Grant? = Grant.ASK,
-    /** Was [Settings.taste] aus den Vorlieben macht. */
+    /** What [Settings.taste] makes of the preferences. */
     val taste: List<Float> = Settings(likes = likes).taste,
     val hasKey: Boolean = false,
-    /** Null = es gibt noch keine Region für echte Beispielwege. */
+    /** Null = there is no region yet for real example ways. */
     val examples: List<Example>? = null,
     val live: Boolean = false,
 )
@@ -167,7 +167,7 @@ fun WelcomePage(m: AppModel) {
     )
 }
 
-/** `pairs` ist der Platz für die Bildpaare; ohne sie bleibt nichts davon zu sehen. */
+/** `pairs` is the slot for the image pairs; without them nothing of it is visible. */
 @Composable
 fun WelcomeContent(s: WelcomeState, a: WelcomeActions, pairs: (@Composable () -> Unit)? = null) {
     Surface(Modifier.fillMaxSize()) {
@@ -226,7 +226,7 @@ private fun Header(step: Int, a: WelcomeActions) {
     Row(Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(start = 12.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
         if (step > 0) IconTap(R.drawable.ic_back, stringResource(R.string.back), { a.step(step - 1) })
         else Spacer(Modifier.size(12.dp))
-        // Wegmarken: die gegangenen sind gefüllt, die offenen nur umrandet.
+        // Waymarks: the walked ones are filled, the open ones only outlined.
         val label = stringResource(R.string.welcome_step, step + 1, STEPS)
         Row(
             Modifier.weight(1f).padding(horizontal = 8.dp).clearAndSetSemantics { contentDescription = label },
@@ -244,7 +244,7 @@ private fun Header(step: Int, a: WelcomeActions) {
 @Composable
 internal fun Head(title: Int, body: Int) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        // Quer ist die Höhe knapp.
+        // In landscape height is scarce.
         val low = LocalConfiguration.current.screenHeightDp < 500
         val style = if (low) MaterialTheme.typography.headlineSmallEmphasized else MaterialTheme.typography.headlineLargeEmphasized
         Text(stringResource(title), Modifier.semantics { heading() }, style = style)
@@ -254,7 +254,7 @@ internal fun Head(title: Int, body: Int) {
 
 @Composable
 private fun ProfileStep(s: WelcomeState, a: WelcomeActions, art: Boolean) {
-    // Bei großer Schrift räumt das Bild Platz für die Auswahl.
+    // With a large font the picture makes room for the choice.
     if (art) WayArt(1f, Modifier.fillMaxWidth().aspectRatio(if (LocalDensity.current.fontScale > 1.3f) 2.2f else 1.25f))
     Head(R.string.welcome_profile_title, R.string.welcome_profile_body)
     Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
@@ -282,7 +282,7 @@ private fun LikesStep(s: WelcomeState, a: WelcomeActions, pairs: (@Composable ()
     Taste(s.taste)
 }
 
-/** Die Gewichte, mit denen der Kern rechnet, so wie sie gerade stehen. */
+/** The weights the core computes with, as they currently stand. */
 @Composable
 private fun Taste(taste: List<Float>) {
     val set = taste.indices.filter { taste[it] > 0f }

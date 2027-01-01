@@ -40,7 +40,7 @@ class LiveTest {
             listOf("warning", "roadworks", "closure").map { "https://verkehr.autobahn.de/o/autobahn/A1/services/$it" },
             seen,
         )
-        // Die Baustelle der Beispieldatei beginnt erst 2027.
+        // The roadworks of the sample file only begin in 2027.
         assertTrue(events.none { it.kind == LiveKind.Works })
         val jam = events.single { it.kind == LiveKind.Jam }
         assertEquals(660, jam.delayS)
@@ -67,7 +67,7 @@ class LiveTest {
         val events = DgtSource(serving(fixture("dgt-situations.xml"))) { NOW }.events(SPAIN)
         assertEquals(3, events.size)
         assertTrue(events.any { it.closed && it.kind == LiveKind.Closure && it.road != null })
-        // „from“ steht in der Datei hinter „to“ und muss vorn landen.
+        // „from“ comes after „to“ in the file and must end up in front.
         assertEquals(41.34348, events.first { it.closed }.line.first()[0], 1e-5)
     }
 

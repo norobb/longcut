@@ -1,5 +1,5 @@
 <resources>
-    <!-- Zahl und „min“ sind in allen drei Sprachen gleich. -->
+    <!-- The number and „min“ are the same in all three languages. -->
     <string name="widget_30" translatable="false">30\n<small>min</small></string>
     <string name="widget_60" translatable="false">60\n<small>min</small></string>
     <string name="widget_90" translatable="false">90\n<small>min</small></string>

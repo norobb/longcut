@@ -45,17 +45,17 @@ class RegionsTest {
 
     private val graph = graphFile(300_000, { it.toByte() })
     private val search = byteArrayOf(1, 2, 3)
-    /** Was unter `/assets/<Name>` liegt. */
+    /** What lies under `/assets/<Name>`. */
     private val served = mutableMapOf<String, ByteArray>()
     private val ranges = mutableListOf<String?>()
-    /** So viele Bytes der Graph-Datei liefert der Server, bevor er abbricht. */
+    /** The server delivers this many bytes of the graph file before it aborts. */
     private var cut = Int.MAX_VALUE
-    /** Hält die Graph-Datei an, bis der Test sie freigibt. */
+    /** Holds back the graph file until the test releases it. */
     private var gate: CountDownLatch? = null
     private val asked = CountDownLatch(1)
     private lateinit var server: HttpServer
     private val pool = Executors.newCachedThreadPool()
-    /** Wie bei GitHub: die Adresse im Release leitet auf den eigentlichen Speicher um. */
+    /** As on GitHub: the address in the release redirects to the actual storage. */
     private val url get() = "http://127.0.0.1:${server.address.port}/release/catalog.json"
     private val root by lazy { tmp.newFolder("regions") }
 
@@ -113,7 +113,7 @@ class RegionsTest {
         cut = 100_000
         assertEquals(LoadError.NET, errorOf { download(url, "denia", root) })
         assertFalse(File(root, "denia").exists())
-        // Halbe Downloads dürfen nie wie eine Region aussehen.
+        // Half downloads must never look like a region.
         assertFalse(File(root, ".denia.part/graph.bin").exists())
         assertEquals(100_000L, recoverRegions(root).getValue("denia").done)
         cut = Int.MAX_VALUE
@@ -165,7 +165,7 @@ class RegionsTest {
             entry(good, id = "../x"),
         )) assertEquals(bad, LoadError.CORRUPT, errorOf { read(bad) })
         assertEquals(LoadError.CORRUPT, errorOf { read(entry(good), entry(good)) })
-        // Ein neueres Paket mit unbekannten Dateien macht die Liste nicht unlesbar.
+        // A newer package with unknown files does not make the list unreadable.
         val newer = read(entry(good + ("cameras.bin" to search), format = GRAPH_FORMAT + 1)).single()
         assertTrue(newer.tooNew && newer.files.isEmpty())
     }

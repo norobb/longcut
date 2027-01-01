@@ -1,4 +1,4 @@
-"""Draws the README art: hero, plate buttons and the "how it works" post.
+"""Draws the README art: hero, plate buttons, the "how it works" post and the runner.
 
     uv run --with fonttools python docs/readme/make.py
 
@@ -165,10 +165,65 @@ def how(t):
             f'{"".join(b)}</svg>')
 
 
+def runner(t, dark):
+    """Our own little runner, taking the long way: trees and signs go by, the legs do the work."""
+    skin, red, moss = '#C98F65', '#BE2F26' if not dark else '#FF9A8E', '#2C7548' if not dark else '#83C99A'
+    legs, far = t['ink'], t['post']
+
+    def limb(cls, at, upper, lower, colour, width, foot=''):
+        """Two segments with a joint, each turned by its own animation."""
+        return (f'<g transform="translate({at[0]} {at[1]})" stroke="{colour}" stroke-width="{width}" stroke-linecap="round">'
+                f'<g class="{cls}1"><path d="M0 0V{upper}"/><g transform="translate(0 {upper})">'
+                f'<g class="{cls}2"><path d="M0 0V{lower}"/>{foot}</g></g></g></g>')
+
+    shoe = f'<path d="M0 26h9" stroke="{red}" stroke-width="7" fill="none"/>'
+    tree = lambda x, h: (f'<path d="M{x} 170v-14" stroke="{t["post"]}" stroke-width="5"/>'
+                         f'<path d="M{x} {156-h}L{x+h*0.4:.0f} 158H{x-h*0.4:.0f}Z" fill="{moss}" stroke="{moss}" stroke-width="5" stroke-linejoin="round"/>')
+    strip = (tree(40, 46) + tree(76, 30) + tree(262, 38) + tree(470, 54) + tree(508, 28)
+             + f'<rect x="372" y="88" width="8" height="82" rx="2" fill="{t["post"]}"/>'
+             + plate(360, 96, 74, 24, BLAZE) + plate(360, 124, 60, 20, t['high'])
+             + f'<path d="M120 142q18 -8 36 0t36 0t36 0" fill="none" stroke="{t["water"]}" stroke-width="4" stroke-linecap="round"/>')
+    body = (limb('rleg', (252, 120), 24, 26, far, 10, shoe)
+            + limb('rarm', (258, 90), 18, 17, far, 8)
+            # backpack with the Longcut diamond, jacket, head
+            + f'<rect x="232" y="86" width="22" height="30" rx="8" fill="{t["post"]}"/><path d="M243 93l7 8l-7 8l-7 -8z" fill="{BLAZE}"/>'
+            + f'<path d="M253 119L261 90" stroke="{moss}" stroke-width="22" stroke-linecap="round"/>'
+            + f'<circle cx="267" cy="66" r="15" fill="{skin}"/>'
+            + f'<path d="M252 65Q252 49 268 50Q281 51 282 62Q268 54 259 62Q258 70 253 73Z" fill="{INK if not dark else "#5A4334"}"/>'
+            + f'<circle cx="275" cy="67" r="2" fill="{INK}"/>'
+            + f'<path d="M253 60L282 59" stroke="{red}" stroke-width="6" stroke-linecap="round"/>'
+            + f'<g transform="translate(253 60)" fill="none" stroke="{red}" stroke-width="4" stroke-linecap="round">'
+              '<path class="tail" d="M0 0Q-14 -6 -30 2"/><path class="tail late" d="M0 2Q-12 6 -24 14"/></g>'
+            + limb('lleg', (252, 120), 24, 26, legs, 10, shoe)
+            + limb('larm', (258, 90), 18, 17, moss, 8, f'<circle cy="18" r="4.5" fill="{skin}" stroke="none"/>'))
+    css = """
+.go{animation:go 5s linear infinite}
+.bob{animation:bob .36s ease-in-out infinite alternate}
+.lleg1,.rleg1{animation:thigh .72s linear infinite}.lleg2,.rleg2{animation:shin .72s linear infinite}
+.larm1,.rarm1{animation:arm .72s ease-in-out infinite}.larm2,.rarm2{transform:rotate(-85deg)}
+.rleg1,.rleg2{animation-delay:-.36s}.larm1{animation-delay:-.36s}
+.tail{animation:flap .3s ease-in-out infinite alternate}.late{animation-delay:-.15s}
+@keyframes go{to{transform:translateX(-600px)}}
+@keyframes bob{to{transform:translateY(-5px)}}
+@keyframes thigh{0%,100%{transform:rotate(-40deg)}25%{transform:rotate(0deg)}50%{transform:rotate(38deg)}75%{transform:rotate(-8deg)}}
+@keyframes shin{0%,100%{transform:rotate(15deg)}25%{transform:rotate(25deg)}50%{transform:rotate(45deg)}75%{transform:rotate(105deg)}}
+@keyframes arm{0%,100%{transform:rotate(45deg)}50%{transform:rotate(-40deg)}}
+@keyframes flap{from{transform:rotate(-9deg)}to{transform:rotate(9deg)}}
+@media (prefers-reduced-motion:reduce){*{animation-play-state:paused!important}}"""
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 200" width="600" height="200" role="img" '
+            f'aria-label="A runner with a red headband takes the long way past trees, water and a signpost.">'
+            f'<style>{css}</style><clipPath id="c"><rect width="600" height="200" rx="20"/></clipPath><g clip-path="url(#c)">'
+            f'<rect width="600" height="200" fill="{t["ground"]}"/>'
+            f'<g class="go">{strip}<g transform="translate(600 0)">{strip}</g></g>'
+            f'<path d="M0 174H600" stroke="{t["post"]}" stroke-width="3"/><path d="M0 186H600" stroke="{BLAZE}" stroke-width="6" stroke-dasharray="30 20"/>'
+            f'<g class="bob" fill="none"><g fill="{t["ink"]}">{body}</g></g></g></svg>')
+
+
 if __name__ == '__main__':
     for name, theme in THEMES.items():
         (OUT / f'hero-{name}.svg').write_text(hero(theme))
         (OUT / f'how-{name}.svg').write_text(how(theme))
+        (OUT / f'runner-{name}.svg').write_text(runner(theme, name == 'dark'))
     for name, label, fill, ink in (('android', 'Download for Android', BLAZE, INK),
                                    ('browser', 'Try it in the browser', '#59615B', '#FFFFFF'),
                                    ('iphone', 'iPhone (alpha)', '#59615B', '#FFFFFF')):

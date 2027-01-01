@@ -39,7 +39,7 @@ import io.github.norobb.longcut.widget.ROUND_MINUTES
 
 private const val PENDING = "pending"
 
-/** Ein Auftrag von außen (Link, Widget), der wartet, bis die App so weit ist. Übersteht eine Drehung. */
+/** A request from outside (link, widget) that waits until the app is ready. Survives a rotation. */
 class LaunchModel : ViewModel() {
     var pending by mutableStateOf<Intent?>(null)
 }
@@ -51,7 +51,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        // Nach Drehung oder aus den letzten Apps kommt derselbe Intent erneut; dann nichts wiederholen.
+        // After a rotation or from recent apps the same intent arrives again; then repeat nothing.
         if (savedInstanceState == null && intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0) launch.pending = intent
         // A link that still waits for the welcome steps must survive the process being ended in the meantime.
         @Suppress("DEPRECATION")

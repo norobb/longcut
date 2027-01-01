@@ -53,7 +53,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 private val Box12 = RoundedCornerShape(12.dp)
 private val Box14 = RoundedCornerShape(14.dp)
 
-/** Alles, was nicht irgendwohin führt: umrandet, ohne Schatten. `danger` für Löschen und Beenden. */
+/** Everything that does not lead anywhere: outlined, no shadow. `danger` for delete and quit. */
 @Composable
 fun PlainButton(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, danger: Boolean = false, filled: Boolean = false, content: @Composable RowScope.() -> Unit) {
     val ink = if (danger) Sign.rowan else Sign.ink
@@ -69,7 +69,7 @@ fun PlainButton(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boo
     }
 }
 
-/** Quadratische Taste auf der Karte. */
+/** Square button on the map. */
 @Composable
 fun MapButton(@DrawableRes icon: Int, label: String, onClick: () -> Unit, modifier: Modifier = Modifier, size: Dp = 56.dp, active: Boolean = false, tint: Color = Sign.ink, turn: Float = 0f) {
     Box(
@@ -78,7 +78,7 @@ fun MapButton(@DrawableRes icon: Int, label: String, onClick: () -> Unit, modifi
     ) { Icon(painterResource(icon), label, Modifier.size(26.dp).rotate(turn), tint = if (active) Sign.ground else tint) }
 }
 
-/** Symboltaste ohne Fläche, z. B. Zurück. */
+/** Icon button without a surface, e.g. back. */
 @Composable
 fun IconTap(@DrawableRes icon: Int, label: String, onClick: () -> Unit, modifier: Modifier = Modifier, tint: Color = Sign.ink, enabled: Boolean = true) {
     Box(
@@ -90,8 +90,8 @@ fun IconTap(@DrawableRes icon: Int, label: String, onClick: () -> Unit, modifier
 data class Option<T>(val value: T, val label: String, @param:DrawableRes val icon: Int? = null)
 
 /**
- * Eine Wahl aus wenigen: Leiste aus Brettern, das gewählte steht dunkel hervor.
- * [stacked] setzt das Symbol über das Wort, [column] die Bretter untereinander (große Schrift).
+ * One choice out of a few: a bar of boards, the chosen one stands out dark.
+ * [stacked] puts the icon above the word, [column] puts the boards below each other (large font).
  */
 @Composable
 fun <T> Picker(
@@ -116,7 +116,7 @@ fun <T> Picker(
     else Row(frame, Arrangement.spacedBy(4.dp)) { options.forEach { board(it, Modifier.weight(1f)) } }
 }
 
-/** An/Aus: das kleine Schild wandert und zeigt auf „an“. Die Zeile selbst ist die Tippfläche. */
+/** On/off: the small sign moves over and points to "on". The row itself is the touch target. */
 @Composable
 fun SwitchMark(on: Boolean, modifier: Modifier = Modifier) {
     val t by animateFloatAsState(if (on) 1f else 0f, plateSpring(), label = "Schalter")

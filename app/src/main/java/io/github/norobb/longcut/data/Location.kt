@@ -26,21 +26,21 @@ fun Location.toFix() = Fix(
     acc = if (hasAccuracy()) accuracy.toDouble() else 50.0,
     t = time,
     speed = if (hasSpeed()) speed.toDouble() else null,
-    // Manche Empfänger melden ohne Kurs genau 0.
+    // Some receivers report exactly 0 without a course.
     bearing = if (hasBearing() && bearing != 0f) bearing.toDouble() else null,
     elapsedMs = elapsedRealtimeNanos / 1_000_000,
 )
 
-/** Standorte direkt vom System, ohne Play-Dienste. Ohne Berechtigung bleibt der Fluss leer. */
+/** Locations straight from the system, without Play services. Without permission the flow stays empty. */
 @SuppressLint("MissingPermission")
 fun fixes(ctx: Context, everyMs: Long): Flow<Fix> = callbackFlow {
     val lm = ctx.getSystemService(LocationManager::class.java)
-    // „fused“ gehört seit Android 12 zum System; davor GPS plus Netz für den ersten Treffer.
+    // „fused“ is part of the system since Android 12; before that GPS plus network for the first fix.
     val want = if (Build.VERSION.SDK_INT >= 31 && lm.hasProvider(LocationManager.FUSED_PROVIDER)) listOf(LocationManager.FUSED_PROVIDER, LocationManager.GPS_PROVIDER)
     else listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)
     var gps = 0L
     val l = LocationListener { p ->
-        // Kommt GPS regelmäßig, sind die gröberen Quellen nur noch Störung.
+        // If GPS arrives regularly, the coarser sources are only interference.
         if (p.provider == LocationManager.GPS_PROVIDER) gps = p.elapsedRealtimeNanos
         if (p.provider == LocationManager.GPS_PROVIDER || p.elapsedRealtimeNanos - gps > 5_000_000_000) trySend(p.toFix())
     }

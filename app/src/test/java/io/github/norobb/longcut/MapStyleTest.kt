@@ -42,10 +42,10 @@ class MapStyleTest {
         assertEquals(ids.size, ids.toSet().size)
         val net = all.filter { it.text("id").endsWith(ONLINE) }
         assertTrue(net.all { it["layout"]!!.jsonObject.text("visibility") == "none" })
-        // Jede Ebene aus dem Netz hat ein gleich gemaltes Gegenstück in der Region.
+        // Every layer from the network has an identically painted counterpart in the region.
         for (l in net) {
             val twin = all.firstOrNull { it.text("id") == l.text("id").removeSuffix(ONLINE) + "@hh" } ?: continue
-            // Höhenfelder heißen je Schema anders; verglichen wird, was das Aussehen bestimmt.
+            // Height fields are named differently per schema; what determines the look is compared.
             fun look(o: JsonObject) = o["paint"]!!.jsonObject.filterKeys { !it.endsWith("-height") && !it.endsWith("-base") }
             assertEquals(l.text("id"), look(twin), look(l))
         }

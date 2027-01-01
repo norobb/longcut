@@ -69,15 +69,15 @@ import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** Die Reihenfolge ist die der Liste: zuerst, was ohne Zahlung geht. */
+/** The order is that of the list: first what works without payment. */
 enum class Service(
     @param:StringRes val title: Int,
     @param:StringRes val cost: Int,
     @param:ArrayRes val steps: Int,
     @param:StringRes val sends: Int,
-    /** Amtliche Seite, auf der es den Schlüssel gibt; beim eigenen Server keine. */
+    /** Official page where the key can be had; none for your own server. */
     val page: String?,
-    /** Null bei TomTom. */
+    /** Null for TomTom. */
     val provider: AiProvider?,
     val base: String = provider?.base.orEmpty(),
 ) {
@@ -105,14 +105,14 @@ val AiError.text get() = when (this) {
     AiError.ANSWER -> R.string.ai_err_answer
 }
 
-/** Stand der Prüfung: null = noch nicht, `Ok` mit den wählbaren Modellen. */
+/** State of the check: null = not yet, `Ok` with the models to choose from. */
 sealed interface Check {
     data object Running : Check
     data class Ok(val models: List<String> = emptyList()) : Check
     data class Failed(val error: AiError) : Check
 }
 
-/** Liste der Dienste und je Dienst eine Seite. */
+/** List of the services and one page per service. */
 @Composable
 fun KeysPage(m: AppModel, onBack: () -> Unit) {
     var open by rememberSaveable { mutableStateOf<Service?>(null) }
@@ -127,19 +127,19 @@ fun KeysPage(m: AppModel, onBack: () -> Unit) {
     SecureWindow()
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
-    // Mit Absicht nur `remember`: Ein Schlüssel gehört nicht in den gesicherten Zustand.
+    // Only `remember` on purpose: a key does not belong in the saved state.
     val key = remember(service) { TextFieldState() }
     val base = remember(service) { TextFieldState(m.ai?.takeIf { service == Service.OWN && service.holds(it) }?.base.orEmpty()) }
     var result by remember(service) { mutableStateOf<Check?>(null) }
     var model by remember(service) { mutableStateOf(m.ai?.takeIf(service::holds)?.model.orEmpty()) }
-    // Eine geänderte Eingabe ist wieder ungeprüft und darf nicht gespeichert werden.
+    // A changed input is unchecked again and must not be saved.
     LaunchedEffect(key, base) { snapshotFlow { key.text.toString() to base.text.toString() }.drop(1).collect { result = null } }
     val saved = if (service == Service.TOMTOM) m.tomtom != null else service.holds(m.ai)
 
     fun account(): AiAccount {
         val typed = key.text.toString().trim()
         val address = if (service == Service.OWN) base.text.toString().trim() else service.base
-        // Ein leeres Feld meint den gespeicherten Schlüssel, aber nur für die gespeicherte Adresse.
+        // An empty field means the stored key, but only for the stored address.
         val used = typed.ifEmpty { m.ai?.takeIf { service.holds(it) && it.base == address }?.key.orEmpty() }
         return AiAccount(service.provider!!, used, model, address)
     }
@@ -181,7 +181,7 @@ fun KeysPage(m: AppModel, onBack: () -> Unit) {
     )
 }
 
-/** Keine Bildschirmfotos und kein Vorschaubild, solange die Eingabe offen ist. */
+/** No screenshots and no thumbnail while the input is open. */
 @Composable
 private fun SecureWindow() {
     val window = LocalActivity.current?.window ?: return
@@ -191,7 +191,7 @@ private fun SecureWindow() {
     }
 }
 
-/** Fügt ein und leert die Zwischenablage, damit keine andere App den Schlüssel dort findet. */
+/** Pastes and empties the clipboard, so that no other app finds the key there. */
 private fun paste(ctx: Context, into: TextFieldState) {
     val clip = ctx.getSystemService(ClipboardManager::class.java)
     val text = clip.primaryClip?.getItemAt(0)?.coerceToText(ctx)?.toString()?.trim().orEmpty()
@@ -227,7 +227,7 @@ fun KeyList(has: (Service) -> Boolean, onOpen: (Service) -> Unit, onBack: () -> 
 fun KeyContent(
     service: Service,
     key: TextFieldState,
-    /** Nur beim eigenen Server. */
+    /** Only for your own server. */
     base: TextFieldState?,
     saved: Boolean,
     check: Check?,
@@ -299,7 +299,7 @@ fun KeyContent(
         item {
             Column(Modifier.padding(horizontal = 4.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 if (otherSaved) Text(stringResource(R.string.ai_replaces), style = MaterialTheme.typography.bodyMedium)
-                // Speichern erst nach geglückter Prüfung, bei KI-Diensten mit gewähltem Modell.
+                // Saving only after a successful check, for AI services with a chosen model.
                 val ready = check is Check.Ok && (service == Service.TOMTOM && key.text.isNotBlank() || service != Service.TOMTOM && model.isNotEmpty())
                 PlainButton(onSave, Modifier.fillMaxWidth(), enabled = ready, filled = true) { Text(stringResource(R.string.ai_save)) }
                 if (saved) PlainButton(onDelete, Modifier.fillMaxWidth(), danger = true) { Text(stringResource(R.string.ai_delete)) }

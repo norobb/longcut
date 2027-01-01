@@ -122,11 +122,11 @@ import io.github.norobb.longcut.ui.minutes
 import io.github.norobb.longcut.ui.placeIcon
 import kotlinx.coroutines.delay
 
-/** Ab diesem Abstand verwandelt sich die Form und die Welle läuft voll. */
+/** From this distance on the shape transforms and the wave fills up. */
 private const val APPROACH_M = 150.0
 private const val NOW_M = 20.0
 
-/** Durchsichtig über der Karte, solange eine Führung läuft. */
+/** Transparent over the map while guidance is running. */
 @Composable
 fun GuideOverlay(m: AppModel, map: MapState) {
     val state by Guide.state.collectAsState()
@@ -138,7 +138,7 @@ fun GuideOverlay(m: AppModel, map: MapState) {
         view.keepScreenOn = true
         onDispose { view.keepScreenOn = false }
     }
-    // Ohne Erlaubnis läuft die Führung trotzdem, nur ohne sichtbare Benachrichtigung.
+    // Without permission guidance still runs, just without a visible notification.
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
     LaunchedEffect(Unit) {
         if (Build.VERSION.SDK_INT >= 33 && ctx.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
@@ -198,7 +198,10 @@ fun GuideOverlay(m: AppModel, map: MapState) {
     )
 }
 
-/** Kamera mit Blickrichtung; `inset` hält die Position im unteren Drittel, die Haltung bestimmt [FollowLogic]. */
+/**
+ * Camera with viewing direction; `inset` keeps the position in the lower third, [FollowLogic] determines the
+ * posture.
+ */
 @Composable
 fun FollowCamera(map: MapState, s: GuideState, following: Boolean, inset: List<Int>?, set: io.github.norobb.longcut.data.Settings = io.github.norobb.longcut.data.Settings()) {
     val v = s.view
@@ -230,7 +233,7 @@ fun FollowCamera(map: MapState, s: GuideState, following: Boolean, inset: List<I
     LaunchedEffect(map, following, inset != null, shot != null) {
         map.onPose = null
         if (!following || inset == null || shot == null) return@LaunchedEffect
-        // MapState.go vor dem Laden der Karte läuft in eine Endlosrekursion (LongcutMap.kt); deshalb warten.
+        // MapState.go before the map is loaded runs into endless recursion (LongcutMap.kt); so wait.
         while (map.center == null) delay(100)
         // One flight to where one is, then along with the marker.
         val first = shot ?: return@LaunchedEffect
@@ -243,7 +246,7 @@ fun FollowCamera(map: MapState, s: GuideState, following: Boolean, inset: List<I
     }
 }
 
-/** Über den Namen, damit ein neues Fortbewegungsmittel im Kern hier nichts bricht. */
+/** By name, so that a new means of travel in the core breaks nothing here. */
 private fun travel(p: Profile) = when (p.name) {
     "FOOT" -> Travel.FOOT
     "CAR" -> Travel.CAR
@@ -272,7 +275,7 @@ fun GuideContent(
 ) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val land = maxWidth > maxHeight
-        // Handy quer: wenig Höhe, also Anzeige nebeneinander und alles eine Nummer kleiner.
+        // Phone in landscape: little height, so the display side by side and everything one size smaller.
         val low = maxHeight < 500.dp
         val screen = maxHeight
         val density = LocalDensity.current
@@ -285,7 +288,7 @@ fun GuideContent(
             val left = if (land) maxOf(top.width, bottom.width) else 0
             val up = if (land) 0 else top.height
             val down = if (land) 0 else bottom.height
-            // Oben zusätzlich 40 % der freien Höhe: so rutscht die Bildmitte nach unten.
+            // Additionally 40 % of the free height at the top: this moves the centre of the picture down.
             onInset(listOf(left, up + ((h - up - down).coerceAtLeast(0) * if (lower) 0.4f else 0f).toInt(), 0, down))
         }
         val column = if (land) Modifier.width(minOf(maxWidth * 0.48f, 400.dp)).fillMaxHeight() else Modifier.fillMaxSize()
@@ -299,7 +302,7 @@ fun GuideContent(
                 }
             }
         }
-        // Quer ist links kein Platz mehr: Warnung und Vorschlag stehen rechts oben, der Rest rechts unten.
+        // In landscape there is no room left on the left: warning and suggestion sit top right, the rest bottom right.
         if (land) Column(
             Modifier.align(Alignment.TopEnd).windowInsetsPadding(WindowInsets.safeDrawing).widthIn(max = 320.dp).heightIn(max = maxHeight - 140.dp)
                 .verticalScroll(rememberScrollState()).padding(8.dp),
@@ -312,14 +315,14 @@ fun GuideContent(
     }
 }
 
-/** Die Spitze zeigt, wohin es geht. */
+/** The tip shows where to go. */
 private fun point(turn: Turn) = when (turn) {
     Turn.SLIGHT_LEFT, Turn.LEFT, Turn.SHARP_LEFT -> Point.LEFT
     Turn.SLIGHT_RIGHT, Turn.RIGHT, Turn.SHARP_RIGHT -> Point.RIGHT
     else -> Point.AHEAD
 }
 
-/** `angle` im Uhrzeigersinn von der Blickrichtung. */
+/** `angle` clockwise from the viewing direction. */
 private fun point(angle: Float) = when (angle) {
     in 30f..160f -> Point.RIGHT
     in 200f..330f -> Point.LEFT
@@ -327,7 +330,7 @@ private fun point(angle: Float) = when (angle) {
     else -> Point.AHEAD
 }
 
-/** Oben ein Pfosten mit dem Abbiegeschild; darunter schlicht, was dazu zu sagen ist. */
+/** At the top a post with the turn sign; below it, plainly, what there is to say about it. */
 @Composable
 private fun Signpost(s: GuideState, land: Boolean, low: Boolean, onAnswer: (Boolean) -> Unit, look: Int? = null, onLook: (Int?) -> Unit = {}) {
     val res = LocalContext.current.resources
@@ -339,7 +342,7 @@ private fun Signpost(s: GuideState, land: Boolean, low: Boolean, onAnswer: (Bool
     val now = v != null && !s.aside && look == null && v.stepDistM < NOW_M
     Column(
         Modifier.verticalScroll(rememberScrollState())
-            // Unter der Statusleiste: Uhrzeit und Akku bleiben auf der Karte lesbar.
+            // Below the status bar: clock and battery stay readable on the map.
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + if (land) WindowInsetsSides.Start else WindowInsetsSides.Horizontal))
             .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -359,7 +362,8 @@ private fun Signpost(s: GuideState, land: Boolean, low: Boolean, onAnswer: (Bool
             step != null -> Box(Modifier.leafing(look ?: v.step, v.step, route.steps.lastIndex, onLook)) {
                 TurnPlate(
                     point(step.turn), step.icon, 0f, if (now) stringResource(R.string.guide_now) else res.distance(far), res.turnText(step), low,
-                    // „Jetzt“ kippt die Farben, damit man es auch aus dem Augenwinkel sieht. A later turn is no order yet: a quiet board.
+                    // “Now” flips the colours so that one sees it even out of the corner of the eye. A later turn
+                    // is no order yet: a quiet board.
                     if (now) Sign.ink else if (look != null) Sign.sheet else Sign.blaze, if (now) Sign.ground else if (look != null) Sign.ink else Sign.onBlaze,
                 )
             }
@@ -416,7 +420,7 @@ private fun Modifier.leafing(at: Int, first: Int, last: Int, onLook: (Int?) -> U
     }
 }
 
-/** Was nicht warten darf: Blitzer voraus und ein vorgeschlagener anderer Weg. */
+/** What must not wait: speed cameras ahead and a suggested other way. */
 @Composable
 private fun Warnings(s: GuideState, onAnswer: (Boolean) -> Unit) {
     s.alert?.takeIf { it.stage != AlertStage.Passed }?.let { CameraSign(it) }
@@ -426,7 +430,7 @@ private fun Warnings(s: GuideState, onAnswer: (Boolean) -> Unit) {
 @Composable
 private fun TurnPlate(point: Point, icon: Int?, angle: Float, big: String, action: String, low: Boolean, color: Color = Sign.blaze, content: Color = Sign.onBlaze) {
     Plate(
-        // Nur Richtung und Straße melden sich selbst; die Entfernung ändert sich jede Sekunde.
+        // Only direction and street announce themselves; the distance changes every second.
         Modifier.fillMaxWidth().semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite; heading() },
         point, color, content,
         padding = PaddingValues(start = 20.dp, end = 20.dp, top = if (point == Point.AHEAD) 18.dp else 8.dp, bottom = 10.dp),
@@ -444,7 +448,7 @@ private fun TurnPlate(point: Point, icon: Int?, angle: Float, big: String, actio
     }
 }
 
-/** Schlichter Grund unter dem Schild. */
+/** Plain ground below the sign. */
 @Composable
 private fun Note(border: Color? = null, content: @Composable ColumnScope.() -> Unit) {
     val shape = RoundedCornerShape(12.dp)
@@ -478,7 +482,7 @@ private fun OfferSign(o: Offer, onAnswer: (Boolean) -> Unit) {
     }
 }
 
-/** Schieben oder Treppe auf dem Stück, auf dem man gerade ist. */
+/** Pushing or stairs on the section one is currently on. */
 private fun here(s: GuideState): Int? {
     val seg = segAt(s.session.route, s.view?.state?.m ?: return null) ?: return null
     return when {
@@ -488,7 +492,7 @@ private fun here(s: GuideState): Int? {
     }
 }
 
-/** Zahlen, die schon riesig sind, wachsen mit der Schrift nur begrenzt, sonst brechen sie mitten im Wort. */
+/** Numbers that are already huge grow only to a limit with the font, otherwise they break mid-word. */
 @Composable
 private fun Capped(max: Float, content: @Composable () -> Unit) {
     val d = LocalDensity.current
@@ -517,7 +521,7 @@ private fun Strip(icon: Int, text: String) {
     }
 }
 
-/** Über der Bedienleiste: Tempo im Auto, schöner Punkt voraus und „Zentrieren“. */
+/** Above the control bar: speed in the car, beautiful spot ahead and “recentre”. */
 @Composable
 private fun Extras(s: GuideState, following: Boolean, onCenter: () -> Unit) {
     val res = LocalContext.current.resources
@@ -550,7 +554,10 @@ private fun Extras(s: GuideState, following: Boolean, onCenter: () -> Unit) {
     }
 }
 
-/** Gemessenes Tempo und daneben, wo bekannt, das Limit als Schild. Zu schnell steht auch als Wort da, nicht nur als Farbe. */
+/**
+ * Measured speed and next to it, where known, the limit as a sign. Too fast is also written as a word, not just as
+ * a colour.
+ */
 @Composable
 private fun Speed(s: GuideState, m: Double?) {
     val kmh = ((s.fix?.speed ?: return) * 3.6).roundToInt()
@@ -581,7 +588,7 @@ private fun Speed(s: GuideState, m: Double?) {
     }
 }
 
-/** Unten in Daumennähe: wie weit noch, Ton, Beenden. */
+/** At the bottom within thumb reach: how far still to go, sound, end. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Controls(s: GuideState, land: Boolean, low: Boolean, now: Long, armedAtStart: Boolean, onVoice: (Boolean) -> Unit, onStop: () -> Unit, onMore: () -> Unit) {
@@ -591,7 +598,7 @@ private fun Controls(s: GuideState, land: Boolean, low: Boolean, now: Long, arme
     val a11y = LocalAccessibilityManager.current
     LaunchedEffect(armed) {
         if (!armed || armedAtStart) return@LaunchedEffect
-        // Wer mit Screenreader bedient, braucht länger als vier Sekunden.
+        // Someone using a screen reader needs longer than four seconds.
         delay(a11y?.calculateRecommendedTimeoutMillis(4_000, containsIcons = true, containsText = true, containsControls = true) ?: 4_000)
         armed = false
     }
@@ -623,7 +630,7 @@ private fun Controls(s: GuideState, land: Boolean, low: Boolean, now: Long, arme
                     Icon(painterResource(R.drawable.ic_list), stringResource(R.string.guide_more), Modifier.size(28.dp))
                 }
                 Spacer(Modifier.weight(1f))
-                // Zwei Tipps: Der erste verwandelt den Knopf nur, damit die Hosentasche nichts beendet.
+                // Two taps: the first only transforms the button, so that the trouser pocket ends nothing.
                 PlainButton(
                     { if (armed) onStop() else armed = true },
                     Modifier.heightIn(min = 56.dp).then(if (armed) Modifier.weight(4f) else Modifier.widthIn(min = 140.dp)).semantics { liveRegion = LiveRegionMode.Polite },

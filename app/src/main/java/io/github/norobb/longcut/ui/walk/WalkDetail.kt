@@ -147,7 +147,7 @@ private fun WalkMap(walk: Walk, maps: List<MapFiles>, wide: Boolean, onlineMap: 
             val edge = 32.dp.roundToPx()
             state.inset = intArrayOf(edge, edge + top.roundToPx(), edge, edge + bottom.roundToPx())
         }
-        // Erst wenn die Karte da ist: MapState.fit läuft davor in eine Endlosschleife.
+        // Only once the map is there: before that, MapState.fit runs into an endless loop.
         while (state.center == null) delay(50)
         state.fit(line, 1)
     }
@@ -177,7 +177,7 @@ private fun Details(walk: Walk, onRate: (Boolean) -> Unit, onShare: () -> Unit, 
         FlowRow(horizontalArrangement = Arrangement.spacedBy(32.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Number(res.distance(walk.walkedM), stringResource(R.string.walk_distance))
             Number(res.minutes(walk.durS), stringResource(R.string.walk_time))
-            // Der Anstieg gehört zur ganzen Route, also nur bei angekommenen Wegen.
+            // The climb belongs to the whole route, so only for ways that arrived.
             if (walk.arrived) Number(LocalResources.current.height(walk.route.upM), stringResource(R.string.walk_climb))
         }
         val why = walk.route.why.mapNotNull { w -> WHY[w.k]?.let { it to w.m } }

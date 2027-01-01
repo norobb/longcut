@@ -10,27 +10,27 @@ import java.time.ZoneId
 import kotlin.math.cos
 import kotlin.math.roundToInt
 
-/** Nächster Zeitpunkt mit dieser Uhrzeit in Unix-Sekunden; Vergangenes meint morgen. */
+/** Next point in time with this time of day in Unix seconds; a past one means tomorrow. */
 fun nextAt(nowS: Long, hour: Int, minute: Int, zone: ZoneId = ZoneId.systemDefault()): Long {
     val now = Instant.ofEpochSecond(nowS).atZone(zone)
     val today = now.toLocalDate().atTime(LocalTime.of(hour, minute)).atZone(zone)
     return (if (today.isAfter(now)) today else today.plusDays(1)).toEpochSecond()
 }
 
-/** Mehrzeit gegenüber „Direkt“ in ganzen Minuten, passend zu den angezeigten Dauern; null ohne Vergleich. */
+/** Extra time compared with „Direkt“ in whole minutes, matching the displayed durations; null without a comparison. */
 fun extraMinutes(route: Route, all: List<Route>): Int? {
     if (route.kind == Kind.DIRECT) return null
     val direct = all.firstOrNull { it.kind == Kind.DIRECT } ?: return null
     return (route.durS / 60).roundToInt() - (direct.durS / 60).roundToInt()
 }
 
-/** Meter schön, angenehm, schlicht. Die Grenzen liegen zwischen den Farbstufen der Karte (25, 50, 80). */
+/** Metres beautiful, pleasant, plain. The limits lie between the map's colour steps (25, 50, 80). */
 fun beautyShares(segs: List<Seg>): Triple<Double, Double, Double> {
     fun sum(r: IntRange) = segs.filter { it.beauty in r }.sumOf { it.lenM }
     return Triple(sum(65..100), sum(38..64), sum(0..37))
 }
 
-/** Linie maßstabsgetreu in ein Feld `w`×`h` eingepasst, Norden oben. */
+/** Line fitted to scale into a `w`×`h` box, north up. */
 fun fitLine(line: List<LatLon>, w: Float, h: Float): List<Pair<Float, Float>> {
     if (line.isEmpty()) return emptyList()
     val k = cos(Math.toRadians(line[0][0]))

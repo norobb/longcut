@@ -13,7 +13,7 @@ import kotlinx.serialization.json.Json
 private const val CIPHER = "AES/GCM/NoPadding"
 private const val ALIAS = "ai"
 
-/** Der Schlüssel dazu verlässt den Keystore nicht; er lässt sich nur benutzen. */
+/** The key for it does not leave the Keystore; it can only be used. */
 private fun keystoreKey(): SecretKey {
     val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
     (store.getKey(ALIAS, null) as SecretKey?)?.let { return it }
@@ -26,14 +26,14 @@ private fun keystoreKey(): SecretKey {
 }
 
 /**
- * Ein Geheimnis je Datei, verschlüsselt: das Konto beim KI-Anbieter oder der TomTom-Schlüssel.
- * Beim Konto liegen Schlüssel und Adresse in einem Stück, damit nie ein Schlüssel an eine
- * Adresse geht, für die er nicht eingegeben wurde.
+ * One secret per file, encrypted: the account with the AI provider or the TomTom key.
+ * For the account, key and address are in one piece, so a key never goes to an
+ * address it was not entered for.
  */
 class KeyVault(private val file: File, private val key: () -> SecretKey = ::keystoreKey) {
     fun save(account: AiAccount) = saveText(Json.encodeToString(AiAccount.serializer(), account))
 
-    /** null, wenn nichts gespeichert ist oder es sich nicht mehr öffnen lässt. */
+    /** null if nothing is stored or it can no longer be opened. */
     fun load(): AiAccount? = runCatching { Json.decodeFromString(AiAccount.serializer(), loadText()!!) }.getOrNull()
 
     fun saveText(text: String) {

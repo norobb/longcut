@@ -21,7 +21,7 @@ class PlaceTest {
     private val utc = ZoneId.of("UTC")
     private val monday = LocalDate.of(2026, 12, 14)
 
-    /** Spielt den Kern: offen in den Spannen, danach nichts mehr; `unknown` sind unlesbare Tage. */
+    /** Plays the core: open within the spans, nothing after that; `unknown` are unreadable days. */
     private fun days(vararg open: Pair<String, String>, unknown: LocalDate? = null) = runBlocking {
         val spans = open.map { LocalDateTime.parse(it.first) to LocalDateTime.parse(it.second) }
         week(monday, utc) { t, _ ->
@@ -40,7 +40,7 @@ class PlaceTest {
         )
         assertEquals(listOf(540 to 780, 960 to 1200), w[0])
         assertEquals(listOf(1080 to 1560), w[1])
-        // Die Nacht steht beim Vortag, der Mittwoch selbst ist zu.
+        // The night belongs to the previous day, Wednesday itself is closed.
         assertEquals(emptyList<Pair<Int, Int>>(), w[2])
     }
 

@@ -65,7 +65,7 @@ import io.github.norobb.longcut.ui.distance
 import io.github.norobb.longcut.ui.minutes
 import io.github.norobb.longcut.ui.placeIcon
 
-/** Deckt die Karte ganz ab; [map] bleibt deshalb unberührt. */
+/** Covers the map completely; [map] therefore stays untouched. */
 @Composable
 fun ArriveOverlay(m: AppModel, @Suppress("UNUSED_PARAMETER") map: MapState) {
     val walk = Guide.finished.collectAsState().value ?: return
@@ -175,7 +175,7 @@ private fun Question(walk: Walk, onRate: (Boolean) -> Unit, onClose: () -> Unit)
         textAlign = TextAlign.Center,
     )
     Rating(walk.liked, onRate, Modifier.fillMaxWidth())
-    // Nur behaupten, was wirklich passiert: kurze oder unauffällige Wege ändern nichts.
+    // Only claim what really happens: short or unremarkable ways change nothing.
     val learned = remember(walk) { learn(List(Feat.COUNT) { 0f }, walk).any { it != 0f } }
     Box(Modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
         walk.liked?.let {
@@ -191,7 +191,7 @@ private fun Question(walk: Walk, onRate: (Boolean) -> Unit, onClose: () -> Unit)
     else Button(onClose, Modifier.heightIn(min = 56.dp).fillMaxWidth()) { Text(stringResource(R.string.walk_done), style = MaterialTheme.typography.titleMedium) }
 }
 
-/** Form, die federnd in die jeweils nächste übergeht. */
+/** Shape that springs into the respective next one. */
 @Composable
 private fun MorphBadge(target: RoundedPolygon, color: androidx.compose.ui.graphics.Color, modifier: Modifier, content: @Composable () -> Unit) {
     var from by remember { mutableStateOf(MaterialShapes.Circle) }

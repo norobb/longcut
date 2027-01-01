@@ -36,7 +36,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.github.norobb.longcut.R
 
-/** Seite mit großem, mitscrollendem Titel und höchstens 600 dp breiten gruppierten Listen. */
+/** Page with a large title that scrolls along and grouped lists at most 600 dp wide. */
 @Composable
 internal fun ListPage(title: String, onBack: () -> Unit, state: LazyListState = rememberLazyListState(), content: LazyListScope.() -> Unit) {
     val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
@@ -52,7 +52,7 @@ internal fun ListPage(title: String, onBack: () -> Unit, state: LazyListState = 
                 navigationIcon = {
                     IconButton(onBack) { Icon(painterResource(R.drawable.ic_back), stringResource(R.string.back)) }
                 },
-                // Die Höhe wächst mit der Schrift, sonst wird der Titel bei 200 % abgeschnitten.
+                // The height grows with the font, otherwise the title is cut off at 200 %.
                 expandedHeight = TopAppBarDefaults.LargeFlexibleAppBarWithoutSubtitleExpandedHeight * (1f + (LocalDensity.current.fontScale.coerceAtLeast(1f) - 1f) * 0.45f),
                 windowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
                 colors = bar,

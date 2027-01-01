@@ -10,12 +10,12 @@ import io.github.norobb.longcut.map.meters
 import io.github.norobb.longcut.map.running
 import java.util.Locale
 
-/** Was so nah an einem verborgenen Ende liegt, wird abgeschnitten (Luftlinie). */
+/** What lies this close to a hidden end is cut off (straight-line distance). */
 const val TRIM_M = 200.0
-/** Darunter bliebe nach dem Kürzen kaum ein Weg übrig. */
+/** Below this hardly any way would remain after trimming. */
 private const val MIN_LEFT_M = 100.0
 
-/** Meter, bei dem die Linie zum ersten Mal [TRIM_M] von ihrem Anfang entfernt ist; null, wenn sie das nie ist. */
+/** Metre at which the line is [TRIM_M] away from its start for the first time; null if it never is. */
 private fun leaves(line: List<LatLon>, at: DoubleArray): Double? {
     val end = line.first()
     val i = line.indexOfFirst { meters(end, it) >= TRIM_M }
@@ -30,7 +30,7 @@ private fun leaves(line: List<LatLon>, at: DoubleArray): Double? {
     return at[i - 1] + outside * (at[i] - at[i - 1])
 }
 
-/** Was übrig bleibt, wenn beide Enden verborgen werden; null, wenn dafür der Weg zu kurz ist. */
+/** What is left when both ends are hidden; null if the way is too short for that. */
 private fun inner(line: List<LatLon>): Pair<Double, Double>? {
     if (line.size < 2) return null
     val at = running(line)
@@ -42,10 +42,10 @@ private fun inner(line: List<LatLon>): Pair<Double, Double>? {
 
 fun canTrim(line: List<LatLon>) = inner(line) != null
 
-/** Beim Rundweg verrät das eine Ende das andere. */
+/** On a round trip one end gives away the other. */
 fun isLoop(line: List<LatLon>) = line.size > 1 && meters(line.first(), line.last()) < TRIM_M
 
-/** Sichtbarer Abschnitt in Metern nach dem Kürzen. */
+/** Visible section in metres after trimming. */
 fun window(line: List<LatLon>, hideStart: Boolean, hideEnd: Boolean): Pair<Double, Double> {
     val len = running(line).lastOrNull() ?: 0.0
     val (from, to) = inner(line) ?: return 0.0 to len
@@ -59,7 +59,7 @@ fun trim(line: List<LatLon>, hideStart: Boolean, hideEnd: Boolean): List<LatLon>
     return if (a == 0.0 && b == at.lastOrNull()) line else cut(line, at, a, b)
 }
 
-/** Höhepunkte, die weder im abgeschnittenen Teil noch nah an einem verborgenen Ende liegen. */
+/** Highlights that lie neither in the cut-off part nor close to a hidden end. */
 fun visiblePois(route: Route, hideStart: Boolean, hideEnd: Boolean): List<RoutePoi> {
     val (a, b) = window(route.line, hideStart, hideEnd)
     val len = running(route.line).lastOrNull() ?: 0.0
@@ -98,14 +98,14 @@ private fun xml(s: String) = buildString {
         '>' -> append("&gt;")
         '"' -> append("&quot;")
         '\'' -> append("&apos;")
-        // Steuerzeichen sind in XML 1.0 verboten.
+        // Control characters are forbidden in XML 1.0.
         else -> if (c >= ' ' || c == '\t' || c == '\n') append(c)
     }
 }
 
 private fun at(p: LatLon) = String.format(Locale.ROOT, "lat=\"%.6f\" lon=\"%.6f\"", p[0], p[1])
 
-/** GPX 1.1 ohne Zeiten: Wegpunkte, dann ein Track. */
+/** GPX 1.1 without times: waypoints, then one track. */
 fun gpx(name: String, line: List<LatLon>, pois: List<RoutePoi>): String = buildString {
     append("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n")
     append("<gpx version=\"1.1\" creator=\"Longcut\" xmlns=\"http://www.topografix.com/GPX/1/1\">\n")

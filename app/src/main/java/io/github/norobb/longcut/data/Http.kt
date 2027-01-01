@@ -5,12 +5,12 @@ import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URI
 
-/** Nennt nur die App: nichts über Gerät oder Nutzer. */
+/** Names only the app: nothing about device or user. */
 val AGENT = "Longcut/${BuildConfig.VERSION_NAME} (Android)"
 
 /**
- * Eine Antwort aus dem Netz, nur über https, mit Frist und Größendeckel; null bei 404.
- * [on] bekommt die Verbindung, damit ein Abbruch sie trennen kann.
+ * A response from the network, https only, with deadline and size cap; null on 404.
+ * [on] receives the connection, so a cancellation can cut it.
  */
 fun get(url: String, max: Int = 512 * 1024, on: (HttpURLConnection) -> Unit = {}): ByteArray? {
     require(url.startsWith("https://"))
@@ -69,6 +69,6 @@ internal fun post(url: String, body: String, vararg headers: Pair<String, String
     false
 }
 
-/** Fremder Text: ohne Steuerzeichen und gekürzt. */
+/** Foreign text: without control characters and shortened. */
 fun clean(s: String?, max: Int = 120): String =
     s.orEmpty().map { if (it.isISOControl() || it in '\u202A'..'\u202E' || it in '\u2066'..'\u2069') ' ' else it }.joinToString("").trim().take(max)

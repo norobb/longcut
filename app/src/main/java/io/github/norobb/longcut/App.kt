@@ -34,7 +34,7 @@ const val TOMTOM_FILE = "tomtom.bin"
 
 class App : Application() {
     val store by lazy { Store(this) { PlacesWidget.refresh(this) } }
-    /** Einmal je Prozess: Oberfläche und Führungsdienst teilen sich den Kern. */
+    /** Once per process: the UI and the guidance service share the core. */
     val core by lazy { Core(regionRoot(this)) }
 
     val regionLoader by lazy { io.github.norobb.longcut.data.RegionLoader(regionRoot(this)) { core.reload() } }
@@ -49,10 +49,10 @@ class App : Application() {
 
     val updater by lazy { Updater(this) }
 
-    /** Autobahnen der geplanten oder laufenden Fahrt; mehr fragt die Autobahn GmbH nicht ab. */
+    /** Motorways of the planned or running trip; the Autobahn GmbH is not queried for more. */
     @Volatile var motorways = emptyList<String>()
 
-    /** Planung und Führung teilen sich Meldungen und Zwischenspeicher. Der TomTom-Schlüssel wird je Abruf gelesen. */
+    /** Planning and guidance share reports and cache. The TomTom key is read on every fetch. */
     val live by lazy {
         LiveRepository(
             listOf(
@@ -78,7 +78,7 @@ class App : Application() {
     override fun onCreate() {
         super.onCreate()
         keepCrashes(filesDir)
-        // Auch Auto und Widget zeigen Entfernungen: die gewählten Einheiten gelten ab dem Start.
+        // Car and widget show distances too: the chosen units apply from the start.
         store
         MapLibre.getInstance(this)
     }

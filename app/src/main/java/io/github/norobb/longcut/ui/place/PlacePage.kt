@@ -73,14 +73,14 @@ import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 
-/** Alles zu einem Ort; `place` null = lädt noch oder gibt es nicht mehr. */
+/** Everything about a place; `place` null = still loading or no longer exists. */
 data class PlaceUi(
     val loading: Boolean = true, val place: Place? = null, val week: List<Day> = emptyList(), val now: LocalDateTime = LocalDateTime.now(),
     /** Who the hours are from, where not OpenStreetMap. */
     val source: String? = null,
 )
 
-/** Mit Einzelheiten aus der Region (`id`) oder nur aus einem Treffer (`hit`), etwa aus dem Netz. */
+/** With details from the region (`id`) or only from a hit (`hit`), for instance from the web. */
 @Composable
 fun PlacePage(m: AppModel, id: String, hit: Hit? = null) {
     var ui by remember { mutableStateOf(if (id.isEmpty() && hit != null) PlaceUi(false, hit.asPlace()) else PlaceUi()) }
@@ -165,7 +165,7 @@ fun PlacePage(m: AppModel, id: String, hit: Hit? = null) {
             otherApp = {
                 val at = "${p!!.at[0]},${p.at[1]}"
                 val view = Intent(Intent.ACTION_VIEW, Uri.parse("geo:$at?q=$at(${Uri.encode(p.title(res))})"))
-                // Nicht wieder bei sich selbst landen.
+                // Do not land on itself again.
                 open(ctx, Intent.createChooser(view, null).putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, arrayOf(ComponentName(ctx, MainActivity::class.java))))
             },
             google = {
@@ -192,7 +192,7 @@ private fun open(ctx: Context, i: Intent) {
 
 internal fun time(t: LocalTime, locale: Locale): String = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale).format(t)
 
-/** „18:00“, „morgen um 09:00“ oder „Montag um 09:00“. */
+/** „18:00“, „morgen um 09:00“ or „Montag um 09:00“. */
 @Composable
 private fun whenText(t: LocalDateTime, today: LocalDate): String {
     val locale = LocalConfiguration.current.locales[0]
@@ -204,7 +204,7 @@ private fun whenText(t: LocalDateTime, today: LocalDate): String {
     }
 }
 
-/** Offen-Stand als Satz; null, wo Zeiten niemand erwartet. Unbekannt ist nicht geschlossen. */
+/** Open state as a sentence; null where nobody expects hours. Unknown is not closed. */
 @Composable
 private fun sentence(p: Place, today: LocalDate): String? {
     if (p.hoursIrrelevant) return null
@@ -220,7 +220,7 @@ private fun sentence(p: Place, today: LocalDate): String? {
     }
 }
 
-/** Hinweis auf der Routenansicht; `next` ist die Ortszeit der nächsten Öffnung oder leer. */
+/** Note on the route view; `next` is the local time of the next opening or empty. */
 @Composable
 fun closedText(next: String): String {
     val t = localTime(next) ?: return stringResource(R.string.places_closed_arrival)
@@ -251,9 +251,9 @@ fun PlaceContent(
         item {
             Column(Modifier.padding(horizontal = 4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 val kind = stringResource(kindLabel(p.kind))
-                // Bei sonstigen Läden sagt erst der OSM-Wert, was es dort gibt.
+                // For other shops only the OSM value says what there is there.
                 val detail = p.sub.takeIf { p.kind == "shop" && it.startsWith("shop=") }?.removePrefix("shop=")?.replace('_', ' ')
-                // Ohne Namen steht die Art schon als Titel da.
+                // Without a name the kind is already there as the title.
                 val line = if (detail == null) kind else stringResource(R.string.places_shop_of, detail)
                 if (line != p.title(res) && line != stringResource(R.string.places_kind_other)) Text(line, style = MaterialTheme.typography.bodyLarge, color = Sign.post)
                 listOf(p.addr, p.area).filter { it.isNotEmpty() }.distinct().forEach { Text(it, style = MaterialTheme.typography.bodyLarge) }
@@ -266,7 +266,7 @@ fun PlaceContent(
                 }
             }
         }
-        // Ohne Region gibt es keinen Weg dorthin.
+        // Without a region there is no way there.
         if (outside != null) outside(outside, extra) else item {
             Plate(Modifier.fillMaxWidth().padding(vertical = 12.dp), onClick = go) {
                 Column(Modifier.weight(1f)) {
@@ -318,7 +318,7 @@ private fun LazyListScope.hours(ui: PlaceUi, p: Place) {
     header { stringResource(R.string.places_hours) }
     val read = ui.week.any { it.spans != null }
     if (read) ui.week.forEach { day -> item { DayRow(day, ui.now.toLocalDate()) } }
-    // Was der Kern nicht sicher liest, steht so da, wie es eingetragen ist.
+    // What the core cannot read reliably is shown as it is entered.
     if (!read || ui.week.any { it.spans == null } || p.open == Open.UNKNOWN) item {
         Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
             Text(stringResource(R.string.places_hours_raw), style = MaterialTheme.typography.bodyMedium, color = Sign.post)
@@ -341,7 +341,7 @@ private fun DayRow(day: Day, today: LocalDate) {
     }
     val m = Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}.padding(horizontal = 16.dp, vertical = 6.dp)
     val style = if (day.date == today) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyLarge
-    // Bei großer Schrift untereinander, sonst bricht die Uhrzeit mitten durch.
+    // With a large font one below the other, otherwise the time breaks in the middle.
     if (LocalDensity.current.fontScale > 1.3f) Column(m) { Text(name, style = style); Text(hours, style = style) }
     else Row(m) { Text(name, Modifier.weight(1f), style = style); Text(hours, style = style) }
 }

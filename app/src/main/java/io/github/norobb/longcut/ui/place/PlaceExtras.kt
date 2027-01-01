@@ -67,14 +67,14 @@ import java.text.NumberFormat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/** Der Ort liegt außerhalb der geladenen Regionen: was der Katalog dazu sagt. */
+/** The place lies outside the loaded regions: what the catalogue says about it. */
 data class Outside(
     val catalog: Catalog = Catalog.IDLE, val offer: RegionInfo? = null,
     /** To ask for a map of this place; null when the catalogue covers it after all. */
     val request: MapRequest? = null, val asking: Asking = Asking(),
 )
 
-/** Fotos und Bewertungen; null = lädt noch, `failed` = nicht erreichbar. */
+/** Photos and reviews; null = still loading, `failed` = not reachable. */
 data class Media(val photos: List<Photo>? = null, val reviews: List<Review>? = null, val failed: Boolean = false)
 
 class ExtraActions(

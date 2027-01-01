@@ -92,10 +92,10 @@ class GuideLogicTest {
 
     @Test fun gpsJumpsAreNotWalked() {
         fun state(walked: Double, t: Long) = NavState(walkedM = walked, markT = t)
-        // 2 km in einer Minute Funkloch geht zu Fuß nicht.
+        // 2 km in one minute without reception is not possible on foot.
         assertEquals(2000.0, jumped(Profile.FOOT, state(500.0, 0), state(2500.0, 60_000), null), 0.0)
         assertEquals(0.0, jumped(Profile.FOOT, state(500.0, 0), state(580.0, 60_000), null), 0.0)
-        // Im Auto durch den Tunnel schon, und auf der Fähre sagt das GPS selbst, wie schnell es geht.
+        // By car through a tunnel it is, and on a ferry the GPS itself says how fast it goes.
         assertEquals(0.0, jumped(Profile.CAR, state(500.0, 0), state(2500.0, 60_000), null), 0.0)
         assertEquals(0.0, jumped(Profile.FOOT, state(0.0, 0), state(400.0, 30_000), 12.0), 0.0)
         assertEquals(0.0, jumped(Profile.FOOT, null, state(0.0, 5_000), null), 0.0)

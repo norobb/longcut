@@ -74,9 +74,9 @@ data class RegionRow(
     val date: String,
     val size: Long,
     val installed: Boolean,
-    /** Im Release liegt ein neuerer Stand. */
+    /** The release holds a newer version. */
     val newer: Boolean = false,
-    /** Laden ginge erst mit einer neueren App. */
+    /** Loading would only work with a newer app. */
     val needsApp: Boolean = false,
     val load: Load? = null,
     /** The position lies in this region. */
@@ -148,7 +148,7 @@ fun regionRows(
     return rows.sortedWith(compareBy<RegionRow>({ !it.here }, { !it.installed }).thenBy(::far).thenBy { it.name })
 }
 
-/** Zustand und Aktionen für die Regionenseite und den ersten Start. */
+/** State and actions for the regions page and the first start. */
 @Composable
 fun rememberRegions(m: AppModel): Pair<RegionsState, RegionActions> {
     val ctx = LocalContext.current.applicationContext
@@ -170,7 +170,7 @@ fun rememberRegions(m: AppModel): Pair<RegionsState, RegionActions> {
                 placeRequest(at).at!!.let { near -> loader.offers.none { it.covers(near) } }
         },
     )
-    // „*/*“, weil .longcut keinem bekannten Typ zugeordnet ist.
+    // „*/*“ because .longcut is not associated with any known type.
     return state to RegionActions(
         loader::start, loader::pause, loader::discard, loader::delete, loader::refresh,
         import = { pick.launch(arrayOf("*/*")) },
@@ -353,6 +353,6 @@ private fun Region(row: RegionRow, actions: RegionActions, onDelete: () -> Unit)
 private fun Label(icon: Int, text: Int, of: String = "") {
     val word = stringResource(text)
     Icon(painterResource(icon), null, Modifier.size(20.dp))
-    // Vorgelesen klänge sonst jeder Knopf der Liste gleich.
+    // Read aloud, every button in the list would otherwise sound the same.
     Text(word, if (of.isEmpty()) Modifier else Modifier.semantics { contentDescription = "$word, $of" })
 }

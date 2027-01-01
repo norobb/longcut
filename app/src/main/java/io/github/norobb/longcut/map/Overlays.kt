@@ -5,14 +5,14 @@ import kotlinx.serialization.json.JsonPrimitive
 
 enum class TrafficKind { JAM, ROADWORKS, CLOSED, ACCIDENT, HAZARD }
 
-/** Verkehrsmeldung entlang eines Straßenstücks. */
+/** Traffic report along a stretch of road. */
 data class Traffic(val line: List<LatLon>, val kind: TrafficKind)
 
 data class SpeedCamera(val at: LatLon)
 
 enum class ShopCategory { SUPERMARKET, BAKERY, PHARMACY, FUEL, CHARGING, PARKING, OTHER }
 
-/** `id` kommt beim Antippen zurück. */
+/** `id` comes back on tap. */
 data class Shop(val id: String, val at: LatLon, val category: ShopCategory, val name: String = "")
 
 private fun collection(f: List<String>) = f.joinToString(",", """{"type":"FeatureCollection","features":[""", "]}")

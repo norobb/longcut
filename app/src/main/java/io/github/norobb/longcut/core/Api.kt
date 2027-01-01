@@ -6,9 +6,9 @@ import kotlinx.serialization.Transient
 import kotlinx.serialization.json.JsonClassDiscriminator
 import kotlinx.serialization.ExperimentalSerializationApi
 
-// Spiegel von core/src/api.rs. Namen und Bedeutung stehen dort.
+// Mirror of core/src/api.rs. Names and meaning are documented there.
 
-/** [Breite, Länge] in Grad. */
+/** [latitude, longitude] in degrees. */
 typealias LatLon = List<Double>
 
 @Serializable
@@ -27,7 +27,7 @@ enum class Kind {
     @SerialName("round") ROUND,
 }
 
-/** Index der Merkmale in `Seg.f` und im Geschmack, wie `format::feat`. */
+/** Index of the features in `Seg.f` and in the taste, like `format::feat`. */
 object Feat {
     const val SEA = 0
     const val WATER = 1
@@ -65,9 +65,9 @@ data class RouteReq(
     @SerialName("max_s") val maxS: Double? = null,
     val only: Kind? = null,
     val heading: Double? = null,
-    /** Aktuelle Verkehrslage, wirkt nur aufs Auto. Ältere Kerne überlesen sie. */
+    /** Current traffic situation, affects only the car. Older cores ignore it. */
     val live: List<Live> = emptyList(),
-    /** Zwischenziele in dieser Reihenfolge, höchstens 10. */
+    /** Waypoints in this order, at most 10. */
     val via: List<LatLon> = emptyList(),
     val avoid: List<Avoid> = emptyList(),
     /** Offset of local time to UTC, filled in by [Core]: opening hours of gates and parks count with it. */
@@ -87,7 +87,7 @@ data class DetoursReq(
     @SerialName("tz_s") val tzS: Int? = null,
 )
 
-/** Stau oder Sperrung als Linie in Fahrtrichtung. */
+/** Traffic jam or closure as a line in driving direction. */
 @Serializable
 data class Live(
     val line: List<LatLon>,
@@ -114,7 +114,7 @@ data class ShareReq(
 @Serializable
 data class Code(val code: String)
 
-/** Von der Route zählt nur die Linie. */
+/** Only the line of the route counts. */
 @Serializable
 data class Line(val line: List<LatLon>)
 
@@ -128,14 +128,14 @@ enum class CameraType {
     @SerialName("section") SECTION,
 }
 
-/** `kmh` 0 = unbekannt, `m` ab Start nur bei Anfrage mit Route. */
+/** `kmh` 0 = unknown, `m` from the start only for requests with a route. */
 @Serializable
 data class Camera(val at: LatLon, val kmh: Int = 0, val kind: CameraType = CameraType.FIXED, val dir: Int? = null, val m: Double? = null,
     /** Section control: where it ends, and that in metres along the route. Only listed ones know; the core has the start alone. */
     val end: LatLon? = null, val endM: Double? = null,
 )
 
-/** `kmh` 255 = ohne Begrenzung, 0 = keine Angabe. */
+/** `kmh` 255 = no limit, 0 = not specified. */
 @Serializable
 data class Speed(val m: Double, val kmh: Int, val assumed: Boolean = false)
 
@@ -227,11 +227,11 @@ data class Step(
     val angle: Int = 0,
     /** Metres from the entry of the roundabout to its exit. */
     @SerialName("ring_m") val ringM: Double = 0.0,
-    /** Nummer der Autobahnausfahrt; liefert der Kern erst mit dem Auto. */
+    /** Number of the motorway exit; the core delivers it only with the car. */
     @SerialName("exit_ref") val exitRef: String? = null,
-    /** Wegweiser, sonst leer. */
+    /** Signpost, otherwise empty. */
     val destination: String = "",
-    /** Nur Auto: Tempolimits bis zum nächsten Schritt. */
+    /** Car only: speed limits up to the next step. */
     val speeds: List<Speed> = emptyList(),
 )
 
@@ -253,7 +253,7 @@ enum class Warn {
 @Serializable
 data class Routes(
     val routes: List<Route>, val gap: Double = 0.0, val ms: Double = 0.0, val region: String = "",
-    /** Index in `via`: ausgelassene Zwischenziele. */
+    /** Index in `via`: skipped stops. */
     @SerialName("skipped_via") val skippedVia: List<Int> = emptyList(),
 )
 
@@ -280,9 +280,9 @@ data class Hit(
     val kind: String = "",
     val at: LatLon,
     @SerialName("dist_m") val distM: Double? = null,
-    /** Kennung für `place`, nur bei Einträgen mit Einzelheiten; gilt nur für die geladene Region. */
+    /** Identifier for `place`, only on entries with details; valid only for the loaded region. */
     val id: String? = null,
-    /** Teil der Anfrage, der im Kartenpaket fehlt, etwa die Hausnummer. */
+    /** Part of the query that is missing in the map package, such as the house number. */
     val missing: String? = null,
     /** An essential query word matches nothing here ("Hamburg" for a town hall in Dénia). */
     val partial: Boolean = false,
@@ -292,7 +292,7 @@ data class Hit(
 @Serializable
 data class PlacesReq(
     val at: LatLon,
-    /** Kategorie (`bakery`) oder OSM-Wert (`shop=convenience`), leer = alle. */
+    /** Category (`bakery`) or OSM value (`shop=convenience`), empty = all. */
     val cat: String = "",
     @SerialName("open_at") val openAt: Long? = null,
     val time: Long? = null,
@@ -315,7 +315,7 @@ enum class Open {
     @SerialName("unknown") UNKNOWN,
 }
 
-/** Leere Texte: in OSM nicht angegeben. */
+/** Empty strings: not given in OSM. */
 @Serializable
 data class Place(
     val id: String,
@@ -332,17 +332,17 @@ data class Place(
     val website: String = "",
     val wheelchair: String = "",
     val open: Open? = null,
-    /** Nächster Wechsel in Ortszeit, `JJJJ-MM-TTThh:mm`. */
+    /** Next change in local time, `JJJJ-MM-TTThh:mm`. */
     val next: String? = null,
 )
 
-/** Angaben einer geladenen Region (`format::Meta`). */
+/** Details of a loaded region (`format::Meta`). */
 @Serializable
 data class Meta(
     val id: String,
     val name: String,
     val country: String = "",
-    /** Süd, West, Nord, Ost. */
+    /** South, west, north, east. */
     val bbox: List<Double>,
     @SerialName("osm_date") val osmDate: String = "",
     val attribution: List<String> = emptyList(),
@@ -358,7 +358,7 @@ data class Fix(
     val t: Long,
     val speed: Double? = null,
     val bearing: Double? = null,
-    /** `SystemClock.elapsedRealtime` der Messung: die Uhrzeit kann springen. Geht nicht an den Kern. */
+    /** `SystemClock.elapsedRealtime` of the measurement: the wall clock can jump. Not passed to the core. */
     @Transient val elapsedMs: Long = 0,
 )
 
@@ -379,7 +379,7 @@ data class NavState(
     @SerialName("mark_m") val markM: Double = 0.0,
     @SerialName("peak_m") val peakM: Double = 0.0,
     val weak: Boolean = false,
-    /** Geglättetes gemessenes Tempo in m/s. */
+    /** Smoothed measured speed in m/s. */
     val speed: Double? = null,
     /** Standing without a break since then. */
     @SerialName("still_since") val stillSince: Long? = null,

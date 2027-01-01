@@ -9,14 +9,14 @@ enum class Gender { FEMALE, MALE }
 
 enum class VoiceState { IDLE, SPEAKING }
 
-/** Gesprochene Führung. Alle Aufrufe im Main-Thread. */
+/** Spoken guidance. All calls on the main thread. */
 interface Voice {
     val state: StateFlow<VoiceState>
 
-    /** Rechnet eine absehbare Ansage vor, damit [speak] die natürliche Stimme nehmen kann. */
+    /** Computes a foreseeable announcement in advance, so that [speak] can use the natural voice. */
     fun prepare(text: String, locale: Locale)
 
-    /** Ersetzt, was noch wartet. Mit [urgent] bricht auch die laufende Ansage ab. */
+    /** Replaces what is still waiting. With [urgent] the running announcement is cut off too. */
     fun speak(text: String, locale: Locale, urgent: Boolean = false)
 
     /** Speaks right away, but waits for the natural voice where there is one. */
@@ -24,28 +24,28 @@ interface Voice {
 
     fun stop()
 
-    /** Lässt Laufendes ausklingen und gibt dann alles frei. */
+    /** Lets what is running finish and then releases everything. */
     fun close()
 }
 
 internal data class Line(val text: String, val locale: Locale)
 
-/** Die Stimme des Systems. `done(false)` heißt: Es war nichts zu hören. */
+/** The system's voice. `done(false)` means: nothing was heard. */
 internal interface SystemOutput {
     fun play(line: Line, done: (Boolean) -> Unit)
     fun stop()
     fun close()
 }
 
-/** Die vorausberechnete Stimme. */
+/** The precomputed voice. */
 internal interface NeuralOutput {
     /** Can say this line once it has been computed. */
     fun speaks(line: Line): Boolean = false
 
-    /** `then` kommt immer, auch wenn nichts berechnet werden konnte. */
+    /** `then` always comes, even if nothing could be computed. */
     fun prepare(line: Line, then: () -> Unit = {})
 
-    /** Nur was fertig ist, sonst `false`. */
+    /** Only what is ready, otherwise `false`. */
     fun play(line: Line, done: () -> Unit): Boolean
     fun stop()
     fun close()
@@ -54,7 +54,7 @@ internal interface NeuralOutput {
 /** So long an announcement may be late for the sake of the natural voice. */
 private const val PATIENCE_MS = 1_500L
 
-/** Reihenfolge, Rückfall und Audiofokus, ohne Android. */
+/** Order, fallback and audio focus, without Android. */
 internal class Speaker(
     private val system: SystemOutput,
     private val neural: NeuralOutput,
@@ -67,7 +67,7 @@ internal class Speaker(
     private val mutable = MutableStateFlow(VoiceState.IDLE)
     override val state = mutable.asStateFlow()
     private var next: Line? = null
-    /** Zählt die Ansagen, damit verspätete Rückmeldungen abgebrochener nichts auslösen. */
+    /** Counts the announcements, so that late callbacks of cancelled ones trigger nothing. */
     private var turn = 0
     private var closing = false
 
@@ -112,7 +112,7 @@ internal class Speaker(
     private fun bySystem(line: Line, mine: Int, done: () -> Unit) {
         system.play(line) { heard ->
             if (mine != turn) return@play
-            // Ohne Systemstimme lieber spät als gar nicht.
+            // Without a system voice, better late than never.
             if (heard) finish() else neural.prepare(line) { if (mine == turn && !neural.play(line, done)) finish() }
         }
     }
@@ -120,7 +120,7 @@ internal class Speaker(
     private fun finish() {
         val line = next
         next = null
-        // Während der Wartezeit kann ein Anruf begonnen haben.
+        // A call may have started during the wait.
         if (line != null && allowed()) return start(line)
         idle()
         if (closing) release()

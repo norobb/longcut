@@ -15,8 +15,8 @@ import java.time.ZoneId
 import java.time.ZoneOffset
 
 /**
- * Die Region nennt nur ihr Land. shortcut: eine Zone je Land (Spanien mit Kanaren), sonst die des
- * Geräts; mehr erst, wenn das Kartenpaket die Zone mitbringt.
+ * The region names only its country. shortcut: one zone per country (Spain with the Canaries), otherwise the
+ * device's; more only once the map package brings the zone along.
  */
 fun zoneFor(country: String, lon: Double, device: ZoneId): ZoneId = when (country) {
     "DE", "AT", "CH", "FR", "IT", "NL", "BE", "DK", "PL", "CZ" -> ZoneId.of("Europe/Berlin")
@@ -24,7 +24,8 @@ fun zoneFor(country: String, lon: Double, device: ZoneId): ZoneId = when (countr
     "GB", "IE" -> ZoneId.of("Europe/London")
     "PT" -> ZoneId.of("Europe/Lisbon")
     "TR" -> ZoneId.of("Europe/Istanbul")
-    // shortcut: gilt für die angebotenen Städte an den Küsten; die Zeitzone gehört ins Paket, sobald eine dazwischen kommt.
+    // shortcut: holds for the offered cities on the coasts; the time zone belongs in the package once one in
+    // between is added.
     "US" -> ZoneId.of(if (lon < -100) "America/Los_Angeles" else "America/New_York")
     else -> device
 }
@@ -34,7 +35,7 @@ fun List<Meta>.zoneAt(at: LatLon): ZoneId = zoneFor(firstOrNull { it.contains(at
 
 fun ZoneId.offsetAt(unix: Long): Int = rules.getOffset(java.time.Instant.ofEpochSecond(unix)).totalSeconds
 
-/** Die nächsten Orte einer Art. Mehrere Kern-Abfragen, wenn die Art aus mehreren Kategorien besteht. */
+/** The nearest places of a kind. Several core queries if the kind consists of several categories. */
 suspend fun nearby(core: Core, cat: Category, at: LatLon, openOnly: Boolean, now: Long, zone: ZoneId): List<Place> =
     cat.cats.flatMap { core.places(PlacesReq(at, it, now.takeIf { openOnly }, now, zone.offsetAt(now))) }
         .distinctBy { it.id }.sortedBy { it.distM }.take(50)
@@ -53,14 +54,14 @@ fun around(at: LatLon, r: Double): List<Double> {
 
 fun localTime(next: String?): LocalDateTime? = next?.let { runCatching { LocalDateTime.parse(it) }.getOrNull() }
 
-/** Ein Tag der Wochenübersicht in Minuten ab Mitternacht; `spans` null = unbekannt, leer = zu. */
+/** One day of the week overview in minutes from midnight; `spans` null = unknown, empty = closed. */
 data class Day(val date: LocalDate, val spans: List<Pair<Int, Int>>?)
 
 private const val MIDNIGHT = 1440
 
 /**
- * Wochenzeiten allein aus den Antworten des Kerns: ab Mitternacht von Wechsel zu Wechsel.
- * So gibt es nur eine Stelle, die `opening_hours` versteht, und Feiertage zählen mit.
+ * Weekly hours from the core's answers alone: from midnight, from change to change.
+ * This way only one place understands `opening_hours`, and public holidays count too.
  */
 suspend fun week(today: LocalDate, zone: ZoneId, ask: suspend (time: Long, tzS: Int) -> Place?): List<Day> =
     (0L until 7).map { today.plusDays(it) }.map { date -> Day(date, daySpans(date, zone, ask)) }
@@ -71,15 +72,15 @@ private suspend fun daySpans(date: LocalDate, zone: ZoneId, ask: suspend (Long, 
     val start = midnight.toEpochSecond(offset)
     val spans = mutableListOf<Pair<Int, Int>>()
     var from = 0
-    // Mehr Wechsel als das hat kein Tag; schützt vor einer Antwort, die nicht vorankommt.
+    // No day has more changes than this; guards against an answer that makes no progress.
     repeat(12) {
         val p = ask(start + from * 60L, offset.totalSeconds)
         if (p?.open == null || p.open == Open.UNKNOWN) return null
         val next = localTime(p.next)?.let { java.time.Duration.between(midnight, it).toMinutes().toInt() }
         if (p.open == Open.OPEN) {
-            // Ohne Ende: rund um die Uhr, sofern schon um Mitternacht offen; sonst ist das Ende unbekannt.
+            // Without an end: around the clock if already open at midnight; otherwise the end is unknown.
             if (next == null) return if (from == 0) listOf(0 to MIDNIGHT) else null
-            // Der Rest einer Nacht gehört zum Vortag und steht dort schon.
+            // The rest of a night belongs to the previous day and is already listed there.
             if (!(from == 0 && next <= 6 * 60)) spans += from to if (next >= 2 * MIDNIGHT) MIDNIGHT else next
         }
         if (next == null || next >= MIDNIGHT || next <= from) return spans
@@ -88,7 +89,7 @@ private suspend fun daySpans(date: LocalDate, zone: ZoneId, ask: suspend (Long, 
     return null
 }
 
-/** Nur eine Nummer, die man wählen kann; alles andere in dem Feld ist fremder Text. */
+/** Only a number that can be dialled; anything else in the field is third-party text. */
 fun dialable(phone: String): String? = phone.substringBefore(';').trim()
     .takeIf { n -> n.all { it.isDigit() || it in "+ ()./-" } && n.count(Char::isDigit) >= 3 }
     ?.filter { it.isDigit() || it == '+' }
@@ -100,5 +101,5 @@ private val WITH_HOURS = setOf(
     "shop", "mall", "market", "museum", "gallery", "library", "zoo", "theme_park", "swimming", "tourist_info", "post", "doctor", "cinema", "castle",
 )
 
-/** Strand, Brunnen oder Platz haben keine Zeiten; „unbekannt“ wäre dort nur Lärm. */
+/** A beach, fountain or square has no hours; “unknown” would only be noise there. */
 val Place.hoursIrrelevant get() = openingHours.isEmpty() && kind !in WITH_HOURS

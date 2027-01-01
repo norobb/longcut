@@ -61,7 +61,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** Teilen als Link oder GPX. [hide] = Start und Ziel anfangs verbergen (eigene Wege). */
+/** Share as a link or GPX. [hide] = hide start and destination initially (own ways). */
 @Composable
 fun ShareSheet(
     route: Route,
@@ -96,7 +96,7 @@ fun ShareSheet(
             onGpx = {
                 scope.launch {
                     val file = withContext(Dispatchers.IO) {
-                        // Der Zielname würde das verborgene Ziel verraten.
+                        // The destination name would give away the hidden destination.
                         val name = if (hideEnd && canTrim(route.line)) generic else title
                         val text = gpx(name, trim(route.line, hideStart, hideEnd), visiblePois(route, hideStart, hideEnd))
                         File(File(ctx.cacheDir, "share").apply { mkdirs() }, "longcut.gpx").apply { writeText(text) }
@@ -113,7 +113,7 @@ private fun send(ctx: Context, i: Intent) = ctx.startActivity(Intent.createChoos
 private fun sendGpx(ctx: Context, file: File) {
     val uri = FileProvider.getUriForFile(ctx, "${ctx.packageName}.share", file)
     val i = Intent(Intent.ACTION_SEND).setType("application/gpx+xml").putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-    // Ohne ClipData erhält die Vorschau im Teilen-Dialog kein Leserecht.
+    // Without ClipData the preview in the share dialog gets no read permission.
     i.clipData = ClipData.newRawUri(null, uri)
     send(ctx, i)
 }

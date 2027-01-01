@@ -9,10 +9,10 @@ import kotlin.math.hypot
 import kotlin.math.min
 import kotlin.math.sin
 
-/** Meter; für die kurzen Abstände auf einer Route reicht die ebene Näherung. */
+/** Metres; the flat approximation is enough for the short distances on a route. */
 fun meters(a: LatLon, b: LatLon) = hypot(a[0] - b[0], (a[1] - b[1]) * cos(Math.toRadians((a[0] + b[0]) / 2))) * 111_195
 
-/** Laufende Meter je Punkt der Linie. */
+/** Running metres for each point of the line. */
 fun running(line: List<LatLon>) = DoubleArray(line.size).also { for (i in 1 until line.size) it[i] = it[i - 1] + meters(line[i - 1], line[i]) }
 
 /** The first index whose metres are [beyond], or the size. The marks only ever rise, so a few looks do: a long route has tens of thousands. */
@@ -67,13 +67,13 @@ fun nearest(line: List<LatLon>, p: LatLon, from: Double = 0.0, to: Double = Doub
     return best
 }
 
-/** Teilstück zwischen zwei Metermarken. */
+/** Piece between two metre marks. */
 fun cut(line: List<LatLon>, at: DoubleArray, from: Double, to: Double): List<LatLon> {
     if (line.size < 2 || to <= from) return emptyList()
     return listOf(pointAt(line, at, from)) + line.subList(at.first { it > from }, at.first { it >= to }) + listOf(pointAt(line, at, to))
 }
 
-/** Route auf der Karte. `from`/`to` in Metern: davor ist sie schon gegangen, danach noch nicht gezeichnet. */
+/** Route on the map. `from`/`to` in metres: before that it is already travelled, after that not yet drawn. */
 data class MapRoute(val route: Route, val selected: Boolean, val from: Double = 0.0, val to: Double = Double.MAX_VALUE, val push: Boolean = false)
 
 /**
@@ -109,7 +109,7 @@ fun routesJson(routes: List<MapRoute>): String = collection(
     },
 )
 
-/** Markierung: `pin` steht mit der Spitze auf dem Punkt, `poi` liegt mittig und trägt einen Namen. */
+/** Marker: `pin` stands with its tip on the point, `poi` is centred and carries a name. */
 data class Mark(val at: LatLon, val icon: String, val name: String = "", val pin: Boolean = false)
 
 fun marksJson(marks: List<Mark>) = collection(
@@ -137,7 +137,7 @@ fun meJson(me: Me?): String {
     )
 }
 
-/** Liegt `p` im Ring? Strahl nach Osten, ungerade viele Schnitte = drin. */
+/** Is `p` inside the ring? Ray to the east, an odd number of crossings = inside. */
 fun inside(ring: List<LatLon>, p: LatLon): Boolean {
     var odd = false
     for (i in ring.indices) {
@@ -148,10 +148,10 @@ fun inside(ring: List<LatLon>, p: LatLon): Boolean {
     return odd
 }
 
-/** Flächenschwerpunkt eines Gebäudes; bei einer Fläche ohne Ausdehnung der Mittelwert. */
+/** Area centroid of a building; for an area without extent the mean. */
 fun centroid(ring: List<LatLon>): LatLon {
     require(ring.isNotEmpty())
-    // Um den ersten Punkt gerechnet, sonst frisst die Rundung die kleine Fläche.
+    // Computed around the first point, otherwise rounding eats the small area.
     val o = ring[0]
     var area = 0.0
     var lat = 0.0
@@ -172,7 +172,7 @@ fun polygonJson(ring: List<LatLon>) = collection(
     if (ring.size < 3) emptyList() else listOf(feature("""{"type":"Polygon","coordinates":[${coords(ring + listOf(ring[0]))}]}""", "")),
 )
 
-/** Die Zwischenziele, die bei Meter `atM` der Linie noch vor einem liegen; sie werden der Reihe nach besucht. */
+/** The intermediate stops still ahead at metre `atM` of the line; they are visited in order. */
 fun remainingVias(line: List<LatLon>, vias: List<LatLon>, atM: Double): List<LatLon> {
     if (vias.isEmpty()) return vias
     val run = running(line)

@@ -187,6 +187,9 @@ const walk = createWalk(say);
 
 const clockText = () => `${String(state.hour).padStart(2, '0')}:00`;
 
+// The shipped routes are rounded, those computed in the browser are not: equal to about a metre is equal.
+const sameWay = (a, b) => a.length === b.length && a.every((p, i) => Math.abs(p[0] - b[i][0]) < 1e-5 && Math.abs(p[1] - b[i][1]) < 1e-5);
+
 function hours(route) {
   $('#clock').textContent = clockText();
   $('#hour-in').setAttribute('aria-valuetext', clockText());
@@ -197,7 +200,7 @@ function hours(route) {
   dot.classList.toggle('down', alt < 0);
   $('#hour').classList.toggle('night', alt < 0);
   const noon = isDefault() ? pick(data.sets[state.profile]?.[12] ?? view.routes, state.kind) : null;
-  const moved = noon && JSON.stringify(noon.line) !== JSON.stringify(route.line);
+  const moved = noon && !sameWay(noon.line, route.line);
   $('#sun').textContent = [
     alt < 0 ? t.night : t.sun(num(alt)),
     noon && state.hour !== 12 ? (moved ? t.moved(mins(route.dur_s)) : t.unmoved) : '',

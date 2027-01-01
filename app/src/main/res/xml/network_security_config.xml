@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Unverschlüsselt nur auf dem eigenen Gerät (KI-Server auf dem Telefon), wie es validBase erlaubt. -->
+<!-- Unencrypted only on the device itself (AI server on the phone), as validBase allows. -->
 <network-security-config>
     <domain-config cleartextTrafficPermitted="true">
         <domain includeSubdomains="false">127.0.0.1</domain>

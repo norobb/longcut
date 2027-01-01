@@ -14,7 +14,7 @@ import io.github.norobb.longcut.voice.inSentence
 import io.github.norobb.longcut.voice.spokenName
 import kotlin.math.roundToInt
 
-/** Wegart wie `format::Class` in core/src/format.rs, als Richtungsangabe („auf den Fußweg“). */
+/** Way type like `format::Class` in core/src/format.rs, as a direction phrase („auf den Fußweg“). */
 private val ONTO = intArrayOf(
     R.string.guide_onto_path, R.string.guide_onto_footway, R.string.guide_onto_pedestrian, R.string.guide_onto_steps,
     R.string.guide_onto_track, R.string.guide_onto_cycleway, R.string.guide_onto_living, R.string.guide_onto_service,
@@ -42,7 +42,7 @@ fun Resources.turnText(step: Step): String = when (step.turn) {
     Turn.ARRIVE -> getString(R.string.guide_arrive)
 }
 
-/** „auf Carrer de la Mar“ bzw. „auf den Fußweg“; leer, wo die Anweisung für sich steht. */
+/** „auf Carrer de la Mar“ or „auf den Fußweg“; empty where the instruction stands on its own. */
 fun Resources.onto(step: Step): String = when (step.turn) {
     Turn.STEPS_UP, Turn.STEPS_DOWN, Turn.PUSH, Turn.RIDE, Turn.FERRY, Turn.ARRIVE -> ""
     else -> if (step.name.isNotBlank()) getString(R.string.guide_onto_named, step.name)
@@ -51,7 +51,7 @@ fun Resources.onto(step: Step): String = when (step.turn) {
 
 fun Resources.instruction(step: Step) = "${turnText(step)} ${onto(step)}".trim()
 
-/** „a quarter mile“ klingt natürlicher als „0.3 miles“. */
+/** „a quarter mile“ sounds more natural than „0.3 miles“. */
 private fun Resources.spokenMiles(m: Double): String = when (val q = (m / MILE * 4).roundToInt()) {
     1 -> getString(R.string.guide_mile_quarter)
     2 -> getString(R.string.guide_mile_half)
@@ -80,7 +80,7 @@ private fun Resources.spokenTurn(step: Step): String {
     return nth?.let { getString(R.string.guide_say_roundabout, it) } ?: turnText(step)
 }
 
-/** Die Abbiegeansage, gekürzt nach [wording]. */
+/** The turn announcement, shortened according to [wording]. */
 private fun Resources.turnSentence(steps: List<Step>, k: Int, profile: Profile, now: Boolean, speed: Double?): String {
     val w = wording(profile, steps, k, now, speed)
     val step = steps[k].let { it.copy(name = spokenName(it.name)) }
@@ -88,10 +88,10 @@ private fun Resources.turnSentence(steps: List<Step>, k: Int, profile: Profile, 
     return w.then?.let { getString(R.string.guide_say_then, first, inSentence(spokenTurn(it))) } ?: first
 }
 
-/** Gesprochener Satz zu einem Ereignis; null, wenn die Route nichts dazu hergibt. */
+/** Spoken sentence for an event; null if the route has nothing to offer for it. */
 fun Resources.spoken(e: NavEvent, route: Route, profile: Profile, speed: Double?): String? = when (e) {
     is NavEvent.TurnAhead -> route.steps.getOrNull(e.step)?.let { s ->
-        // Das Ziel meldet `Arrived`; hier nur die Vorankündigung.
+        // `Arrived` reports the destination; here only the advance notice.
         if (s.turn == Turn.ARRIVE) if (e.stage >= 2) null else inDistance(e.distM, getString(R.string.guide_arrive))
         else if (e.stage >= 2) getString(R.string.guide_say_now, inSentence(turnSentence(route.steps, e.step, profile, true, speed)))
         else inDistance(e.distM, turnSentence(route.steps, e.step, profile, false, speed))
@@ -103,7 +103,7 @@ fun Resources.spoken(e: NavEvent, route: Route, profile: Profile, speed: Double?
     NavEvent.Arrived -> getString(R.string.guide_say_arrived)
 }
 
-/** Gesprochene Blitzerwarnung; `near` ist die zweite, kurze. */
+/** Spoken speed camera warning; `near` is the second, short one. */
 fun Resources.cameraSentence(near: Boolean, m: Double, limitKmh: Int, speeding: Boolean): String {
     val base = when {
         near -> getString(R.string.drive_say_camera_now)
@@ -114,7 +114,7 @@ fun Resources.cameraSentence(near: Boolean, m: Double, limitKmh: Int, speeding: 
     return if (speeding) "$base ${getString(R.string.drive_say_slow)}" else base
 }
 
-/** Nur eigene Worte: Texte der Meldungen kommen aus fremden Quellen und werden nie vorgelesen. */
+/** Own words only: report texts come from third-party sources and are never read aloud. */
 fun Resources.offerSentence(o: Offer): String {
     val min = o.savedS / 60
     return when {

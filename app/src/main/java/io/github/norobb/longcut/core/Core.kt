@@ -40,7 +40,7 @@ val AppJson = Json { ignoreUnknownKeys = true; explicitNulls = false; encodeDefa
 @Serializable
 private class Reply<T>(val ok: T? = null, val err: JsonElement? = null)
 
-/** Alle Aufrufe an den Kern. Rechnet nie im Main-Thread und wirft [CoreError]. */
+/** All calls to the core. Never computes on the main thread and throws [CoreError]. */
 class Core(root: File) {
     private val raw: (ByteArray) -> ByteArray? = connect(root)
 
@@ -107,7 +107,7 @@ class Core(root: File) {
         try { ask(handle) } finally { Native.close(handle) }
     }
 
-    /** Kennt die Bibliothek das noch nicht, ist es ein [CoreError]. */
+    /** If the library does not know this yet, it is a [CoreError]. */
     suspend fun cameras(r: CameraReq) = call("cameras", { enc(CameraReq.serializer(), r) }, ListSerializer(Camera.serializer()))
     suspend fun round(r: RoundReq, online: Boolean = false, country: String = "", progress: (Float) -> Unit = {}): Routes {
         val speed = when (r.profile) { Profile.FOOT -> 0.48; Profile.BIKE, Profile.SCOOTER -> 1.15; Profile.CAR -> 2.2 }
@@ -327,7 +327,7 @@ class Core(root: File) {
         private fun place(at: LatLon) = buildJsonObject { put("at", enc(ListSerializer(kotlinx.serialization.serializer<Double>()), at)) }
         private fun <T> enc(s: KSerializer<T>, v: T) = AppJson.encodeToJsonElement(s, v)
 
-        /** Was sich nicht lesen lässt, etwa ein neuer Wert aus einem neueren Kern, ist ein [CoreError] und kein Absturz. */
+        /** What cannot be read, such as a new value from a newer core, is a [CoreError] and not a crash. */
         fun <T> decode(bytes: ByteArray, out: KSerializer<T>): T = try {
             val reply = AppJson.decodeFromString(Reply.serializer(out), bytes.decodeToString())
             reply.err?.let { e ->

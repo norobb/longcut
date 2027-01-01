@@ -1,5 +1,5 @@
 <resources>
     <color name="launcher_background">#FFCB1F</color>
-    <!-- Startbild und Fenster vor dem ersten Bild, passend zum Theme in Compose. -->
+    <!-- Launch screen and window before the first frame, matching the theme in Compose. -->
     <color name="window_background">#EDF0EA</color>
 </resources>

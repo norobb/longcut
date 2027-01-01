@@ -30,7 +30,7 @@ private val round = Fake.ROUTES.getValue("round")
 private val ready = Plan(to = Fake.HITS[0], status = PlanStatus.READY, routes = routes)
 private val loop = Plan(roundMin = 60, status = PlanStatus.READY, routes = listOf(round, routes[0].copy(kind = round.kind), routes[1].copy(kind = round.kind)))
 
-/** Wie Root: Karte, Zeichnen bis zum Reveal, darüber der Plan. */
+/** Like Root: map, drawing up to the reveal, the plan on top. */
 @Composable
 private fun PlanShot(start: Plan, sunset: Long? = null, expanded: Boolean = false, timeOpen: Boolean = false, avoid: Set<Avoid> = emptySet(), avoidOpen: Boolean = false) {
     val ctx = LocalContext.current

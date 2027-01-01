@@ -10,10 +10,13 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
-/** Absolute Pfade der Kacheldateien einer Region; `relief` darf fehlen. */
+/** Absolute paths of the tile files of a region; `relief` may be missing. */
 data class MapFiles(val id: String, val map: String, val relief: String?)
 
-/** Farben der Karte, abgeleitet aus Boden, Wasser und Moos der Designsprache. Die Karte ist Grund, nie Konkurrenz zum Schild. */
+/**
+ * Map colours, derived from ground, water and moss of the design language. The map is background, never a rival to the
+ * sign.
+ */
 data class MapColors(
     val dark: Boolean,
     val land: Color, val sea: Color, val water: Color, val shore: Color,
@@ -51,7 +54,7 @@ fun mapColors(s: SignColors): MapColors {
     )
 }
 
-/** Deckkraft gehört in eigene Eigenschaften, deshalb hier nur RGB. */
+/** Opacity belongs in its own properties, hence only RGB here. */
 fun Color.hex() = "#%06X".format(toArgb() and 0xFFFFFF)
 
 private fun json(v: Any?): JsonElement = when (v) {
@@ -72,10 +75,10 @@ private fun all(vararg x: Any) = listOf("all") + x
 private fun any(vararg x: Any) = listOf("any") + x
 private fun not(x: Any) = e("!", x)
 
-/** Ein Merkmal in einem Kachelschema: Ebene und Filter. */
+/** A feature in a tile schema: layer and filter. */
 private class Src(val layer: String, val filter: Any? = null)
 
-/** Was gemalt wird, je nach Herkunft der Kacheln. Farben und Linien stehen nur einmal, weiter unten. */
+/** What gets painted, depending on where the tiles come from. Colours and lines are listed only once, further down. */
 private class Schema(
     val built: Src, val green: List<Src>, val reserve: Src, val farm: Src, val wood: Src, val sand: Src, val square: Src,
     val water: Src, val shore: Src, val river: Src, val building: Src, val height: String, val minHeight: String,
@@ -89,7 +92,7 @@ private class Schema(
 private val POINT = e("==", e("geometry-type"), "Point")
 private val LINE = e("==", e("geometry-type"), "LineString")
 
-/** Protomaps Basemap: die Pakete der Regionen. */
+/** Protomaps Basemap: the packages of the regions. */
 private val protomaps: Schema = run {
     fun kind(vararg k: String) = has("kind", *k)
     fun detail(vararg k: String) = has("kind_detail", *k)
@@ -108,7 +111,7 @@ private val protomaps: Schema = run {
         river = Src("water", not(e("==", e("get", "tunnel"), "yes"))),
         building = Src("buildings"), height = "height", minHeight = "min_height",
         rail = roads(kind("rail")), ferry = roads(kind("ferry")), alley = roads(alley),
-        // Alt- und Spielstraßen führt Protomaps als „other“.
+        // Protomaps lists living streets and play streets as „other“.
         small = roads(all(kind("minor_road", "other"), not(alley))),
         major = roads(kind("major_road", "medium_road")), highway = roads(kind("highway")),
         paths = roads(all(paths, not(detail("footway")))), footway = roads(all(paths, detail("footway"))), steps = roads(all(kind("path"), stairs)),
@@ -125,7 +128,7 @@ private val protomaps: Schema = run {
     )
 }
 
-/** OpenMapTiles: die Kacheln aus dem Netz. */
+/** OpenMapTiles: the tiles from the network. */
 private val openMapTiles: Schema = run {
     fun cls(vararg k: String) = has("class", *k)
     fun sub(vararg k: String) = has("subclass", *k)
@@ -164,7 +167,7 @@ private val openMapTiles: Schema = run {
 private const val REGULAR = "National Park Regular"
 private const val MEDIUM = "National Park Bold"
 
-/** Quellen, die [LongcutMap] zur Laufzeit füllt. */
+/** Sources that [LongcutMap] fills at runtime. */
 const val SRC_ROUTES = "routes"
 const val SRC_PLACES = "places"
 const val SRC_ME = "me"
@@ -176,20 +179,21 @@ private const val SRC_MASK = "regions"
 private const val SRC_WORLD = "world"
 private const val WORLD_UNTIL = 7
 
-/** Kacheln aus dem Netz, nur wenn die Nutzerin es erlaubt hat. Bedingungen: https://openfreemap.org/tos/ */
+/** Tiles from the network, only if the user has allowed it. Terms: https://openfreemap.org/tos/ */
 const val ONLINE_TILES = "https://tiles.openfreemap.org/planet"
-/** Endung der Ebenen, die [LongcutMap] je nach Ausschnitt ein- und ausblendet. */
+/** Suffix of the layers that [LongcutMap] shows and hides depending on the view. */
 const val ONLINE = "@online"
 const val SOLID = "solid"
 const val M_SHOP = "m-shop"
 const val M_POI = "m-poi"
 
 /**
- * Kartenstil aus dem Farbschema. Wege, Grün, Wasser und Küste stehen vorn, Autostraßen treten zurück.
- * Je Region ein eigenes Quellenpaar; `lang` wählt Ortsnamen, fehlt die Übersetzung, gilt der Name vor Ort.
- * Mit `online` kommen die Netzkacheln darunter, unsichtbar, bis [LongcutMap] sie braucht; sonst steht keine Adresse im Stil.
- * `boxes` sind die Rechtecke der Regionen (Süd, West, Nord, Ost): darin decken sie das Netz ab.
- * Mit `satellite` liegen Luftbilder über den Flächen; Straßen, Namen und Route bleiben darüber.
+ * Map style from the colour scheme. Paths, green, water and coast are up front, car roads recede.
+ * One pair of sources per region; `lang` picks place names, if the translation is missing the local name applies.
+ * With `online` the network tiles go underneath, invisible until [LongcutMap] needs them; otherwise the style holds no
+ * address.
+ * `boxes` are the rectangles of the regions (south, west, north, east): inside them they cover the network.
+ * With `satellite`, aerial imagery lies over the areas; roads, names and route stay above it.
  */
 fun mapStyle(
     c: MapColors, regions: List<MapFiles>, lang: String, online: Boolean = false, boxes: List<DoubleArray> = emptyList(), satellite: Boolean = false,
@@ -209,7 +213,7 @@ fun mapStyle(
         regions.firstOrNull()?.let { put(SRC_WORLD, mapOf("type" to "vector", "url" to "pmtiles://file://${it.map}", "maxzoom" to 0)) }
         for (r in regions) {
             put("map-${r.id}", mapOf("type" to "vector", "url" to "pmtiles://file://${r.map}"))
-            // Kodierung und Kachelgröße müssen im Stil stehen, sonst liest MapLibre falsche Höhen.
+            // Encoding and tile size must be in the style, otherwise MapLibre reads wrong elevations.
             r.relief?.let {
                 put("relief-${r.id}", mapOf("type" to "raster-dem", "url" to "pmtiles://file://$it", "tileSize" to 512, "encoding" to "terrarium"))
             }
@@ -220,8 +224,8 @@ fun mapStyle(
     fun schema(tag: String) = if (tag == ONLINE) openMapTiles else protomaps
     fun on(list: List<Pair<String, String>>, part: (Schema) -> List<Map<String, Any>>): List<Map<String, Any>> {
         val per = list.map { (tag, src) -> part(schema(tag)).map { l -> l.at(tag, src) } }
-        // Ebenenweise verschränkt, damit an der Grenze zweier Regionen keine die andere übermalt.
-        // Netz und Regionen getrennt aufrufen: ihre Schemata haben verschieden viele Ebenen.
+        // Interleaved layer by layer, so that at the border of two regions neither paints over the other.
+        // Call network and regions separately: their schemas have different numbers of layers.
         return (0 until (per.firstOrNull()?.size ?: 0)).flatMap { i -> per.map { it[i] } }
     }
     val mask = if (online) listOf(mapOf("id" to SRC_MASK, "type" to "fill", "source" to SRC_MASK, "paint" to mapOf("fill-color" to c.land))) else emptyList()
@@ -236,8 +240,8 @@ fun mapStyle(
         regions.filter { it.relief != null && !satellite }.map { hillshade(c, it) } +
         on(local) { ways(c, it) } +
         imagery(satellite) + if (!satellite) { emptyList() } else {
-            // Die Straßen noch einmal, durchscheinend; die Gebäude bleiben unter dem Bild und sind dort antippbar.
-            // Das „+“ steht vor dem Kennzeichen, sonst blendet [LongcutMap] die Netzebenen nicht mehr ein.
+            // The roads once more, translucent; the buildings stay under the imagery and can be tapped there.
+            // The „+“ goes before the marker, otherwise [LongcutMap] no longer shows the network layers.
             fun over(list: List<Pair<String, String>>) = on(list) { s -> ways(c, s).filter { it["id"] != "building" }.map { faint(it) + ("id" to "${it["id"]}+") } }
             over(net) + over(local)
         } +
@@ -260,7 +264,7 @@ private fun imagery(on: Boolean): List<Map<String, Any>> = if (!on) emptyList() 
 @Suppress("UNCHECKED_CAST")
 private fun faint(l: Map<String, Any>) = l + ("paint" to (l["paint"] as Map<String, Any>) + ("line-opacity" to 0.55))
 
-/** Das gewählte Gebäude. */
+/** The selected building. */
 private fun picked(c: MapColors): List<Map<String, Any>> = listOf(
     mapOf("id" to "pick-fill", "type" to "fill", "source" to SRC_PICK, "paint" to mapOf("fill-color" to c.track, "fill-opacity" to 0.65)),
     mapOf("id" to "pick-edge", "type" to "line", "source" to SRC_PICK, "paint" to mapOf("line-color" to c.casing, "line-width" to 3)),
@@ -301,14 +305,14 @@ private fun ground(c: MapColors, s: Schema) = listOf(fill("urban", s.built, c.bu
         mapOf("line-cap" to "round", "line-join" to "round"), 9),
 )
 
-/** Gebäude als Körper, ruhig in den Tönen des Grundes. Sichtbar nur in der Führung bei geneigter Karte. */
+/** Buildings as bodies, calm in the tones of the ground. Visible only during guidance with a tilted map. */
 private fun solid(c: MapColors, s: Schema) = layer(
     SOLID, "fill-extrusion", s.building.layer, all(POLYGON, s.building.filter ?: true),
     mapOf(
         "fill-extrusion-color" to lerp(c.land, c.text, if (c.dark) 0.13f else 0.11f),
         "fill-extrusion-height" to e("coalesce", e("get", s.height), 6),
         "fill-extrusion-base" to e("coalesce", e("get", s.minHeight), 0),
-        // Leicht durchsichtig, damit man Wege hinter Häusern ahnt.
+        // Slightly translucent, so that paths behind houses can be guessed.
         "fill-extrusion-opacity" to 0.85,
     ),
     min = 15,
@@ -318,7 +322,7 @@ private fun hillshade(c: MapColors, r: MapFiles): Map<String, Any> = mapOf(
     "id" to "relief@${r.id}", "type" to "hillshade", "source" to "relief-${r.id}",
     // The relief of a region stops at its tiles: far out that would be a straight line across the land.
     "minzoom" to WORLD_UNTIL,
-    // Knapp unter 0,5 rechnen manche Adreno-Treiber falsch; ab 15 stören Kachelnähte.
+    // Just below 0.5 some Adreno drivers compute wrongly; from 15 on tile seams get in the way.
     "paint" to mapOf(
         "hillshade-exaggeration" to linear(8, 0.4, 13, 0.3, 15, 0.0),
         "hillshade-shadow-color" to c.shadow, "hillshade-highlight-color" to c.light, "hillshade-accent-color" to c.shadow,
@@ -330,7 +334,7 @@ private fun ways(c: MapColors, s: Schema): List<Map<String, Any>> {
     val round = mapOf("line-cap" to "round", "line-join" to "round")
     fun line(id: String, src: Src, color: Color, width: Any, min: Number, more: Map<String, Any> = emptyMap(), layout: Map<String, Any> = round) =
         layer(id, "line", src.layer, src.filter, mapOf("line-color" to color, "line-width" to width) + more, layout, min)
-    // Fußwege, Radwege, Pfade: das, wofür die App da ist.
+    // Footpaths, cycleways, trails: what the app is there for.
     return listOf(
         fill("building", Src(s.building.layer), c.building, 13.5, linear(13.5, 0.0, 14.5, 1.0)),
         line("rail", s.rail, c.rail, zoom(10, 0.5, 18, 2.5), 11, mapOf("line-opacity" to 0.7)),
@@ -342,7 +346,7 @@ private fun ways(c: MapColors, s: Schema): List<Map<String, Any>> {
         line("major", s.major, c.roadMajor, zoom(8, 0.5, 14, 4, 18, 19), 8),
         line("highway", s.highway, c.roadMajor, zoom(6, 0.6, 14, 5, 18, 22), 6),
         line("path-edge", s.paths, c.land, zoom(13, 1.5, 16, 4, 18, 8), 14, mapOf("line-opacity" to 0.8)),
-        // Gehwege liegen in Städten überall; sie bleiben zarter als Pfade, Rad- und Fußgängerwege.
+        // Pavements are everywhere in cities; they stay fainter than trails, cycle and pedestrian paths.
         line("footway", s.footway, c.path, zoom(13, 0.5, 16, 1.1, 18, 2.5), 13, mapOf("line-dasharray" to e(3, 2), "line-opacity" to linear(13, 0.3, 15, 0.6)), mapOf("line-join" to "round")),
         line("path", s.paths, c.path, zoom(12, 0.6, 14, 1.1, 16, 2, 18, 4), 12.5, mapOf("line-dasharray" to e(3, 1.6), "line-opacity" to linear(12.5, 0.4, 14, 0.9)), mapOf("line-join" to "round")),
         line("steps", s.steps, c.path, zoom(14, 2, 18, 9), 14, mapOf("line-dasharray" to e(0.3, 0.3)), emptyMap()),
@@ -398,7 +402,10 @@ private fun routes(c: MapColors): List<Map<String, Any>> {
     )
 }
 
-/** Linien der Verkehrsmeldungen unter der Route, ihre Zeichen darüber. Art an Strich und Zeichen erkennbar, nicht nur an der Farbe. */
+/**
+ * Lines of the traffic reports under the route, their symbols above it. The kind is recognisable by stroke and symbol,
+ * not only by colour.
+ */
 private fun traffic(c: MapColors, signs: Boolean): List<Map<String, Any>> {
     fun of(k: TrafficKind) = e("==", e("get", "kind"), k.name)
     // A stretch carries its sign in the middle, a spot on itself; one placement cannot do both.

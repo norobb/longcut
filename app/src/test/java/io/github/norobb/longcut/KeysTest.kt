@@ -53,7 +53,7 @@ class KeysTest {
             assertEquals(AiError.KEY, error("abc123"))
             code = 429
             assertEquals(AiError.LIMIT, error("abc123"))
-            // Zeichen, die die Adresse umbauen könnten, gehen gar nicht erst hinaus.
+            // Characters that could rebuild the address do not even go out.
             query = ""
             assertEquals(AiError.KEY, error("a&point=1"))
             assertEquals("", query)

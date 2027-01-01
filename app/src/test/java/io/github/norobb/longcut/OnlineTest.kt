@@ -92,7 +92,7 @@ class OnlineTest {
     @Test fun cartoKeepsOnlyTheAskedNumber() {
         val bytes = "[${portal(10, "A")},${portal(10, "", 38.85)},${portal(41, "D")},${portal(10, "D", type = "callejero")}]".encodeToByteArray()
         assertEquals(listOf("Calle de la Prueba 10A"), parseCarto(bytes, 10 to "A", null).map { it.name.replace("10a", "10A") })
-        // Den Zusatz D gibt es nicht: 10 und 10 A bleiben zur Wahl, 41 D nicht.
+        // There is no suffix D: 10 and 10 A remain to choose from, 41 D does not.
         assertEquals(2, parseCarto(bytes, 10 to "D", null).size)
         assertTrue(parseCarto(bytes, 11 to "", null).isEmpty())
         assertTrue(parseCarto("{}".encodeToByteArray(), 10 to "", null).isEmpty())
@@ -105,7 +105,7 @@ class OnlineTest {
             return if ("cartociudad" in url) "[${portal(3, "")}]".encodeToByteArray() else PHOTON
         }
         val here = listOf(38.84, 0.1)
-        // Nur die Gemeinde geht mit: der Ortsteil davor führte den Dienst an ein anderes Straßenende.
+        // Only the municipality goes along: the district before it led the service to another end of the street.
         val local = listOf(Hit("Calle Mayor", "Raval, Villa", "street", here, missing = "3"))
         val hits = online("Calle Mayor 3", here, "de", local, ::fetch)
         assertEquals(Source.CARTO, hits.first().source)
@@ -135,7 +135,7 @@ class OnlineTest {
         assertFalse(needsOnline("calle campo 3", listOf(hit("Carrer Campo 3", "address"))))
         assertFalse(needsOnline("Strand", listOf(hit("Platja A", "beach"), hit("Platja B", "beach"))))
         assertFalse(needsOnline("38.8426, 0.1064", listOf(hit("38.8426, 0.1064", "coordinate"))))
-        // Unscharfe Treffer, die mit der Eingabe nichts zu tun haben.
+        // Fuzzy matches that have nothing to do with the input.
         assertTrue(needsOnline("Brandenburger Tor", listOf(hit("Torre del Consell", "peak"), hit("Carrer Campo Torres", "street"))))
         // The core says that a word found nothing: ask, whatever the hit looks like.
         assertTrue(needsOnline("Hamburg Rathaus", listOf(hit("Rathaus").copy(partial = true))))

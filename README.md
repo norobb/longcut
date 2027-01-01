@@ -1,6 +1,6 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/readme/hero-dark.svg">
-  <img src="docs/readme/hero-light.svg" width="100%" alt="Longcut. Take the long way. A fingerpost offers three ways on foot from Grand Central to The Met: scenic 60 minutes, balanced 57, direct 54.">
+  <img src="docs/readme/hero-light.svg" width="100%" alt="Longcut. Take the long way. A fingerpost offers three ways on foot from Grand Central to The Met: scenic 79 minutes, balanced 57, direct 54.">
 </picture>
 
 <p align="center">
@@ -59,16 +59,18 @@
 <br>
 
 <p align="center">
-  <img src="docs/readme/shots/dark-home.webp" width="31%" alt="App screenshot: dark home">
   <img src="docs/readme/shots/satellite-dark.webp" width="31%" alt="App screenshot: satellite dark">
   <img src="docs/readme/shots/saved-place-pick-building.webp" width="31%" alt="App screenshot: saved place pick building">
-</p>
-<p align="center"><sub>Dark home · Satellite dark · Saved place pick building</sub></p>
-
-<p align="center">
   <img src="docs/readme/shots/saved-places-list-dark.webp" width="31%" alt="App screenshot: saved places list dark">
 </p>
-<p align="center"><sub>Saved places list dark</sub></p>
+<p align="center"><sub>Satellite dark · Saved place pick building · Saved places list dark</sub></p>
+
+<p align="center">
+  <img src="docs/readme/shots/dark-home.webp" width="31%" alt="App screenshot: dark home">
+  <img src="docs/readme/shots/on-the-way.webp" width="31%" alt="App screenshot: on the way">
+  <img src="docs/readme/shots/just-head-out.webp" width="31%" alt="App screenshot: just head out">
+</p>
+<p align="center"><sub>Dark home · On the way · Just head out</sub></p>
 
 </details>
 
@@ -78,22 +80,29 @@
 <br>
 
 <p align="center">
-  <img src="docs/readme/shots/easter-egg.webp" width="31%" alt="App screenshot: easter egg">
   <img src="docs/readme/shots/space-earth.webp" width="31%" alt="App screenshot: space earth">
   <img src="docs/readme/shots/space-galaxy.webp" width="31%" alt="App screenshot: space galaxy">
+  <img src="docs/readme/shots/space-moon.webp" width="31%" alt="App screenshot: space moon">
 </p>
-<p align="center"><sub>Easter egg · Space earth · Space galaxy</sub></p>
+<p align="center"><sub>Space earth · Space galaxy · Space moon</sub></p>
 
 <p align="center">
-  <img src="docs/readme/shots/space-moon.webp" width="31%" alt="App screenshot: space moon">
   <img src="docs/readme/shots/space-solar-system.webp" width="31%" alt="App screenshot: space solar system">
+  <img src="docs/readme/shots/easter-egg.webp" width="31%" alt="App screenshot: easter egg">
 </p>
-<p align="center"><sub>Space moon · Space solar system</sub></p>
+<p align="center"><sub>Space solar system · Easter egg</sub></p>
 
 </details>
 <!-- /shots -->
 
 ## See it move
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/readme/runner-dark.svg">
+    <img src="docs/readme/runner-light.svg" width="720" alt="Animation: a runner with a red headband takes the long way past trees, water and a signpost.">
+  </picture>
+</p>
 
 Recorded from the [website](https://norobb.github.io/longcut/), with the real router and real map data.
 
@@ -118,12 +127,12 @@ Grand Central to The Met, on foot, at noon:
 
 | Sign | Time | Distance | Under trees |
 |---|--:|--:|--:|
-| &#9670; **Scenic** | 60 min | 3.9 km | 1.9 km |
+| &#9670; **Scenic** | 79 min | 5.3 km | 3.2 km |
 | &#8214; **Balanced** | 57 min | 3.7 km | 1.7 km |
 | &#124; **Direct** | 54 min | 3.5 km | 1.5 km |
 
-- **Set off at ten at night** and scenic takes another line: still 60 minutes, 3.0 km of it lit. It knows where the sun is.
-- **By bike** scenic takes 54 minutes against 39 direct, and scores 60 of 100 for scenery against 18.
+- **Set off at ten at night** and scenic takes another line: 57 minutes, 2.7 km of it lit. It knows where the sun is.
+- **By bike** scenic takes 58 minutes against 39 direct, and scores 60 of 100 for scenery against 18.
 - **By car** at noon the long way takes 18 minutes instead of 14. At ten at night only one way is offered.
 
 **Try it:** [walk it in your browser](https://norobb.github.io/longcut/go/) or [open a shared trip](https://norobb.github.io/longcut/go/#AV1T30tUQRQ-Z-b-3Lt3jfyRGtY1izDdStAsipBYafuJVBQEEaNO3sndudu9cxOFiqi3MJEgosBefIhIxIIgrJck6K23CnrqUSiiPyDp7rZGNi9nzpzvm_PNdxgAaD7FlM_iyFOB118YLPmi4LOwGEjBnzgzbn3LCe3I08-T-u2VcTtDNLfBqXPseZwjPVHrjov7zS32pt7BWkIDuoj1oC_gFkqnscmo3dy7saa2o8Fu2tC-71xrB7VNuq-jo2UKd6HRqlPi1KFGCcIdbMNmXofO5k8UIWt1GaAhQRNMQAqgEQsMHUhzm4YpalHLMdqtbVaXlU2Z6cO9_ak977AZ9n4kRt8NMnAG87E2cATzd4nWfYGkS2TrHpJ7Td0eA7sJ9mjYN0u049-QdG_Dzl6t3cR1JnUtTAursw27t-PeLswdIAPfsQ4A0lVziiwcVQCUJHoMaDgcBkuPuXc08JmUIopUyJKcUjuBlBcCoFGNFNxDgS-5XIMyIX1u6WVhkIeREnykAtXLFLNCcfJB6RKXlbYVApKkppcxkM5xMeT_vc0CcJ1yUwCyGqsaSFXDam5U61rqT3R12DhQYGrCG-ahl-OxioZ8Lr1-IX0uVIVDzaqomgoFNNDHmOLhVwssX0QqCMXQBxv0yGfD_JYGdikMilwmyQqmG2NohxRTidYhJQIJZtXPV3j-OvSBEV2JWcjJA7y2hHAQKAsV1OTHRwQXLHsojGXi2z3c-ZY0djrQkOdCJu38bHnDszkuR4uscHleW6ZzNJ2B9afVTu-kGA0KTHgn4ojHRdXivqAtDjQeE2H5bWGcML1_cM9x0xv8RUkG6s8KHhaWZmVihpCr3dky_qQPDchYj_AHncT3lpEB93SpPIPy8NiwmsZFlDftAxmoXXNerCh4hl_IlH7fbcpAzX__awF3t824u8C-KvhYKRBSgZ7MY4Jd-g1krw) from Hamburg's town hall to the Elbphilharmonie; the whole route is in that link. The numbers come from the routes the website ships ([`routes.json`](web/data/new-york/routes.json)).
@@ -193,7 +202,7 @@ A downloaded region is better in every way:
 
 | Region | Country | Size |
 |---|:-:|--:|
-| Alicante | ES | 44&nbsp;MB |
+| Alicante & Elche | ES | 44&nbsp;MB |
 | Amsterdam | NL | 118&nbsp;MB |
 | Barcelona | ES | 122&nbsp;MB |
 | Cinque Terre | IT | 29&nbsp;MB |
@@ -273,6 +282,7 @@ One Rust core does the work: the phone calls it through JNI or FFI, the website 
 
 - The beauty model learned from **212,212 photo ratings**. On areas it had never seen it agrees with people better than a hand-written rule (rank correlation 0.641 against 0.486).
 - The constrained search is checked against exhaustive search on small graphs, **4,000 cases** per run.
+- **On a phone** the three signs take about 10 to 120 ms for walks of up to 8 km, and about 1 s for a 17 km bike ride ([measured](docs/ROUTING.md#measured)).
 
 Formulas, diagrams and measurements: [docs/ROUTING.md](docs/ROUTING.md).
 
@@ -341,10 +351,7 @@ Your location is used to **plan from where you are** and to **guide you**. Longc
 - The Android app has been tested in everyday use (2026-12-29), including Android Auto in a real car, battery use, TalkBack, Google sign-in, AI and TomTom with real keys.
 - The Shizuku way into Android Auto works in everyday use, but a later Android or Android Auto may close it.
 - Trip links open the app directly only in the APKs published here. A build of your own opens the browser, where a button opens the app.
-- Catalan, French, Italian, Portuguese, Dutch, Polish and Turkish have not been read by a native speaker.
 - The beauty model learned in Great Britain; elsewhere it has only been judged by eye. Now and then it likes a wall.
-- Route time on a phone has not been measured.
-- Code comments are mostly in German.
 
 ## Build
 

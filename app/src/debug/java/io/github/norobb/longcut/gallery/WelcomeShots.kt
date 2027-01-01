@@ -33,7 +33,7 @@ import io.github.norobb.longcut.ui.welcome.WelcomeState
 import io.github.norobb.longcut.ui.welcome.WishContent
 import io.github.norobb.longcut.ui.welcome.WishState
 
-// Größen sind Platzhalter für die Galerie.
+// Sizes are placeholders for the gallery.
 private val offered = listOf(
     RegionRow("denia", "Dénia", "2026-12-24", 180_000_000, installed = false),
     RegionRow("hamburg", "Hamburg", "2026-12-24", 410_000_000, installed = false),

@@ -38,7 +38,7 @@ class TastePairsTest {
         }
     }
 
-    /** Wer in jedem passenden Paar nach seiner Vorliebe tippt, bekommt das volle Gewicht, auch ins Negative. */
+    /** Whoever taps by their preference in every matching pair gets the full weight, into the negative too. */
     @Test fun everyTasteIsReachable() {
         for ((name, f) in names) {
             fun answers(like: Boolean) = pairs.associateWith {

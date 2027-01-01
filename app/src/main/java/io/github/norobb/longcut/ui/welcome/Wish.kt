@@ -61,7 +61,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-/** Was sich aus einem Wunsch planen lässt. */
+/** What can be planned from a wish. */
 enum class Goal { PLACE, ROUND, NOTHING }
 
 val Wish.goal get() = when {
@@ -74,7 +74,9 @@ sealed interface WishState {
     data object Idle : WishState
     data object Busy : WishState
     data class Failed(val error: AiError) : WishState
-    /** `place` = Treffer zum genannten Ziel, null = nichts gefunden; `stops` = die Orte zu den Nummern in [Wish.via]. */
+    /**
+     * `place` = match for the named destination, null = nothing found; `stops` = the places for the numbers in [Wish.via].
+     */
     data class Ready(val wish: Wish, val place: Hit?, val stops: Map<Int, Hit> = emptyMap()) : WishState
 }
 
@@ -137,7 +139,7 @@ fun WishPage(m: AppModel) {
 fun WishContent(
     words: String,
     state: WishState,
-    /** Null = kein Konto mit Modell. */
+    /** Null = no account with a model. */
     service: Service?,
     onWords: (String) -> Unit = {},
     onSend: () -> Unit = {},
@@ -222,7 +224,7 @@ private fun Fact(label: Int, value: String) = Row(Modifier.semantics(mergeDescen
     }
 }
 
-/** Zählt die Sekunden mit und lässt abbrechen. */
+/** Counts the seconds and allows cancelling. */
 @Composable
 internal fun AiWaiting(cancel: () -> Unit) {
     var seconds by remember { mutableIntStateOf(0) }
@@ -236,13 +238,13 @@ internal fun AiWaiting(cancel: () -> Unit) {
     // With large type the button goes below instead of breaking the words.
     FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
         Waiting()
-        // Vorgelesen wird nur, dass gewartet wird, nicht jede Sekunde.
+        // Only the fact that we are waiting is read aloud, not every second.
         Text(stringResource(R.string.ai_waiting_s, seconds), Modifier.weight(1f).clearAndSetSemantics { contentDescription = spoken }, style = MaterialTheme.typography.titleMedium)
         PlainButton(cancel) { Text(stringResource(R.string.cancel)) }
     }
 }
 
-/** Beschreibung erst auf Tipp. Die Antwort ist fremder Text und wird nur angezeigt. */
+/** Description only on tap. The answer is foreign text and is only displayed. */
 @Composable
 internal fun DescribeWay(route: Route, describe: suspend (Route) -> String) {
     var text by remember(route) { mutableStateOf<String?>(null) }

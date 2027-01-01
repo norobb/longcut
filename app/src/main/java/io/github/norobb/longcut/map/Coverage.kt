@@ -4,7 +4,10 @@ import java.io.RandomAccessFile
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
-/** Süd, West, Nord, Ost aus dem Kopf einer PMTiles-Datei (Fassung 3, ab Byte 102: West, Süd, Ost, Nord in 1e-7 Grad). */
+/**
+ * South, west, north, east from the header of a PMTiles file (version 3, from byte 102: west, south, east, north in
+ * 1e-7 degrees).
+ */
 fun tileBounds(path: String): DoubleArray? = runCatching {
     val head = ByteArray(118)
     RandomAccessFile(path, "r").use { it.readFully(head) }
@@ -14,11 +17,11 @@ fun tileBounds(path: String): DoubleArray? = runCatching {
     doubleArrayOf(s, w, n, e)
 }.getOrNull()
 
-/** Netzkacheln braucht nur ein Ausschnitt, den keine Region ganz enthält. `view` wie `boxes`: Süd, West, Nord, Ost. */
+/** Only a view that no region fully contains needs network tiles. `view` like `boxes`: south, west, north, east. */
 fun needsOnline(view: DoubleArray, boxes: List<DoubleArray>) =
     boxes.none { it[0] <= view[0] && it[1] <= view[1] && it[2] >= view[2] && it[3] >= view[3] }
 
-/** Liegt ein Stück einer Region im Ausschnitt? Nur dann nennt die Karte ihre Quelle. */
+/** Is part of a region inside the view? Only then does the map name its source. */
 fun touches(view: DoubleArray, boxes: List<DoubleArray>) =
     boxes.any { it[0] < view[2] && it[2] > view[0] && it[1] < view[3] && it[3] > view[1] }
 

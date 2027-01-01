@@ -130,7 +130,7 @@ internal fun RoundBody(plan: Plan, actions: PlanActions, sunset: Long?, pushShow
     actions.describe?.let { DescribeWay(route, it) }
 }
 
-/** Ein Vorschlag: Form des Rundwegs neben Dauer und Strecke. */
+/** A suggestion: the shape of the round trip next to duration and distance. */
 @Composable
 private fun Preview(route: Route) {
     val res = LocalResources.current

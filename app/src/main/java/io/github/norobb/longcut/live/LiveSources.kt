@@ -30,7 +30,7 @@ private fun JsonElement?.text() = (this as? JsonPrimitive)?.contentOrNull
 private fun JsonElement?.number() = text()?.toDoubleOrNull()
 private fun JsonElement?.first() = (this as? JsonArray)?.firstOrNull()
 
-/** GeoJSON: erst Länge, dann Breite; ein einzelner Punkt oder eine Linie. */
+/** GeoJSON: longitude first, then latitude; a single point or a line. */
 private fun geoJson(geometry: JsonObject?): List<LatLon> {
     val coordinates = geometry?.get("coordinates") as? JsonArray ?: return emptyList()
     val points = if (geometry["type"].text() == "Point") listOf(coordinates) else coordinates
@@ -52,7 +52,7 @@ class AutobahnSource(
         val service = url.substringAfterLast('/')
         return (json(input).obj()?.get(service) as JsonArray).mapNotNull { item ->
             val o = item.obj() ?: return@mapNotNull null
-            // Angekündigtes hat keinen maschinenlesbaren Beginn und darf noch nichts sperren.
+            // Announced items have no machine-readable start and must not close anything yet.
             if (o["future"].text() == "true") return@mapNotNull null
             val line = geoJson(o["geometry"].obj()).ifEmpty {
                 val c = o["coordinate"].obj()
@@ -95,7 +95,7 @@ class NycSpeedSource(http: LiveHttp = defaultHttp, clock: () -> Instant = Instan
     override fun parse(url: String, input: InputStream): List<LiveEvent> = json(input).jsonArray.mapNotNull { item ->
         val o = item.obj() ?: return@mapNotNull null
         if (o["status"].text() != "0") return@mapNotNull null
-        // shortcut: der Feed kennt kein freies Tempo; gilt als Stau unter 10 mph, Verlust gegen 25 mph gerechnet.
+        // shortcut: the feed has no free-flow speed; counts as a jam below 10 mph, delay computed against 25 mph.
         val speed = o["speed"].number() ?: return@mapNotNull null
         if (speed >= 10) return@mapNotNull null
         val updated = try {
@@ -115,7 +115,7 @@ class NycSpeedSource(http: LiveHttp = defaultHttp, clock: () -> Instant = Instan
         )
     }
 
-    /** Lange Linien sind im Feed mitten in der Zahl abgeschnitten; ab dem ersten Sprung ist Schluss. */
+    /** Long lines are cut off in the middle of a number in the feed; it ends at the first jump. */
     private fun linkPoints(value: String): List<LatLon> {
         val line = mutableListOf<LatLon>()
         for (token in value.trim().split(Regex("\\s+"))) {
@@ -129,7 +129,7 @@ class NycSpeedSource(http: LiveHttp = defaultHttp, clock: () -> Instant = Instan
     }
 }
 
-/** Schlüssel des Nutzers; er steht nur im Kopf der Anfrage. TomTom lehnt Ausschnitte über 10 000 km² ab. */
+/** The user's key; it is only in the request header. TomTom rejects views larger than 10 000 km². */
 class TomTomSource(private val apiKey: () -> String, http: LiveHttp = defaultHttp, clock: () -> Instant = Instant::now) :
     HttpLiveSource("tomtom", null, 4L shl 20, http, clock) {
     override fun urls(bbox: BBox) = listOf(

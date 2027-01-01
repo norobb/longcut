@@ -14,10 +14,10 @@ import com.k2fsa.sherpa.onnx.OfflineTtsSupertonicModelConfig
 import java.io.File
 import java.util.concurrent.Executors
 
-/** Sprachen, die Supertonic 3 von unseren kann; Katalanisch fehlt. */
+/** Languages of ours that Supertonic 3 can speak; Catalan is missing. */
 internal val NEURAL_LANGUAGES = setOf("en", "de", "es", "fr", "it", "pt", "nl", "pl", "tr")
 
-/** F1 und M1: in `voice.bin` kommen erst fünf weibliche, dann fünf männliche Stimmen. */
+/** F1 and M1: `voice.bin` holds five female voices first, then five male ones. */
 private fun sid(g: Gender) = if (g == Gender.FEMALE) 0 else 5
 
 private const val STEPS = 5
@@ -33,12 +33,12 @@ internal class Supertonic(
 
     private val main = Handler(Looper.getMainLooper())
     private val worker = Executors.newSingleThreadExecutor()
-    /** Nur im Main-Thread. */
+    /** Main thread only. */
     private val cache = object : LinkedHashMap<Key, Pcm>(KEEP, 0.75f, true) {
         override fun removeEldestEntry(eldest: Map.Entry<Key, Pcm>) = size > KEEP
     }
     private val pending = mutableMapOf<Key, MutableList<() -> Unit>>()
-    /** Nur im Arbeits-Thread. */
+    /** Worker thread only. */
     private var engine: OfflineTts? = null
     private var track: AudioTrack? = null
     private var end: Runnable? = null
@@ -72,7 +72,7 @@ internal class Supertonic(
     }
 
     private fun load(): OfflineTts {
-        // Fehlt eine Datei, beendet sich die native Bibliothek samt App, statt zu werfen.
+        // If a file is missing, the native library exits, app and all, instead of throwing.
         check(VoiceModel.installed(root))
         fun at(name: String) = File(VoiceModel.dir(root), name).path
         val model = OfflineTtsSupertonicModelConfig(

@@ -21,7 +21,7 @@ enum class Source(val title: String) { PHOTON("Photon"), CARTO("CartoCiudad") }
 /** [town]: a town of the very name typed that goes before what the own maps found. [elsewhere]: the postcode typed belongs to another place, so it is never opened by itself. */
 data class OnlineHit(val hit: Hit, val source: Source, val town: Boolean = false, val elsewhere: Boolean = false)
 
-/** Straßenarten stehen je Sprache anders in der Karte und sagen nichts darüber, ob der Treffer passt. */
+/** Street types are written differently in the map per language and say nothing about whether the hit fits. */
 internal val STREETS = setOf("calle", "carrer", "avenida", "avinguda", "plaza", "placa", "camino", "cami", "street", "road", "avenue", "strasse", "straße", "platz", "weg")
 
 internal fun folded(s: String) = Normalizer.normalize(s.lowercase(Locale.ROOT), Normalizer.Form.NFD).replace(Regex("\\p{M}"), "")
@@ -66,7 +66,7 @@ private class Words(text: String) {
 
 private fun top(local: List<Hit>) = Words(local.take(3).joinToString("\n") { "${it.name} ${it.area}" })
 
-/** Eine Art wie „Strand“: lauter Gleiches, auch wenn keiner so heißt. */
+/** A type like „Strand“: all of the same kind, even if none is called that. */
 internal fun ofOneKind(local: List<Hit>) = local.take(3).let { t -> t.size > 1 && t[0].kind !in setOf("address", "street", "place") && t.all { it.kind == t[0].kind } }
 
 /** A short name that only begins a word on the map: "dm" and the Dmitri-Schule. */
@@ -77,8 +77,8 @@ internal fun webFirst(q: String, local: List<Hit>) =
     local.firstOrNull()?.partial == true || houseNumber(q) == null && lookalike(words(q).dropLast(1), local)
 
 /**
- * Nur wenn die eigenen Karten nichts Passendes haben: nichts, die Hausnummer fehlt, oder ein Wort
- * der Eingabe steht in keinem der ersten Treffer. Die unscharfe Suche findet sonst immer irgendetwas.
+ * Only when the own maps have nothing suitable: nothing, the house number is missing, or a word
+ * of the input is in none of the first hits. The fuzzy search otherwise always finds something.
  */
 fun needsOnline(q: String, local: List<Hit>): Boolean {
     val first = local.firstOrNull() ?: return true
@@ -141,10 +141,10 @@ fun covers(q: String, h: Hit): Boolean {
 /** Nothing in [q] can tell a right hit from a wrong one: a single word may be a typo or a name in another language. */
 fun vague(q: String) = words(q).let { it.isEmpty() || it.size == 1 && it[0].length >= 4 }
 
-/** Grobe Gegend für die Anfrage: auf 0,1° gerundet. */
+/** Rough area for the request: rounded to 0.1°. */
 fun coarse(at: LatLon): LatLon = at.map { (it * 10).roundToInt() / 10.0 }
 
-/** Spanien mit Balearen, sowie die Kanaren. */
+/** Spain with the Balearics, and the Canaries. */
 fun inSpain(at: LatLon) = at[0] in 35.9..43.9 && at[1] in -9.4..4.4 || at[0] in 27.5..29.5 && at[1] in -18.3..-13.3
 
 private fun enc(s: String) = URLEncoder.encode(s, "UTF-8")
@@ -155,7 +155,7 @@ fun photonUrl(q: String, near: LatLon?, lang: String, limit: Int = 6, tag: Strin
     tag?.let { append("&osm_tag=").append(enc(it)) }
     layer?.let { append("&layer=").append(it) }
     near?.let { coarse(it) }?.let { append("&lat=").append(it[0]).append("&lon=").append(it[1]) }
-    // Andere Sprachen lehnt der Dienst ab; ohne Angabe kommen die Namen am Ort.
+    // The service rejects other languages; without one the names come as they are locally.
     if (lang in setOf("de", "en", "fr")) append("&lang=").append(lang)
 }
 
@@ -170,13 +170,13 @@ fun photonNear(at: LatLon, tag: String, lang: String) = buildString {
     if (lang in setOf("de", "en", "fr")) append("&lang=").append(lang)
 }
 
-/** Kommas verwirren den Dienst: ohne „Calle“ fände er dann keine Hausnummer. */
+/** Commas confuse the service: without „Calle“ it would then find no house number. */
 fun cartoUrl(q: String) = "https://www.cartociudad.es/geocoder/api/geocoder/candidates?limit=10&q=" + enc(q.replace(Regex("[,\\s]+"), " ").trim())
 
 private val DIGITS = Regex("""\d+""")
 private val HOUSE = Regex("""(?<![\p{L}\d])(\d{1,4})(?:\s?[-/]?\s?([A-Za-z]))?(?![\p{L}\d])""")
 
-/** Die letzte Hausnummer der Eingabe mit Zusatz, etwa „10D“. */
+/** The last house number of the input with its suffix, such as „10D“. */
 fun houseNumber(q: String): Pair<Int, String>? =
     HOUSE.findAll(q).lastOrNull()?.let { it.groupValues[1].toInt() to it.groupValues[2].uppercase(Locale.ROOT) }
 
@@ -233,7 +233,7 @@ private fun features(bytes: ByteArray, number: Pair<Int, String>?, q: String): L
     }
 }
 
-/** „CALLE MARQUES DE CAMPO 10“ → „Calle Marques de Campo 10“; das letzte Wort kann ein Hauszusatz sein. */
+/** „CALLE MARQUES DE CAMPO 10“ → „Calle Marques de Campo 10“; the last word can be a house suffix. */
 private fun titled(s: String) = s.lowercase(Locale.ROOT).split(' ').let { words ->
     words.mapIndexed { i, w ->
         if (i in 1 until words.lastIndex && w in setOf("de", "del", "la", "las", "el", "els", "les", "dels", "y", "i")) w
@@ -242,8 +242,8 @@ private fun titled(s: String) = s.lowercase(Locale.ROOT).split(' ').let { words 
 }
 
 /**
- * Nur Hausnummern mit der gefragten Zahl: der Dienst antwortet sonst mit beliebigen Nachbarn.
- * Gibt es den Zusatz nicht, bleiben alle mit derselben Zahl zur Wahl (10, 10 A).
+ * Only house numbers with the requested number: otherwise the service answers with arbitrary neighbours.
+ * If the suffix does not exist, all with the same number remain to choose from (10, 10 A).
  */
 fun parseCarto(bytes: ByteArray, wanted: Pair<Int, String>, near: LatLon?): List<Hit> = portals(bytes, wanted, near, "").map { it.hit }
 
@@ -294,9 +294,9 @@ private fun rewritten(q: String): Pair<String, String?>? {
 }
 
 /**
- * Fragt Photon und für Spanien auch CartoCiudad. Blockiert; wirft, wenn keine Quelle geantwortet hat.
- * [local] liefert den Ort, den CartoCiudad in der Anfrage braucht. Fehlt den eigenen Karten nichts, geht es nur um einen Ort
- * dieses Namens, und ohne Netz bleibt die Antwort leer.
+ * Asks Photon and, for Spain, CartoCiudad too. Blocks; throws if no source has answered.
+ * [local] supplies the town that CartoCiudad needs in the query. If the own maps lack nothing, it is only about a town
+ * of this name, and without network the answer stays empty.
  */
 fun online(q: String, near: LatLon?, lang: String, local: List<Hit> = emptyList(), fetch: (String) -> ByteArray? = { get(it) }): List<OnlineHit> {
     var answered = false
@@ -327,14 +327,14 @@ fun online(q: String, near: LatLon?, lang: String, local: List<Hit> = emptyList(
     }
     if (short && number == null && photon.none(::fits)) rewritten(q)?.let { (text, tag) -> photon = photon(text, tag).filter(::fits) + photon }
 
-    // Amtliche Hausnummern zuerst.
-    // Eine Straße kommt je Abschnitt einmal, gleichnamige Läden an zwei Orten bleiben beide.
+    // Official house numbers first.
+    // A street appears once per section; shops of the same name in two places both stay.
     val exact = photon.filter { number != null && it.hit.kind == "address" && houseNumber(it.hit.name) == number && fits(it) }
     var carto = emptyList<Feature>()
     if (short && number != null && (near?.let(::inSpain) == true || photon.firstOrNull()?.let { inSpain(it.hit.at) } == true ||
             local.firstOrNull()?.let { inSpain(it.at) } == true || words(q).any { it in SPAIN } || exact.isEmpty() && photon.any { it.hit.countryCode == "ES" })
     ) {
-        // Nur die Gemeinde: mit dem Ortsteil davor („la Xara, Dénia“) sucht der Dienst am falschen Ende.
+        // Only the municipality: with the district before it („la Xara, Dénia“) the service searches at the wrong end.
         val urls = cartoUrls(q, local.firstOrNull()?.takeIf { it.missing != null }?.area?.substringAfterLast(',')?.trim().orEmpty())
         for (url in urls) {
             carto = ask(url)?.let { portals(it, number, near ?: local.firstOrNull()?.at, q) }.orEmpty()

@@ -132,7 +132,7 @@ class PlanActions(
     val regions: () -> Unit = {},
     /** Report a problem with the chosen way. */
     val report: () -> Unit = {},
-    /** Null = kein KI-Konto, dann gibt es den Knopf nicht. */
+    /** Null = no AI account, then there is no button. */
     val describe: (suspend (Route) -> String)? = null,
     val avoid: (Avoid) -> Unit = {},
     /** Save the destination under an own name. */
@@ -179,7 +179,7 @@ fun PlanOverlay(m: AppModel, map: MapState) {
             avoid = m::toggleAvoid, save = { naming = true },
         )
     }
-    // Schließt das Ziel vor oder kurz nach der Ankunft? Nur sagen, wenn der Kern es sicher weiß.
+    // Does the destination close before or shortly after arrival? Only say so if the core knows for sure.
     val closed by produceState<Closing?>(null, plan.to, plan.route) {
         value = null
         val to = plan.to ?: return@produceState
@@ -197,7 +197,7 @@ fun PlanOverlay(m: AppModel, map: MapState) {
 /** A line of more points takes too long to write anew for every frame. */
 private const val REVEAL_MOST = 5_000
 
-/** Bis zu welchem Meter die gewählte Route gezeichnet wird; `Double.MAX_VALUE` = ganz. */
+/** Up to which metre the selected route is drawn; `Double.MAX_VALUE` = all of it. */
 @Composable
 fun rememberReveal(plan: Plan?): Double {
     val route = plan?.takeIf { it.status == PlanStatus.READY }?.route?.takeIf { it.line.size <= REVEAL_MOST }
@@ -253,7 +253,7 @@ fun PlanContent(
         val max = animateDpAsState(target, MaterialTheme.motionScheme.defaultSpatialSpec(), label = "sheet")
 
         if (map != null) {
-            // Rundwege liegen woanders, Wege zum Ziel teilen sich den Ausschnitt.
+            // Round trips lie elsewhere, ways to a destination share the visible map area.
             val shown = if (plan.roundMin != null) listOfNotNull(plan.route) else plan.routes
             // What the map was last fitted to: back from the expanded sheet, fitting again would only make it sway.
             var fitted by remember { mutableStateOf<Any?>(null) }
@@ -284,7 +284,8 @@ fun PlanContent(
                 shape = RoundedCornerShape(topEnd = 20.dp, bottomEnd = 20.dp),
             ) {
                 Column(Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Start + WindowInsetsSides.Vertical))) {
-                    // Quer mit großer Schrift fräße ein fester Knopf den halben Platz: dann scrollt er mit, direkt unter Start und Ziel.
+                    // In landscape with a large font a fixed button would eat half the room: then it scrolls along,
+                    // right below start and destination.
                     val pinned = density.fontScale <= 1.3f
                     Column(Modifier.weight(1f).verticalScroll(scroll)) {
                         Header(plan, actions, wish)
@@ -355,7 +356,7 @@ private fun Handle(expanded: Boolean, set: (Boolean) -> Unit) {
     ) { BottomSheetDefaults.DragHandle(Modifier.clearAndSetSemantics {}) }
 }
 
-/** Schließen, Start und Ziel. */
+/** Close, start and destination. */
 @Composable
 private fun Header(plan: Plan, actions: PlanActions, wish: (@Composable () -> Unit)?) {
     Row(Modifier.padding(start = 4.dp, end = 16.dp, top = 4.dp, bottom = 8.dp)) {
@@ -405,10 +406,10 @@ private fun Place(icon: Int, name: String, spoken: String, action: String, stron
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Icon(painterResource(icon), null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.primary)
-        // Bei großer Schrift kleiner gesetzt, sonst bleibt von der Karte nichts.
+        // Set smaller with a large font, otherwise nothing is left of the map.
         val large = LocalDensity.current.fontScale > 1.3f
         val type = MaterialTheme.typography
-        // Gesprochen wird nur die Beschreibung der Zeile, sonst hört man den Namen doppelt.
+        // Only the row's description is spoken, otherwise one hears the name twice.
         Text(name, Modifier.clearAndSetSemantics {}, style = when { !strong -> if (large) type.bodyMedium else type.bodyLarge; large -> type.titleMediumEmphasized; else -> type.titleLargeEmphasized })
     }
 }
@@ -432,7 +433,7 @@ private fun ColumnScope.Body(
     ) { status ->
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             when {
-                status != plan.status -> Unit // ausblendender Zustand: seine Daten sind schon ersetzt
+                status != plan.status -> Unit // state that is fading out: its data is already replaced
                 status == PlanStatus.READY && plan.received != null -> SharedBody(plan, actions, noMap, pushShown)
                 status == PlanStatus.READY -> if (plan.roundMin != null) RoundBody(plan, actions, sunset, pushShown) else RouteBody(plan, actions, startTimeOpen, closed, pushShown)
                 status == PlanStatus.FAILED -> Failed(plan, actions)

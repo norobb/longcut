@@ -8,7 +8,7 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
-/** Hier und nur hier steht, woher neue Fassungen der App kommen. */
+/** Here, and only here, is where new versions of the app come from. */
 const val LATEST_URL = "https://api.github.com/repos/norobb/longcut/releases/latest"
 /** The one prerelease that always holds the newest build of main. */
 const val CI_URL = "https://api.github.com/repos/norobb/longcut/releases/tags/ci"
@@ -53,7 +53,7 @@ data class Release(
 private fun numbers(version: String): List<Int>? =
     Regex("""^v?(\d{1,4})\.(\d{1,4})\.(\d{1,4})""").find(version)?.groupValues?.drop(1)?.map(String::toInt)
 
-/** `tag` wie „v1.2.0“ gegen `versionName`; Unlesbares ist nie neuer. */
+/** `tag` like „v1.2.0“ against `versionName`; anything unreadable is never newer. */
 fun isNewer(tag: String, current: String): Boolean {
     val a = numbers(tag) ?: return false
     val b = numbers(current) ?: return false
@@ -74,7 +74,7 @@ private class Answer(bytes: ByteArray) {
 private class Found(val release: Release, val at: String)
 
 private fun Answer.found(a: JsonObject, version: String, run: Int, want: Channel, sameCode: Boolean): Found? {
-    // Ohne Prüfsumme des Servers wird nichts geladen.
+    // Nothing is downloaded without a checksum from the server.
     val sha = a["digest"].str?.let { SHA.matchEntire(it) }?.groupValues?.get(1) ?: return null
     val url = a["browser_download_url"].str?.takeIf { it.startsWith(ASSETS) && ".." !in it } ?: return null
     val size = (a["size"] as? JsonPrimitive)?.content?.toLongOrNull()?.takeIf { it in 1..MAX_APK } ?: return null
@@ -131,6 +131,6 @@ fun waitsForRelease(found: Release?, want: Channel, have: Installed) = found == 
 /** Android refuses a lower versionCode; an equal one is only taken for a switch or a newer CI run. */
 fun installable(new: Long, old: Long, sameCode: Boolean) = new > old || sameCode && new == old
 
-/** Wirft bei Netzfehlern; „noch keine Ausgabe“ (404) ist einfach nichts. */
+/** Throws on network errors; „no release yet“ (404) is simply nothing. */
 @Throws(IOException::class)
 fun latest(url: String): ByteArray? = get(url, 1024 * 1024) { it.setRequestProperty("Accept", "application/vnd.github+json") }

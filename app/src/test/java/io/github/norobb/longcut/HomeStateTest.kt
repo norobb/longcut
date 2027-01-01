@@ -29,7 +29,7 @@ class HomeStateTest {
         assertEquals(Notice.INACCURATE, notice(Access.FOUND, fix(38.84, 0.10, 500.0), denia, emptySet()))
         assertEquals(Notice.LONG_PRESS, notice(Access.FOUND, fix(38.84, 0.10), denia, emptySet()))
         assertEquals(null, notice(Access.FOUND, fix(38.84, 0.10), denia, setOf(Notice.LONG_PRESS)))
-        // Solange die Regionen nicht gelesen sind, kein „keine Region“ und kein „außerhalb“.
+        // As long as the regions have not been read, no „keine Region“ and no „außerhalb“.
         assertEquals(null, notice(Access.FOUND, fix(53.55, 9.99), null, emptySet()))
     }
 }

@@ -20,7 +20,7 @@ class StyleTest {
         assertFalse("relief-hamburg" in sources)
     }
 
-    /** Mehrere Schriften in einer Ebene sucht MapLibre als einen gemeinsamen Ordner; offline fehlt der. */
+    /** MapLibre looks for several fonts in one layer as one common folder; offline it does not exist. */
     @Test fun schriftenLiegenBei() = styles.forEach { s ->
         s["layers"]!!.jsonArray.mapNotNull { it.jsonObject["layout"]?.jsonObject?.get("text-font")?.jsonArray }.forEach {
             assertEquals(1, it.size)

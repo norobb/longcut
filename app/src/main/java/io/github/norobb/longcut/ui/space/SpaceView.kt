@@ -63,11 +63,11 @@ private const val AU = 149.6e6
 private const val EARTH_R = 6371.0
 private const val MOON_D = 384_400.0
 
-/** Zehnerlogarithmus der Bildbreite in Kilometern: Anfang und Ende. */
+/** Base-ten logarithm of the view width in kilometres: start and end. */
 private val FROM = log10(30_000.0).toFloat()
 private const val TO = 24.4f
 
-/** Ort im Raum in Kilometern, die Erde im Ursprung, die Sonne eine AE rechts davon. */
+/** Position in space in kilometres, the Earth at the origin, the Sun one AU to its right. */
 private class Body(val name: Int?, val proper: String, val x: Double, val y: Double, val radius: Double, val color: Color, val dot: Float)
 
 private fun around(name: Int?, proper: String, cx: Double, d: Double, deg: Double, radius: Double, color: Color, dot: Float = 3f) =
@@ -97,7 +97,7 @@ private val BODIES: List<Body> = buildList {
     add(around(R.string.space_virgo, "", AU, 54e6 * LIGHT_YEAR_KM, 140.0, 4e6 * LIGHT_YEAR_KM, Color(0xFFFFC8B0), 5f))
 }
 
-/** Grobe Umrisse (Breite, Länge) für die Erdkugel; mehr erkennt man in der Größe nicht. */
+/** Rough outlines (latitude, longitude) for the globe; at this size you cannot make out more. */
 private val LAND = listOf(
     listOf(35.0, -6.0, 37.0, 10.0, 31.0, 32.0, 12.0, 43.0, 11.0, 51.0, -5.0, 39.0, -34.0, 20.0, -17.0, 12.0, 4.0, 9.0, 5.0, -8.0, 15.0, -17.0, 28.0, -13.0),
     listOf(36.0, -9.0, 44.0, -9.0, 49.0, -4.0, 54.0, 8.0, 58.0, 6.0, 71.0, 25.0, 68.0, 60.0, 76.0, 105.0, 66.0, 180.0, 52.0, 140.0, 38.0, 122.0, 21.0, 108.0, 8.0, 105.0, 22.0, 90.0, 8.0, 77.0, 25.0, 62.0, 13.0, 45.0, 30.0, 33.0, 37.0, 27.0, 40.0, 0.0),
@@ -111,16 +111,16 @@ private val FIELD = Random(7).let { r -> List(160) { Offset(r.nextFloat(), r.nex
 
 private class Dust(val points: List<Offset>, val color: Color, val dp: Float)
 
-/** Balkenspirale im Einheitskreis, einmal gerechnet: Kern, Balken, zwei Haupt- und zwei Nebenarme, dazwischen Feld. */
+/** Barred spiral in the unit circle, computed once: core, bar, two major and two minor arms, field in between. */
 private val GALAXY: List<Dust> = Random(11).let { r ->
     fun spread(width: Float) = (r.nextFloat() + r.nextFloat() + r.nextFloat() - 1.5f) * width
     fun polar(radius: Float, a: Double) = Offset((radius * cos(a)).toFloat(), (radius * sin(a)).toFloat())
-    // Der Balken steht rund 27 Grad neben der Linie vom Zentrum zur Sonne (die liegt bei π − 0,8).
+    // The bar stands about 27 degrees off the line from the centre to the Sun (which lies at π − 0.8).
     val bar = PI - 0.8 - 0.47
     val along = polar(1f, bar)
     val across = polar(1f, bar + PI / 2)
     fun arm(turn: Double, n: Int, width: Float) = List(n) {
-        // Logarithmische Spirale mit etwa 12 Grad Steigung, außen dünner.
+        // Logarithmic spiral with about 12 degrees of pitch, thinner outside.
         val t = r.nextFloat().pow(1.3f)
         val radius = 0.27f * 3.6f.pow(t)
         polar(radius, bar + turn + ln(radius / 0.27) / 0.22) + Offset(spread(width), spread(width))
@@ -134,7 +134,7 @@ private val GALAXY: List<Dust> = Random(11).let { r ->
     )
 }
 
-/** Senkrecht auf den Globus: Punkte auf der Rückseite rücken an den Rand. */
+/** Straight down onto the globe: points on the far side move to the rim. */
 private fun globe(at: LatLon, lat: Double, lon: Double, c: Offset, r: Float): Offset {
     val p = lat * PI / 180
     val l = (lon - at[1]) * PI / 180
@@ -145,17 +145,17 @@ private fun globe(at: LatLon, lat: Double, lon: Double, c: Offset, r: Float): Of
     return c + Offset((x * r).toFloat(), (-y * r).toFloat())
 }
 
-/** 0 vor `a`, 1 nach `b`, dazwischen weich. */
+/** 0 before `a`, 1 after `b`, smooth in between. */
 private fun ramp(v: Float, a: Float, b: Float) = ((v - a) / (b - a)).coerceIn(0f, 1f).let { it * it * (3 - 2 * it) }
 
 /**
- * Hinter der Karte: Erde, Mond, Sonnensystem, Sterne, Milchstraße, Galaxien. Abstände maßstäblich,
- * die Skala logarithmisch; wer weiter hineinzieht, ist wieder auf der Karte.
+ * Behind the map: Earth, Moon, solar system, stars, Milky Way, galaxies. Distances to scale,
+ * the scale logarithmic; zoom further in and you are back on the map.
  */
 @Composable
 fun SpacePage(at: LatLon, back: () -> Unit) {
     val scale = remember { Animatable(FROM) }
-    // Der Weltraum ist immer dunkel, die Statuszeile darüber also hell.
+    // Space is always dark, so the status bar above it is light.
     val view = LocalView.current
     DisposableEffect(view) {
         val bars = (view.context as? Activity)?.let { WindowCompat.getInsetsController(it.window, view) }
@@ -172,7 +172,7 @@ fun SpacePage(at: LatLon, back: () -> Unit) {
     val e = scale.value
     val span = 10.0.pow(e.toDouble())
     val locale = LocalConfiguration.current.locales[0]
-    // Zwei Stellen genügen: „480 Tausend km“ statt „475 468 km“.
+    // Two digits are enough: „480 Tausend km“ instead of „475 468 km“.
     val compact = CompactDecimalFormat.getInstance(locale, CompactDecimalFormat.CompactStyle.LONG).apply { maximumSignificantDigits = 2 }
     val miles = smallImperial(locale) != null
     val across = if (span >= 1e11) stringResource(R.string.space_ly, compact.format(span / LIGHT_YEAR_KM))
@@ -181,7 +181,7 @@ fun SpacePage(at: LatLon, back: () -> Unit) {
     Box(
         Modifier.fillMaxSize().background(Color(0xFF0B0E12)).pointerInput(Unit) {
             detectTransformGestures { _, _, zoom, _ ->
-                // Zwei Finger bewegen logarithmisch, sonst wäre der Weg zur Milchstraße endlos.
+                // Two fingers move logarithmically, otherwise the way to the Milky Way would be endless.
                 val next = scale.value - (ln(zoom) * 2.2f)
                 if (next < FROM - 0.25f) back() else scope.launch { scale.snapTo(next.coerceAtMost(TO)) }
             }
@@ -208,7 +208,7 @@ fun SpacePage(at: LatLon, back: () -> Unit) {
 
 private fun DrawScope.space(e: Float, span: Double, at: LatLon, measurer: TextMeasurer, style: TextStyle, names: List<String>, earth: String, universe: String) {
     val px = size.width / span
-    // Die Mitte wandert mit dem Maßstab: Erde, dann Sonne, dann Milchstraße, dann wieder wir.
+    // The centre moves with the scale: Earth, then Sun, then Milky Way, then us again.
     val sun = ramp(e, 7f, 8.8f)
     val galaxy = ramp(e, 16.4f, 17.6f) * (1 - ramp(e, 19.4f, 20.6f))
     val cx = AU * sun + (GALAXY_X - AU) * galaxy
@@ -228,7 +228,7 @@ private fun DrawScope.space(e: Float, span: Double, at: LatLon, measurer: TextMe
     PLANETS.forEach { ring(AU, 0.0, it.second.first * AU, orbit) }
     ring(AU, 0.0, 46.5e9 * LIGHT_YEAR_KM, Color(0x88B9C8FF))
 
-    // Milchstraße, 50 000 Lichtjahre Halbmesser.
+    // Milky Way, 50,000 light years in radius.
     val disc = (50_000 * LIGHT_YEAR_KM * px).toFloat()
     if (disc > 3f && disc < far) {
         val mid = screen(GALAXY_X, GALAXY_Y)
@@ -245,19 +245,19 @@ private fun DrawScope.space(e: Float, span: Double, at: LatLon, measurer: TextMe
         val laid = measurer.measure(text, style)
         val w = laid.size.width.toFloat()
         val h = laid.size.height.toFloat()
-        // Rechts vom Punkt, sonst links davon.
+        // Right of the dot, otherwise left of it.
         val box = listOf(gap + 4 * unit, -gap - 4 * unit - w).map { Rect(p + Offset(it, -h / 2), androidx.compose.ui.geometry.Size(w, h)) }
             .firstOrNull { b -> b.left >= 0 && b.right <= size.width && b.top >= 0 && b.bottom <= size.height && taken.none { it.overlaps(b) } } ?: return
         taken += box
         drawText(laid, topLeft = box.topLeft)
     }
 
-    // Die Sonne bleibt markiert, bis die Milchstraße wieder schrumpft: „du bist hier“.
+    // The Sun stays marked until the Milky Way shrinks again: "you are here".
     val sunShown = e in 6f..19.6f
-    // Ihr Punkt wird nicht überschrieben (Name der Erde weicht aus).
+    // Its dot is not written over (the Earth's name moves out of the way).
     if (sunShown) taken += Rect(screen(AU, 0.0), 6 * unit)
 
-    // Die Erde, solange sie noch als Kugel zu sehen ist.
+    // The Earth, as long as it can still be seen as a sphere.
     val here = screen(0.0, 0.0)
     val er = (EARTH_R * px).toFloat()
     if (er > 4 * unit) {
@@ -266,7 +266,7 @@ private fun DrawScope.space(e: Float, span: Double, at: LatLon, measurer: TextMe
         clipPath(clip) {
             LAND.forEach { land ->
                 val path = Path()
-                // Lange Kanten in Stücken, damit sie der Wölbung folgen.
+                // Long edges in pieces, so that they follow the curvature.
                 for (i in land.indices step 2) for (k in 0..4) {
                     val j = (i + 2) % land.size
                     var dl = land[j + 1] - land[i + 1]
@@ -277,15 +277,15 @@ private fun DrawScope.space(e: Float, span: Double, at: LatLon, measurer: TextMe
                 drawPath(path, Color(0xFF5E8C4E))
             }
         }
-        // Wo die Karte war.
+        // Where the map was.
         drawCircle(Color(0xFFF2C230), 4 * unit, here)
     } else if (e < 10f) drawCircle(Color(0xFF5DA9E9), 3 * unit, here)
-    // Jenseits der Sterne heißt der Punkt in der Mitte wieder „Erde“: von hier ist alles gesehen.
+    // Beyond the stars the dot in the middle is called „Erde“ again: from here you have seen everything.
     if (e < 10f) name(earth, here, maxOf(er, 3 * unit).coerceAtMost(size.width / 3))
 
     BODIES.forEachIndexed { i, b ->
         val p = screen(b.x, b.y)
-        // Was noch am Elternkörper klebt, bekommt keinen eigenen Punkt.
+        // What still sticks to its parent body gets no dot of its own.
         val away = hypot(b.x - if (i == 0) 0.0 else AU, b.y) * px
         val visible = if (b.name == R.string.space_milkyway) e in 17.2f..19.6f else away > 14 * unit && away < far
         if (!visible && !(b.name == R.string.space_sun && sunShown)) return@forEachIndexed

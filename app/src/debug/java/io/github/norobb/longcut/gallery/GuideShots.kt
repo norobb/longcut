@@ -27,7 +27,7 @@ import io.github.norobb.longcut.nav.heading
 import io.github.norobb.longcut.ui.guide.FollowCamera
 import io.github.norobb.longcut.ui.guide.GuideContent
 
-/** Führung `m` Meter nach dem Start der schönsten Beispielroute. */
+/** Guidance `m` metres after the start of the most scenic sample route. */
 @Composable
 private fun Guided(
     m: Double,
@@ -55,18 +55,18 @@ private fun Guided(
     var inset by remember { mutableStateOf<List<Int>?>(null) }
     MapBackdrop(listOf(route), from = m, me = Me(here, 8.0, look), state = map, online = online) {
         FollowCamera(map, s, following, inset)
-        // Feste Uhrzeit, damit die Bilder vergleichbar bleiben.
+        // Fixed time of day, so the images stay comparable.
         GuideContent(s, following, {}, {}, {}, { inset = it }, now = 1_766_660_000_000, armed = armed, look = look2)
     }
 }
 
-/** Beispielroute mit Limit und Wegweiser, wie sie der Kern fürs Auto liefert. */
+/** Sample route with speed limit and signpost, as the core delivers it for the car. */
 private fun GuideState.car(limit: Int = 50, assumed: Boolean = false) = copy(
     session = session.copy(route = session.route.copy(steps = session.route.steps.map { it.copy(speeds = listOf(Speed(it.m, limit, assumed)), destination = "Xàbia;Puerto") })),
 )
 
 val guideShots: Shots = mapOf(
-    // Kurz vor einer Abbiegung von oben, sonst schräg nach vorn.
+    // From above shortly before a turn, otherwise tilted looking ahead.
     "guide-turn" to { Guided(682.0, speed = 1.4) },
     "guide-ahead" to { Guided(420.0, speed = 1.4) },
     "guide-wait" to { Guided(0.0, waiting = true) },
@@ -79,7 +79,7 @@ val guideShots: Shots = mapOf(
     "guide-off" to { Guided(1180.0, off = true) },
     "guide-reroute" to { Guided(1180.0, off = true) { it.copy(rerouting = true) } },
     "guide-weak" to { Guided(1500.0) { it.copy(weakGps = true, voice = false) } },
-    // Auto: Tempo und Limit, Blitzer voraus, Vorschlag bei Stau.
+    // Car: speed and limit, speed camera ahead, suggestion on a traffic jam.
     "guide-camera" to { Guided(640.0, speed = 16.0, profile = Profile.CAR) { s -> s.car().copy(alert = CameraAlert(CameraPoint("a", 820.0, 30, CameraKind.Fixed, CameraDirection.Both), 180.0, AlertStage.Early, true, false)) } },
     "guide-offer" to { Guided(420.0, speed = 8.0, profile = Profile.CAR) { s -> s.car().copy(offer = Offer(480, false)) } },
     "guide-limit" to { Guided(420.0, speed = 36.0, following = false, profile = Profile.CAR) { it.car(120) } },

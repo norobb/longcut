@@ -95,10 +95,10 @@ import io.github.norobb.longcut.ui.welcome.text
 import kotlin.math.cos
 import kotlin.math.hypot
 
-/** Das Ergebnis zur Anfrage [q]; bei einem Fehler sind die Treffer leer. */
+/** The result for the query [q]; on an error the hits are empty. */
 data class Found(val q: String, val hits: List<Hit> = emptyList(), val err: Err? = null)
 
-/** Was die Onlinesuche zur Anfrage [q] sagt. */
+/** What the online search says about the query [q]. */
 data class Web(val q: String, val hits: List<OnlineHit> = emptyList(), val busy: Boolean = false, val failed: Boolean = false)
 
 /** How the hits are arranged: [top] is the very address or town the own map lacks, found online; [rest] is the web's other hits. */
@@ -144,7 +144,7 @@ fun order(q: String, local: List<Hit>, web: Web?): Ordered {
     // "Strand" means the beaches around, though a town far away is called so too.
     val town = found.firstOrNull { it.town && !ofOneKind(local) }
     val top = exactOnline(q, local.firstOrNull(), found) + listOfNotNull(town)
-    // Passt das Eigene schlecht, nur die ersten, sonst läge das Netz weit unten.
+    // If the own results match poorly, only the first ones, otherwise the web would sit far down.
     return Ordered(top, if (found.isEmpty() || !needsOnline(q, local)) local else local.take(3), found - top.toSet())
 }
 
@@ -158,7 +158,7 @@ fun ranked(q: String, local: List<Hit>, web: Web?): List<Pair<Hit, Source?>> {
 
 class SearchActions(
     val back: () -> Unit = {},
-    /** Null = „Mein Standort“, nur beim Startpunkt. */
+    /** Null = „Mein Standort“, only for the starting point. */
     val pick: (Hit?) -> Unit = {},
     val enter: () -> Unit = {},
     val retry: () -> Unit = {},
@@ -168,7 +168,7 @@ class SearchActions(
     val openNow: (Boolean) -> Unit = {},
     val place: (Place) -> Unit = {},
     val onMap: (List<Place>) -> Unit = {},
-    /** Gemerkten Ort antippen: hinfahren, oder festlegen, solange er leer ist. */
+    /** Tapping a saved place: go there, or set it while it is empty. */
     val spot: (Spot) -> Unit = {},
     val editSpot: (Spot) -> Unit = {},
     val favourite: (Hit) -> Unit = {},
@@ -186,7 +186,7 @@ class SearchActions(
     val aiHintClose: () -> Unit = {},
 )
 
-/** Ziele in der Landschaft: Sie haben keine Einzelheiten und laufen über die Textsuche. */
+/** Destinations in the landscape: they have no details and go through the text search. */
 private val SIGHTS = listOf(
     R.string.search_cat_beach to "beach",
     R.string.search_cat_viewpoint to "viewpoint",
@@ -204,10 +204,10 @@ fun SearchContent(
     on: SearchActions,
     nearby: Nearby? = null,
     spots: Map<Spot, Hit> = emptyMap(),
-    /** Gemerkte Orte, die zur Eingabe passen. */
+    /** Saved places that match the input. */
     matched: List<Spot> = emptyList(),
     web: Web? = null,
-    /** Wird gerade dieser Ort festgelegt, gibt es weder die gemerkten noch die Arten. */
+    /** While this very place is being set, there are neither the saved ones nor the kinds. */
     setting: Spot? = null,
     online: Boolean = true,
     favourites: List<Hit> = emptyList(),
@@ -229,7 +229,7 @@ fun SearchContent(
         ) {
             Field(field, if (setting != null) R.string.search_hint_spot else if (start) R.string.search_hint_start else R.string.search_hint, on)
             Box(Modifier.widthIn(max = 600.dp).fillMaxWidth().heightIn(min = 12.dp).padding(horizontal = 24.dp), Alignment.Center) {
-                // Alte Treffer bleiben stehen, während die neue Anfrage läuft.
+                // Old hits stay while the new query is running.
                 if (q.isNotBlank() && found != null && found.q != q) Bar()
             }
             LazyColumn(
@@ -242,7 +242,7 @@ fun SearchContent(
                     q.isBlank() && nearby != null -> message(R.string.search_no_region, R.string.search_load_region, on.regions)
                     q.isBlank() -> {
                         idle(field, recents, start, setting, spots, favourites, if (start) emptyList() else events, on, !noRegion && !start)
-                        // Ohne Region und ohne Onlinesuche findet die Seite nichts.
+                        // Without a region and without online search the page finds nothing.
                         if (noRegion && !online) message(R.string.search_no_region, R.string.search_load_region, on.regions)
                     }
                     else -> {
@@ -478,7 +478,7 @@ private fun LazyListScope.eventRows(events: List<CalendarEvent>, open: (Calendar
 private fun LazyListScope.hits(hits: List<Hit>, pick: (Hit) -> Unit, source: @Composable (Int) -> String? = { null }) {
     itemsIndexed(hits) { i, h ->
         val distance = h.distM?.let { LocalResources.current.distance(it) }
-        // Bei großer Schrift nähme die Entfernung rechts dem Namen den Platz.
+        // With a large font the distance on the right would take the name's room.
         val below = LocalDensity.current.fontScale > 1.3f
         val sub = listOfNotNull(h.area.ifEmpty { null }, source(i), distance.takeIf { below }).joinToString("\n")
         SegmentedListItem(

@@ -11,7 +11,7 @@ import kotlinx.serialization.builtins.nullable
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.*
 
-/** Attrappe mit festen Beispielrouten, solange keine Regionsdaten vorliegen; Führung und Sonne rechnet der echte Kern. */
+/** Fake with fixed sample routes while there is no region data; guidance and sun are computed by the real core. */
 class Fake(private val root: File, private val native: (ByteArray) -> ByteArray?) : (ByteArray) -> ByteArray? {
 
     override fun invoke(req: ByteArray): ByteArray? {
@@ -42,7 +42,7 @@ class Fake(private val root: File, private val native: (ByteArray) -> ByteArray?
                 enc(Place.serializer().nullable, PLACES.firstOrNull { it.id == r.id })
             }
             "reverse" -> enc(Hit.serializer(), HITS.minBy { dist(it.at, p.getValue("at").jsonArray.map { x -> x.jsonPrimitive.double }) })
-            // Zwei feste Anlagen auf der Route, damit Warnung und Karte etwas zu zeigen haben.
+            // Two fixed cameras on the route, so the warning and the map have something to show.
             "cameras" -> {
                 val line = AppJson.decodeFromJsonElement(CameraReq.serializer(), p).route?.line ?: ROUTES.getValue("direct").line
                 val at = running(line)
@@ -65,7 +65,7 @@ class Fake(private val root: File, private val native: (ByteArray) -> ByteArray?
             val s = Fake::class.java.classLoader!!.getResource("fake/routes.json")!!.readText()
             AppJson.decodeFromString(MapSerializer(String.serializer(), Route.serializer()), s)
         }
-        /** Offen-Stand fest, die Attrappe rechnet keine Zeiten. */
+        /** Fixed open status, the fake computes no times. */
         val PLACES = listOf(
             Place("denia:1", "Mercat Municipal", "supermarket", "shop=supermarket", "Dénia", listOf(38.8401, 0.1052), addr = "Carrer Magallanes 8", openingHours = "Mo-Sa 08:00-14:00", phone = "+34 965 78 00 00", website = "https://example.org/mercat", wheelchair = "yes", open = Open.OPEN, next = "2026-12-28T14:00"),
             Place("denia:2", "Forn de la Mar", "bakery", "shop=bakery", "Dénia", listOf(38.8412, 0.1090), openingHours = "Mo-Su 07:00-20:00", open = Open.CLOSED, next = "2026-12-29T07:00"),

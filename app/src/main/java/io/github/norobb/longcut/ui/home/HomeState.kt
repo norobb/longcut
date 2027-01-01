@@ -3,10 +3,10 @@ package io.github.norobb.longcut.ui.home
 import io.github.norobb.longcut.core.Fix
 import io.github.norobb.longcut.core.Meta
 
-/** Wie es um den Standort steht. */
+/** How things stand with the location. */
 enum class Access { ASK, BLOCKED, APPROXIMATE, OFF, SEARCHING, FOUND }
 
-/** Höchstens ein Hinweis gleichzeitig; die Reihenfolge hier ist der Vorrang. */
+/** At most one notice at a time; the order here is the priority. */
 enum class Notice { NO_REGION, ASK, BLOCKED, APPROXIMATE, OFF, SEARCHING, OUTSIDE, INACCURATE, LONG_PRESS }
 
 fun access(fine: Boolean, coarse: Boolean, blocked: Boolean, enabled: Boolean, hasFix: Boolean): Access = when {
@@ -17,12 +17,12 @@ fun access(fine: Boolean, coarse: Boolean, blocked: Boolean, enabled: Boolean, h
     else -> Access.SEARCHING
 }
 
-/** Ab dieser Genauigkeit in Metern ist der Punkt auf der Karte nur noch eine Gegend. */
+/** From this accuracy in metres on, the point on the map is only an area. */
 const val INACCURATE_M = 100.0
 
 fun Meta.contains(at: List<Double>) = bbox.size == 4 && at[0] in bbox[0]..bbox[2] && at[1] in bbox[1]..bbox[3]
 
-/** `regions == null`: noch nicht gelesen, also nichts behaupten. */
+/** `regions == null`: not yet read, so claim nothing. */
 fun notice(access: Access, here: Fix?, regions: List<Meta>?, dismissed: Set<Notice>, live: Boolean = false): Notice? = listOfNotNull(
     Notice.NO_REGION.takeIf { regions?.isEmpty() == true },
     when (access) {

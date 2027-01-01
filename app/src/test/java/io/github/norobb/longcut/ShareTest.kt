@@ -26,7 +26,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ShareTest {
-    /** Rund 1,1 km nach Norden. */
+    /** About 1.1 km north. */
     private val line = (0..10).map { listOf(38.84 + it * 0.001, 0.1) }
     private val len = running(line).last()
 
@@ -45,7 +45,7 @@ class ShareTest {
         assertTrue(meters(loop.last(), t.last()) > 199)
     }
 
-    /** Zickzack vor der Haustür: 600 m Weg, aber keine 200 m weit weg. */
+    /** Zigzag outside the front door: 600 m of way, but not even 200 m away. */
     @Test fun trimGoesByDistanceNotByPathLength() {
         val home = line.first()
         val near = listOf(home, listOf(38.841, 0.1), home, listOf(38.841, 0.1), home, listOf(38.841, 0.1))

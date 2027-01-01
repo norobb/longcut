@@ -59,7 +59,20 @@ With an arrival time set, scenic uses λ = 0.03 and that time as its budget. On 
 - From Dénia castle to the Marineta beach, "scenic" first took 23 minutes against 22 direct, along the same streets. Since discomfort grows with the square and detours through pretty places compete, the same request takes 26 minutes and passes 1.3 km of water instead of 0.85 km.[^journal]
 - The constrained search is checked against exhaustive search on generated small graphs, 4,000 cases per run.[^journal]
 
-Route time on a phone has not been measured.
+### Route time on a phone
+
+Measured on 2027-01-01 on a Nothing Phone (4a) Pro (Snapdragon SM7750), screen off. One request plans all signs. Median of five runs of the core alone ([`core/examples/route.rs`](../core/examples/route.rs)) on the published regions; drawing the result is not included.
+
+| Region | Trip | Direct way | Time |
+|---|---|--:|--:|
+| Dénia | on foot | 2.7 km | 9 ms |
+| Dénia | on foot | 4.8 km | 15 ms |
+| Dénia | by car | 5.0 km | 32 ms |
+| Hamburg | on foot | 1.5 to 1.7 km | 22 to 25 ms |
+| Hamburg | on foot | 6.6 km | 119 ms |
+| Hamburg | by bike | 9.0 km | 0.35 s |
+| Hamburg | by bike | 17.2 km | 1.03 s |
+| Hamburg | by car | 20.1 km | 0.77 s |
 
 [^model]: Spearman correlation, from the [engineering journal](ENGINEERING_JOURNAL.md). Boosted trees ship.
 [^journal]: [Engineering journal](ENGINEERING_JOURNAL.md).

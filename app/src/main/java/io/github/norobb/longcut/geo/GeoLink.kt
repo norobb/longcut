@@ -3,13 +3,13 @@ package io.github.norobb.longcut.geo
 import io.github.norobb.longcut.core.LatLon
 import java.net.URLDecoder
 
-/** Ziel aus einem Link: ein Punkt, dann ist [text] sein Name, sonst ist [text] der Suchbegriff. */
+/** Destination from a link: a point, then [text] is its name, otherwise [text] is the search term. */
 data class GeoTarget(val at: LatLon? = null, val text: String? = null)
 
 private val COORDS = Regex("""\s*([+-]?\d+(?:\.\d+)?)\s*,\s*([+-]?\d+(?:\.\d+)?)\s*""")
 private val NAMED = Regex("""([^()]*)(?:\((.*)\))?""", RegexOption.DOT_MATCHES_ALL)
 
-/** Liest `geo:` und `google.navigation:`. Null bei allem, was kein brauchbares Ziel ist. */
+/** Reads `geo:` and `google.navigation:`. Null for anything that is not a usable destination. */
 fun parseGeo(uri: String): GeoTarget? {
     val scheme = uri.substringBefore(':', "").lowercase()
     val rest = uri.substringAfter(':')
@@ -27,10 +27,10 @@ fun parseGeo(uri: String): GeoTarget? {
         if (coords != null) return point(coords)?.let { GeoTarget(it, m.groupValues[2].trim().take(MAX_TEXT).ifEmpty { null }) }
         return GeoTarget(text = q.take(MAX_TEXT))
     }
-    // Hinter der Koordinate können Höhe (`,z`) und `;crs=…;u=…` stehen.
+    // The coordinate may be followed by altitude (`,z`) and `;crs=…;u=…`.
     val at = head.substringBefore(';').split(',').take(2).joinToString(",")
     val p = COORDS.matchEntire(at)?.let(::point) ?: return null
-    // 0,0 ist laut Android nur der Platzhalter vor einer Suche.
+    // According to Android, 0,0 is only the placeholder before a search.
     return if (p[0] == 0.0 && p[1] == 0.0) null else GeoTarget(p)
 }
 

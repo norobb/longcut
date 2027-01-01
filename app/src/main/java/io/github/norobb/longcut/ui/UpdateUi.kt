@@ -54,7 +54,7 @@ fun UpdateProgress(state: UpdateState) {
     }
 }
 
-/** Meldet eine neue Fassung mit ihren Anmerkungen; installiert wird auf Tipp. */
+/** Announces a new version with its notes; installed on tap. */
 @Composable
 fun UpdateDialog(u: Updater) {
     if (u.dismissed) return

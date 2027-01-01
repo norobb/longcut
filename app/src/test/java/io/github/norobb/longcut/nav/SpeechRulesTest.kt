@@ -42,11 +42,11 @@ class SpeechRulesTest {
     @Test fun motorwayGivesTheExitNumberAndNeverTheName() {
         val steps = listOf(step(cls = 17, m = 0.0), step(Turn.SLIGHT_RIGHT, ref = " 62 ", m = 4000.0))
         assertEquals(Wording(exit = "62"), wording(Profile.CAR, steps, 1, false, 30.0))
-        // Ohne Nummer bleibt die Richtung, die Ansage fällt nicht aus.
+        // Without a number the direction remains, the announcement is not dropped.
         val bare = say(Profile.CAR, step(Turn.SLIGHT_RIGHT, cls = 17))
         assertNull(bare.exit)
         assertFalse(bare.onto)
-        // Außerhalb der Autobahn zählt ein `exit_ref` nicht.
+        // Outside the motorway an `exit_ref` does not count.
         assertNull(say(Profile.CAR, step(ref = "3")).exit)
     }
 

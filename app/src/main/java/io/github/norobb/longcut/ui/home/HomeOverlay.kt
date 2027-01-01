@@ -15,7 +15,7 @@ import io.github.norobb.longcut.ui.Page
 import kotlinx.coroutines.delay
 import java.lang.ref.WeakReference
 
-/** Auf welcher Karte schon einmal zum Standort gefahren wurde; überlebt das Verlassen der Startseite. */
+/** On which map the view has already moved to the location once; survives leaving the home page. */
 private var centered = WeakReference<MapState>(null)
 private var placed = WeakReference<MapState>(null)
 
@@ -74,7 +74,7 @@ fun HomeOverlay(m: AppModel, map: MapState) {
             search = { m.open(Page.Search()) },
             profile = { p -> m.update { it.copy(profile = p) } },
             locate = ::locate,
-            // Ohne Standort gäbe es nur „kein Standort“; dann lieber gleich den Weg dorthin anbieten.
+            // Without a location there would only be “no location”; then better offer the way to fix it right away.
             round = { if (m.draftStart != null || access == Access.FOUND || access == Access.SEARCHING) m.roundTrip(it) else locate() },
             open = m::open,
             act = { if (it == Notice.NO_REGION || it == Notice.OUTSIDE) m.update { s -> s.copy(onlineMap = true) } else locate() },

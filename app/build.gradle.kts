@@ -7,7 +7,7 @@ plugins {
     alias(libs.plugins.serialization)
 }
 
-// Der Schlüssel liegt außerhalb des Repos. Ohne ihn entsteht ein unsigniertes Release.
+// The key lives outside the repo. Without it the release is built unsigned.
 val signing = File(System.getProperty("user.home"), ".config/longcut/signing.properties").takeIf { it.isFile }
     ?.let { f -> Properties().apply { f.inputStream().use(::load) } }
 
@@ -54,9 +54,9 @@ android {
     androidResources { generateLocaleConfig = true }
     // Keep every language in a bundle: the per-app language setting must work for Play installs.
     bundle { language { enableSplit = false } }
-    // Die Auto-Tests laufen unter Robolectric und brauchen Texte und Manifest.
+    // The car tests run under Robolectric and need the strings and the manifest.
     testOptions { unitTests { isIncludeAndroidResources = true } }
-    // Ohne Kompression, damit MapLibre die Schriften direkt lesen kann.
+    // Uncompressed, so MapLibre can read the fonts directly.
     androidResources { noCompress += "pbf" }
 }
 
@@ -71,7 +71,7 @@ kotlin {
     }
 }
 
-// sherpa-onnx liegt in keinem Maven-Repository: einmal vom Release holen und prüfen.
+// sherpa-onnx is in no Maven repository: fetch it once from the release and verify it.
 val sherpa = File(gradle.gradleUserHomeDir, "longcut/sherpa-onnx-static-link-onnxruntime-2.0.4.aar").also { aar ->
     if (aar.exists()) return@also
     aar.parentFile.mkdirs()
@@ -85,7 +85,7 @@ val sherpa = File(gradle.gradleUserHomeDir, "longcut/sherpa-onnx-static-link-onn
 
 dependencies {
     implementation(files(sherpa))
-    // Android bringt kein bzip2 mit, das Sprachmodell kommt als tar.bz2.
+    // Android ships no bzip2, and the speech model comes as tar.bz2.
     implementation("org.apache.commons:commons-compress:1.28.0")
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)

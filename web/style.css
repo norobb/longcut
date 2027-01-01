@@ -254,3 +254,4 @@ footer details li { padding-block: 0.3rem; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; animation: none !important; }
 }
+.runner img { display: block; width: min(100%, 37.5rem); height: auto; margin-block: 1rem; }

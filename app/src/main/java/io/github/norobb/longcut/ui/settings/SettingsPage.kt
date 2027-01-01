@@ -76,7 +76,7 @@ import io.github.norobb.longcut.ui.sign.SwitchRow
 import io.github.norobb.longcut.ui.sign.Waiting
 import kotlinx.coroutines.delay
 
-/** Merkmale, die die App deutlich mehr bzw. weniger mag, stärkste zuerst. Kleines Rauschen zählt nicht. */
+/** Features the app likes noticeably more or less, strongest first. Small noise does not count. */
 fun learnedFeats(learned: List<Float>): Pair<List<Int>, List<Int>> {
     val clear = learned.indices.filter { abs(learned[it]) >= 0.1f }.sortedByDescending { abs(learned[it]) }
     return clear.partition { learned[it] > 0 }
@@ -93,7 +93,7 @@ internal val featNames = mapOf(
 @Composable
 fun SettingsPage(m: AppModel, googleWindow: (PendingIntent) -> Unit) {
     val ctx = LocalContext.current
-    // Die Sprachwahl je App gibt es im System erst ab Android 13.
+    // Per-app language selection exists in the system only from Android 13 on.
     val language = if (Build.VERSION.SDK_INT >= 33) {
         val locale = ctx.getSystemService(LocaleManager::class.java).applicationLocales.let { if (it.isEmpty) LocalConfiguration.current.locales[0] else it[0] }
         locale.getDisplayLanguage(locale).replaceFirstChar { it.titlecase(locale) }
@@ -150,7 +150,7 @@ class GoogleUi(val account: GoogleAccount? = null, val noCalendar: Boolean = fal
 fun SettingsContent(
     settings: Settings,
     regions: List<Meta>?,
-    /** Null = die Sprache lässt sich nicht je App wählen. */
+    /** Null = the language cannot be chosen per app. */
     language: String?,
     onChange: ((Settings) -> Settings) -> Unit,
     onRegions: () -> Unit,
@@ -191,7 +191,7 @@ fun SettingsContent(
         }
 
         header { stringResource(R.string.settings_likes) }
-        // Dieselben Zeilen wie beim ersten Start.
+        // The same rows as on the first start.
         items(Like.entries) { like ->
             SwitchRow(
                 stringResource(like.label), like in settings.likes,
@@ -405,7 +405,7 @@ fun SettingsContent(
             ) { Text(stringResource(R.string.report_title)) }
         }
         item {
-            // Siebenmal antippen öffnet den Wegweiser zu den Sternen.
+            // Tapping seven times opens the signpost to the stars.
             var taps by remember { mutableIntStateOf(0) }
             SegmentedListItem(
                 onClick = { if (++taps >= 7) { taps = 0; onEgg() } },

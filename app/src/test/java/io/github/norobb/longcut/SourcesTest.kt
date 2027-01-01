@@ -6,7 +6,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SourcesTest {
-    // Eine fehlende Datei fiele sonst erst auf, wenn jemand die Quelle antippt.
+    // A missing file would otherwise only show when someone taps the source.
     @Test
     fun everyLicenseTextIsBundled() {
         License.entries.forEach { assertTrue(it.asset, File("src/main/assets/${it.asset}").length() > 0) }

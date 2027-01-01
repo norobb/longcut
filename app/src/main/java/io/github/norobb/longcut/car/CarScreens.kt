@@ -102,7 +102,7 @@ private fun Screen.permission(granted: () -> Unit = {}): Template =
         .setHeaderAction(Action.APP_ICON)
         .addAction(
             Action.Builder().setTitle(carContext.getString(R.string.home_allow)).setOnClickListener(
-                // Der Dialog erscheint auf dem Handy, deshalb nur im Stand.
+                // The dialog appears on the phone, so only while standing still.
                 ParkedOnlyOnClickListener.create {
                     // Android ignores a request for the precise location alone. Notifications carry the turns.
                     val wanted = listOfNotNull(
@@ -166,7 +166,7 @@ class CarPlacesScreen(ctx: CarContext, private val trips: CarTrips) : Screen(ctx
     override fun onGetTemplate(): Template = carContext.mapList(null, Action.BACK) {
         val limit = (carContext.listLimit - ROUND_MINUTES.size).coerceAtLeast(1)
         val all = carContext.suggested(limit)
-        // Das Auto zeigt nur wenige Zeilen; Rundwege bleiben immer drin.
+        // The car shows only a few rows; round trips always stay in.
         val likely = all.take(2)
         if (likely.isNotEmpty()) section(R.string.car_suggested, likely.map(::place))
         if (all.size > 2) section(R.string.car_saved, all.drop(2).map(::place))
@@ -294,7 +294,7 @@ class CarSearchScreen(ctx: CarContext, private val trips: CarTrips, private val 
     }
 }
 
-/** Routenwahl zu [to], ohne Ziel Rundwege von [roundMin] Minuten. */
+/** Route choice to [to], without a destination round trips of [roundMin] minutes. */
 class CarRouteScreen(ctx: CarContext, private val trips: CarTrips, private val to: Hit?, private val roundMin: Int? = null) : Screen(ctx) {
     private var routes: List<Route>? = null
     /** [to] as a stop of the running trip. */
@@ -361,7 +361,7 @@ class CarRouteScreen(ctx: CarContext, private val trips: CarTrips, private val t
         found.forEach { route ->
             val item = row(res.getString(route.kind.label)) { start(route) }
                 .addText("${res.minutes(route.durS)}, ${res.distance(route.lenM)}")
-            // Mehrzeit gegenüber dem direkten Weg.
+            // Extra time compared with the direct way.
             if (to != null && route.kind != Kind.DIRECT) {
                 val extra = Math.round((route.durS - base) / 60)
                 item.addText(if (extra <= 0) res.getString(R.string.route_same) else res.getString(R.string.route_extra, res.minutes(extra * 60.0)))
@@ -372,11 +372,11 @@ class CarRouteScreen(ctx: CarContext, private val trips: CarTrips, private val t
     }
 
     private fun start(route: Route) {
-        // Eine laufende Führung erst abschließen, damit sie im Rückblick bleibt.
+        // Finish a running guidance first, so it stays in the review.
         if (Guide.state.value != null) Guide.stop(carContext)
         // In the car it is a car, whatever the phone was last set to: rerouting, cameras and traffic depend on it.
         Guide.start(carContext, Session(route, Profile.CAR, to, null, System.currentTimeMillis()))
-        // Ohne Standortrecht oder wenn Android den Dienst verweigert, bleibt die Führung aus.
+        // Without location permission, or if Android refuses the service, guidance stays off.
         if (Guide.state.value == null) return CarToast.makeText(carContext, R.string.route_no_location, CarToast.LENGTH_LONG).show()
         val screens = carContext.getCarService(ScreenManager::class.java)
         screens.popToRoot()
@@ -395,7 +395,7 @@ class CarGuideScreen(ctx: CarContext, private val trips: CarTrips = AppTrips(ctx
     private var shown: Any? = null
 
     init {
-        // Zurück führt nicht aus einer laufenden Führung; dafür gibt es „Beenden“.
+        // Back does not leave a running guidance; „Beenden“ is there for that.
         ctx.onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() = Unit
         })

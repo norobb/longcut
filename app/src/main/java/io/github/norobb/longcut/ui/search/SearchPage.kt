@@ -83,7 +83,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
-/** `start` = es wird der Startpunkt gewählt, sonst das Ziel; mit `setting` wird ein gemerkter Ort festgelegt. */
+/** `start` = the starting point is being chosen, otherwise the destination; with `setting` a saved place is set. */
 @Composable
 fun SearchPage(m: AppModel, start: Boolean, setting: Spot? = null, center: LatLon? = null) {
     val field = rememberTextFieldState()
@@ -126,7 +126,7 @@ fun SearchPage(m: AppModel, start: Boolean, setting: Spot? = null, center: LatLo
         scope.async(start = CoroutineStart.LAZY) { askOnline(q, here, lang, localQuery.await().hits) }
     }
     DisposableEffect(localQuery) { onDispose { localQuery.cancel(); remoteQuery.cancel() } }
-    // Jede Eingabe bricht die vorige Suche ab, es zählt also nur die neueste.
+    // Each input cancels the previous search, so only the latest one counts.
     LaunchedEffect(localQuery) {
         web = null
         // A pasted trip link is opened, and never sent to a search service: it holds the whole route.
@@ -162,7 +162,7 @@ fun SearchPage(m: AppModel, start: Boolean, setting: Spot? = null, center: LatLo
         if (online && wantsOnline(q, local.hits)) {
             // Asked only for a town of that name, the web has nothing one should wait for.
             if (needsOnline(q, local.hits)) web = Web(q, busy = true)
-            // Erst wenn das Tippen ruht, geht der Text ins Netz.
+            // The text goes to the web only once typing pauses.
             delay(180)
             web = remoteQuery.await()
         }
@@ -176,7 +176,7 @@ fun SearchPage(m: AppModel, start: Boolean, setting: Spot? = null, center: LatLo
     val favourites = m.store.favourites()
     var renaming by remember { mutableStateOf<Hit?>(null) }
 
-    // Die nächsten Orte zur gewählten Art; `null` = lädt noch.
+    // The nearest places for the selected kind; `null` = still loading.
     val category = m.category
     var near by remember(category, m.openNow) { mutableStateOf<NearbyResult?>(null) }
     // Without a position: around the middle of the map if a region covers it, else the middle of the region.
@@ -222,7 +222,7 @@ fun SearchPage(m: AppModel, start: Boolean, setting: Spot? = null, center: LatLo
     val aiPanel = if (account == null || !typed || wordCount(asked) < 2) null else m.aiFound?.takeIf { it.q == asked } ?: AiSearch(asked)
     val aiHint = account == null && typed && !m.settings.aiSearchHintClosed && isSentence(asked)
 
-    // Erst ab etwa 100 m Bewegung neu fragen, nicht bei jedem Messwert.
+    // Ask again only after about 100 m of movement, not on every reading.
     val spot = around?.map { (it * 1000).roundToInt() }
     LaunchedEffect(category, m.openNow, spot, attempt) {
         if (category == null || around == null) return@LaunchedEffect
@@ -345,7 +345,7 @@ private fun readAddress(ctx: Context, uri: Uri): String? = try {
 private fun linked(q: String, res: Resources): List<Hit>? =
     mapTarget(q)?.let { t -> t.at?.let { listOf(Hit(t.text ?: res.getString(R.string.map_point), kind = "coordinate", at = it)) } } ?: emptyList<Hit>().takeIf { hasLink(q) }
 
-/** Die Antwort aus dem Netz; ohne Verbindung eine leere mit [Web.failed]. */
+/** The answer from the web; without a connection an empty one with [Web.failed]. */
 suspend fun askOnline(q: String, near: LatLon?, lang: String, local: List<Hit>): Web = withContext(Dispatchers.IO) {
     try {
         // Between two requests: whoever typed on wants none of the rest.

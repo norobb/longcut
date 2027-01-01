@@ -69,7 +69,7 @@ import org.maplibre.geojson.MultiPolygon
 import org.maplibre.geojson.Point
 import org.maplibre.geojson.Polygon
 
-/** Kamera der Karte. Aufrufe vor dem Laden werden nachgeholt. */
+/** Camera of the map. Calls made before loading are applied later. */
 @Stable
 class MapState(start: LatLon, zoom: Double) {
     internal var map: MapLibreMap? = null
@@ -77,7 +77,7 @@ class MapState(start: LatLon, zoom: Double) {
     private var pending: ((MapLibreMap) -> Unit)? = {
         it.cameraPosition = CameraPosition.Builder().target(LatLng(start[0], start[1])).zoom(zoom).build()
     }
-    /** Von der Bedienung verdeckter Rand in Pixeln: links, oben, rechts, unten. */
+    /** Margin covered by the controls, in pixels: left, top, right, bottom. */
     var inset by mutableStateOf(intArrayOf(0, 0, 0, 0))
     /** How far the map is turned and tilted, in degrees; drives the compass. */
     var bearing by mutableStateOf(0.0)
@@ -91,7 +91,7 @@ class MapState(start: LatLon, zoom: Double) {
     }
     /** North up and flat again; where the map looks stays. */
     fun north() = run { m -> m.moveCamera(CameraUpdateFactory.newCameraPosition(CameraPosition.Builder().bearing(0.0).tilt(0.0).build())) }
-    /** Läuft eine Führung? Dann stehen bei geneigter Karte die Gebäude. */
+    /** Is guidance running? Then the buildings stand up when the map is tilted. */
     var guiding by mutableStateOf(false)
     /** Where the own position glides, see [Position]. */
     internal val glide = Glide()
@@ -130,7 +130,7 @@ class MapState(start: LatLon, zoom: Double) {
         look.zoom?.let(c::zoom)
         m.moveCamera(CameraUpdateFactory.newCameraPosition(c.build()))
     }
-    /** Freie Höhe über der Kameramitte in dp: die halbe unverdeckte Fläche. */
+    /** Free height above the camera centre in dp: half of the uncovered area. */
     val aheadDp: Double get() = map?.let { ((it.height - inset[1] - inset[3]) / 2.0 / density).coerceAtLeast(0.0) } ?: 0.0
     internal var density = 1f
 
@@ -165,7 +165,7 @@ class MapState(start: LatLon, zoom: Double) {
     fun fit(points: List<LatLon>, ms: Int = 900) = run { m ->
         if (points.size < 2) return@run
         val b = LatLngBounds.Builder().includes(points.map { LatLng(it[0], it[1]) }).build()
-        // Der Rand gehört hier in die Berechnung des Ausschnitts, nicht zusätzlich in die Kamera.
+        // Here the padding belongs in the computation of the view, not additionally in the camera.
         m.moveCamera(CameraUpdateFactory.paddingTo(0.0, 0.0, 0.0, 0.0))
         val (l, t, r, u) = inset.toList()
         m.animateCamera(CameraUpdateFactory.newLatLngBounds(b, 0.0, 0.0, l, t, r, u), ms.coerceAtLeast(1))
@@ -184,7 +184,7 @@ fun LongcutMap(
     /** What a driver is drawn as, where [Me.vehicle] asks for it. */
     vehicle: Vehicle = Vehicle.ARROW,
     vehicleColour: VehicleColour = VehicleColour.BLUE,
-    /** Kacheln aus dem Netz, wo keine Region liegt. Aus: die Karte ruft nichts ab. */
+    /** Tiles from the network where there is no region. Off: the map fetches nothing. */
     onlineMap: Boolean = false,
     traffic: List<Traffic> = emptyList(),
     cameras: List<SpeedCamera> = emptyList(),
@@ -193,14 +193,14 @@ fun LongcutMap(
     /** One of [marks] was tapped, named by its image. True = taken care of. */
     onMark: (String, LatLon) -> Boolean = { _, _ -> false },
     onLongPress: (LatLon) -> Unit = {},
-    /** Karte wurde von Hand bewegt: Mitführen beenden. */
+    /** The map was moved by hand: stop following. */
     onMoved: () -> Unit = {},
-    /** Luftbilder unter Straßen und Namen; sie kommen aus dem Netz. */
+    /** Aerial imagery under roads and names; it comes from the network. */
     satellite: Boolean = false,
-    /** Gesetzt, während ein Ort auf der Karte gewählt wird: Punkt und, wenn getroffen, Umriss des Gebäudes. */
+    /** Set while a place is being picked on the map: point and, if one was hit, the building outline. */
     onPick: ((LatLon, List<LatLon>?) -> Unit)? = null,
     picked: List<LatLon> = emptyList(),
-    /** Am Anschlag weiter herausgezogen: hinter der Karte beginnt der Weltraum. */
+    /** Pulled further out at the limit: beyond the map, space begins. */
     onSpace: () -> Unit = {},
 ) {
     val ctx = LocalContext.current
@@ -244,7 +244,7 @@ fun LongcutMap(
                         return@addOnMapClickListener true
                     }
                     val p = m.projection.toScreenLocation(at)
-                    // 48 dp um den Finger.
+                    // 48 dp around the finger.
                     val r = 24 * resources.displayMetrics.density
                     val hit = m.queryRenderedFeatures(RectF(p.x - r, p.y - r, p.x + r, p.y + r), M_POI).firstNotNullOfOrNull { f ->
                         val g = f.geometry() as? Point ?: return@firstNotNullOfOrNull null
@@ -289,7 +289,7 @@ fun LongcutMap(
         Compass(state)
     }
 
-    // Vor dem Stil, damit die erste Netzkachel schon in den begrenzten Speicher fällt.
+    // Before the style, so that the first network tile already lands in the limited cache.
     if (onlineMap) LaunchedEffect(Unit) { limitCache(ctx) }
 
     LaunchedEffect(json) {
@@ -336,7 +336,7 @@ private fun BoxScope.Compass(state: MapState) {
 
 private const val MIN_ZOOM = 1.5
 
-/** Umriss des Gebäudes unter dem Finger, aus den gezeichneten Kacheln. */
+/** Outline of the building under the finger, from the drawn tiles. */
 private fun building(m: MapLibreMap, at: LatLng, here: LatLon): List<LatLon>? {
     val layers = m.style?.layers?.map { it.id }?.filter { it.startsWith("building@") }.orEmpty()
     if (layers.isEmpty()) return null
@@ -351,17 +351,17 @@ private fun building(m: MapLibreMap, at: LatLng, here: LatLon): List<LatLon>? {
     return rings.firstOrNull { inside(it, here) }
 }
 
-/** Blendet Netzkacheln und Gebäudekörper je nach Ausschnitt ein. Unsichtbare Ebenen lädt MapLibre nicht. */
+/** Shows network tiles and building bodies depending on the view. MapLibre does not load invisible layers. */
 internal class Shown {
     var allowed = false
     var boxes = emptyList<DoubleArray>()
     var satellite = false
-    /** Wessen Luftbilder gerade zu sehen sind. */
+    /** Whose aerial imagery is currently visible. */
     var imagery by mutableStateOf(emptyList<String>())
         private set
     var wanted by mutableStateOf(false)
         private set
-    /** Ein Stück Region ist zu sehen. */
+    /** Part of a region is visible. */
     var local by mutableStateOf(false)
         private set
     private var style: Style? = null
@@ -408,7 +408,7 @@ internal class Shown {
 
 private val POI_KINDS = listOf("viewpoint", "beach", "park", "historic", "attraction", "water", "church", "art", "peak", "square", "cafe", "restaurant", "drinking_water", "toilets", "lighthouse", "bench")
 
-/** Bilder für die Karte: Standort, Ziel als Wegweiser und eine Wegmarke je Art von Ort. */
+/** Images for the map: location, destination as a signpost and one waymark per kind of place. */
 internal fun icons(ctx: Context, c: SignColors): Map<String, Bitmap> {
     val dp = ctx.resources.displayMetrics.density
     fun paint(c: Color, shadow: Boolean = false) = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = c.toArgb(); if (shadow) setShadowLayer(0.01f, 0f, 1.5f, 0x4015181A) }
@@ -434,22 +434,22 @@ internal fun icons(ctx: Context, c: SignColors): Map<String, Bitmap> {
             scale(dp, dp)
             val line = stroke(c.ink, 2f)
             when (k) {
-                // Korb
+                // Basket
                 ShopCategory.SUPERMARKET -> { drawPath(poly(9f, 14f, 23f, 14f, 21f, 23f, 11f, 23f), line); drawPath(lines(12f, 14f, 15f, 9f, 20f, 14f, 17f, 9f), line) }
-                // Brot mit Einschnitten
+                // Bread with scores
                 ShopCategory.BAKERY -> { drawRoundRect(8f, 12f, 24f, 22f, 5f, 5f, line); drawPath(lines(14f, 12f, 12f, 17f, 20f, 12f, 18f, 17f), line) }
                 ShopCategory.PHARMACY -> drawPath(poly(13f, 9f, 19f, 9f, 19f, 13f, 23f, 13f, 23f, 19f, 19f, 19f, 19f, 23f, 13f, 23f, 13f, 19f, 9f, 19f, 9f, 13f, 13f, 13f), paint(c.ink))
-                // Zapfsäule
+                // Fuel pump
                 ShopCategory.FUEL -> { drawRect(10f, 9f, 18f, 23f, line); drawPath(lines(10f, 14f, 18f, 14f, 18f, 17f, 22f, 19f, 22f, 19f, 22f, 11f), line) }
                 ShopCategory.CHARGING -> drawPath(poly(18f, 7f, 10f, 18f, 15f, 18f, 14f, 25f, 22f, 14f, 17f, 14f), paint(c.ink))
                 ShopCategory.PARKING -> drawText("P", 16f, 22.5f, paint(c.ink).apply { textSize = 18f; textAlign = Paint.Align.CENTER; typeface = Typeface.DEFAULT_BOLD })
-                // Tüte
+                // Bag
                 ShopCategory.OTHER -> { drawRect(10f, 13f, 22f, 23f, line); drawPath(lines(13f, 13f, 13f, 9f, 13f, 9f, 19f, 9f, 19f, 9f, 19f, 13f), line) }
             }
         }
     }
     fun traffic(k: TrafficKind) = when (k) {
-        // Drei Fahrzeuge hintereinander.
+        // Three vehicles one behind another.
         TrafficKind.JAM -> square(c.sheet, c.rowan).also { b ->
             Canvas(b).run { scale(dp, dp); for (y in listOf(9f, 14.5f, 20f)) drawRoundRect(10f, y, 22f, y + 3.5f, 1f, 1f, paint(c.ink)) }
         }
@@ -475,7 +475,7 @@ internal fun icons(ctx: Context, c: SignColors): Map<String, Bitmap> {
             Canvas(b).run { scale(dp, dp); drawRoundRect(9f, 13.5f, 23f, 18.5f, 1f, 1f, paint(c.sheet)) }
         }
     }
-    // Kamera auf einem Pfosten, der genau auf der Stelle steht.
+    // Camera on a post that stands exactly on the spot.
     val camera = bitmap(34f, 40f) {
         drawRect(15.5f, 24f, 18.5f, 40f, paint(c.ink))
         drawRoundRect(3f, 6f, 31f, 27f, 4f, 4f, paint(c.ink, true))
@@ -496,7 +496,7 @@ internal fun icons(ctx: Context, c: SignColors): Map<String, Bitmap> {
         "parked" to square(c.water, c.sheet).also { Canvas(it).run { scale(dp, dp); icon(R.drawable.ic_car, 16f, 16f, 19f, c.ground) } },
         // Where a turn is that one only looks at.
         "look" to bitmap(40f) { drawCircle(20f, 20f, 15f, stroke(c.sheet, 7f)); drawCircle(20f, 20f, 15f, stroke(c.ink, 3.5f)) },
-        // Kleiner Wegweiser: der Pfosten steht genau auf dem Ziel (Bildmitte unten).
+        // Small signpost: the post stands exactly on the destination (bottom centre of the image).
         "pin" to bitmap(64f, 54f) {
             drawRoundRect(29.5f, 4f, 34.5f, 54f, 1.5f, 1.5f, paint(c.ink))
             val plate = poly(14f, 10f, 48f, 10f, 57f, 21f, 48f, 32f, 14f, 32f)

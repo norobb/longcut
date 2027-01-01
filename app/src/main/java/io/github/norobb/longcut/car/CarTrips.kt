@@ -31,11 +31,14 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 import java.time.ZoneId
 
-/** Was die Auto-Bildschirme vor der Führung brauchen: Standort, Suche, Planung. Wirft [io.github.norobb.longcut.core.CoreError]. */
+/**
+ * What the car screens need before guidance: location, search, planning. Throws
+ * [io.github.norobb.longcut.core.CoreError].
+ */
 interface CarTrips {
     suspend fun here(): LatLon?
     suspend fun search(text: String, near: LatLon?): List<Hit>
-    /** Ohne [to] ein Rundweg von [roundMin] Minuten. */
+    /** Without [to] a round trip of [roundMin] minutes. */
     suspend fun routes(from: LatLon, to: Hit?, roundMin: Int?): List<Route>
     /** Web hits where the own maps lack something; empty if switched off. */
     suspend fun online(text: String, local: List<Hit>): Web = Web(text)

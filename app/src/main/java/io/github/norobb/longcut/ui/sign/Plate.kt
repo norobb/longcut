@@ -48,17 +48,17 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.layout.fillMaxWidth
 import io.github.norobb.longcut.core.Kind
 
-/** Wohin die Spitze zeigt. NONE ist ein schlichtes Brett. */
+/** Where the tip points. NONE is a plain board. */
 enum class Point { LEFT, RIGHT, AHEAD, NONE }
 
-/** Tiefe der Spitze im Verhältnis zur Höhe. */
+/** Depth of the tip relative to the height. */
 const val POINT_DEPTH = 0.28f
 
-/** Federn aus der Designsprache: Schilder schwingen, Blätter und Listen kaum. */
+/** Springs from the design language: signs swing, sheets and lists hardly. */
 fun <T> plateSpring() = spring<T>(dampingRatio = 0.62f, stiffness = 380f)
 fun <T> sheetSpring() = spring<T>(dampingRatio = 0.9f, stiffness = 700f)
 
-/** Vieleck mit gerundeten Ecken; auf gerader Strecke liegende Punkte bleiben unsichtbar. */
+/** Polygon with rounded corners; points lying on a straight line stay invisible. */
 internal fun roundedPath(p: List<Offset>, r: Float) = Path().apply {
     for (i in p.indices) {
         val c = p[i]
@@ -74,7 +74,9 @@ internal fun roundedPath(p: List<Offset>, r: Float) = Path().apply {
     close()
 }
 
-/** Schild: je Seite 0..1, wie weit die Spitze herausragt. Links und rechts sind Richtungen, sie spiegeln sich nicht mit der Schrift. */
+/**
+ * Sign: per side 0..1, how far the tip sticks out. Left and right are directions, they do not mirror with the script.
+ */
 class PlateShape(private val left: Float, private val right: Float, private val top: Float = 0f, private val corner: Dp = 6.dp) : Shape {
     override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
         val (w, h) = size
@@ -94,7 +96,7 @@ class PlateShape(private val left: Float, private val right: Float, private val 
     override fun hashCode() = ((left * 31 + right) * 31 + top).hashCode()
 }
 
-/** Die Spitze wandert per Feder auf die neue Seite: Kennzeichen 1 der Designsprache. */
+/** The tip springs over to the new side: signature 1 of the design language. */
 @Composable
 fun rememberPlateShape(point: Point): PlateShape {
     val l by animateFloatAsState(if (point == Point.LEFT) 1f else 0f, plateSpring(), label = "links")
@@ -103,14 +105,14 @@ fun rememberPlateShape(point: Point): PlateShape {
     return PlateShape(l, r, t)
 }
 
-/** Kurzer, harter Schatten wie bei einem Brett am Pfosten. */
+/** Short, hard shadow like that of a board on a post. */
 @Composable
 fun Modifier.hardShadow(shape: Shape): Modifier {
     val c = Color(0xFF15181A).copy(alpha = if (Sign.dark) 0.5f else 0.18f)
     return drawBehind { translate(top = 2.dp.toPx()) { drawOutline(shape.createOutline(size, layoutDirection, this), c) } }
 }
 
-/** Nur für etwas, das irgendwohin führt. Einstellungen, Dialoge und Listen sind schlichter Grund. */
+/** Only for something that leads somewhere. Settings, dialogs and lists are plain background. */
 @Composable
 fun Plate(
     modifier: Modifier = Modifier,
@@ -120,7 +122,7 @@ fun Plate(
     onClick: (() -> Unit)? = null,
     onClickLabel: String? = null,
     padding: PaddingValues = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-    /** Nicht null = eines von mehreren zur Wahl; wird als Auswahlknopf vorgelesen. */
+    /** Not null = one of several to choose from; read aloud as a radio button. */
     selected: Boolean? = null,
     content: @Composable RowScope.() -> Unit,
 ) {
@@ -128,7 +130,7 @@ fun Plate(
     val press = remember { MutableInteractionSource() }
     val down by press.collectIsPressedAsState()
     val push by animateFloatAsState(if (down) 2f else 0f, plateSpring(), label = "druck")
-    // Platz für die Spitze gehört zum Schild, nicht zum Inhalt.
+    // The room for the tip belongs to the sign, not to the content.
     val tip = 14.dp
     Row(
         modifier.offset(y = push.dp).hardShadow(shape).clip(shape).background(color)
@@ -149,7 +151,7 @@ fun Plate(
     }
 }
 
-/** Kennzeichen 2: Schilder fallen nacheinander an den Pfosten und pendeln aus. `key` neu = neu einhängen. */
+/** Signature 2: signs drop onto the post one after another and swing out. New `key` = hang them again. */
 @Composable
 fun Modifier.swingIn(index: Int, key: Any?): Modifier {
     val t = remember(key) { Animatable(0f) }
@@ -166,7 +168,7 @@ fun Modifier.swingIn(index: Int, key: Any?): Modifier {
     }
 }
 
-/** Wahl einer Route: Schild mit Wegzeichen am Pfosten, das gewählte ist gelb und zeigt los. */
+/** Choosing a route: sign with its trail mark on the post, the chosen one is yellow and points ahead. */
 @Composable
 fun KindPlate(kind: Kind, on: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, compact: Boolean = false, content: @Composable RowScope.() -> Unit) {
     Plate(

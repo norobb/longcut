@@ -106,7 +106,7 @@ internal fun SharedBody(plan: Plan, actions: PlanActions, noMap: Boolean, pushSh
     Details(route, round = route.kind == Kind.ROUND)
 }
 
-/** Schönste, Ausgewogen, Direkt als Schilder am Pfosten; das gewählte zeigt los. */
+/** Most beautiful, Balanced, Direct as signs on the post; the selected one points the way. */
 @Composable
 private fun Choice(plan: Plan, pick: (Int) -> Unit) {
     PostColumn(Modifier.selectableGroup(), gap = 0.dp) {
@@ -157,7 +157,7 @@ private fun RowScope.Option(route: Route, all: List<Route>, short: Boolean) {
     }
 }
 
-/** Zahlen groß, Einheiten klein: „36“ liest sich auf einen Blick, „min“ braucht keinen Platz. */
+/** Numbers large, units small: „36“ reads at a glance, „min“ needs no room. */
 @Composable
 internal fun BigTime(text: String, modifier: Modifier = Modifier) {
     val number = MaterialTheme.typography.headlineLargeEmphasized.toSpanStyle()
@@ -198,7 +198,7 @@ private fun ArriveBy(by: Long?, set: (Long?) -> Unit, startOpen: Boolean) {
         },
         dismissButton = { TextButton({ open = false }) { Text(stringResource(R.string.cancel)) } },
         title = { Text(stringResource(R.string.route_arrive_title), Modifier.padding(bottom = 16.dp), style = MaterialTheme.typography.titleMedium) },
-    ) { Box(Modifier.widthIn(min = 280.dp), Alignment.Center) { TimeInput(state) } } // Zahlenfelder: kein Zifferblatt, keine Kreise.
+    ) { Box(Modifier.widthIn(min = 280.dp), Alignment.Center) { TimeInput(state) } } // Number fields: no clock face, no circles.
 }
 
 @Composable
@@ -221,7 +221,7 @@ internal fun Warnings(warn: List<Warn>, pushM: Double = 0.0, pushShown: Boolean 
     }
 }
 
-/** Meter, auf denen geschoben werden muss. */
+/** Metres on which one has to push. */
 val Route.pushM get() = segs.filter { it.push }.sumOf { it.lenM }
 
 private val Warn.text get() = when (this) {
@@ -246,7 +246,7 @@ private fun whyText(k: String): Pair<Int, Int>? = when (k) {
     else -> null
 }
 
-/** Begründung, Verlauf, Höhepunkte und Höhenmeter der gewählten Route. */
+/** Reasoning, course, highlights and elevation gain of the selected route. */
 @Composable
 internal fun Details(route: Route, round: Boolean) {
     val res = LocalResources.current
@@ -273,7 +273,7 @@ private fun Section(title: Int, content: @Composable () -> Unit) {
 
 private data class Line(val icon: Int, val text: String, val sub: String? = null)
 
-/** Schlichte Zeilen auf dem Grund, keine Kärtchen. */
+/** Plain lines on the ground, no cards. */
 @Composable
 private fun Group(rows: List<Line>) {
     Column {

@@ -1,7 +1,7 @@
 # Contributing
 
 ## Language
-Commit messages, pull request texts, docs and new code comments are in **English**. Existing German comments stay until you touch the code around them.
+Commit messages, pull request texts, docs and code comments are in **English**.
 
 ## Commits
 Write the subject line in the imperative (“Add region check”, not “Added” or “Adds”).

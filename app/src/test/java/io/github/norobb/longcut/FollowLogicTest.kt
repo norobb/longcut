@@ -34,14 +34,14 @@ class FollowLogicTest {
         assertEquals(0.0, near.tilt, 0.0)
         assertTrue(near.zoom > far.zoom)
         assertTrue(l.car(40.0).zoom > near.zoom)
-        // Abbiegung passiert: zurück.
+        // Turn passed: back.
         assertFalse(l.car(600.0, step = 2).overview)
     }
 
     @Test fun brakingAndJitterKeepTheOverview() {
         val l = FollowLogic()
         l.car(130.0)
-        // Fenster schrumpft auf 90 m, die Entfernung rauscht.
+        // The window shrinks to 90 m, the distance is noisy.
         var zoom = 0.0
         for (d in listOf(125.0, 132.0, 110.0, 118.0, 100.0)) {
             val s = l.car(d, speed = 3.0)
@@ -59,11 +59,11 @@ class FollowLogicTest {
         assertEquals(first.bearing, next.bearing, 0.0)
         assertEquals(first.zoom, next.zoom, 0.0)
         assertEquals(120.0, l.car(null, heading = 120.0).bearing, 0.0)
-        // Über Norden hinweg sind es 2°, nicht 358°.
+        // Across north it is 2°, not 358°.
         val north = FollowLogic()
         north.car(null, heading = 359.0)
         assertEquals(359.0, north.car(null, heading = 1.0).bearing, 0.0)
-        // Im Stehen dreht nichts.
+        // Nothing turns while standing still.
         val stand = FollowLogic()
         stand.car(null, speed = 0.0, heading = 10.0)
         assertEquals(10.0, stand.car(null, speed = 0.0, heading = 200.0).bearing, 0.0)

@@ -7,7 +7,7 @@ Read first: `BRIEF.md`, `DESIGN-LANGUAGE.md`, `ARCHITECTURE.md`. Evidence in `re
 - Modes: on foot, ordinary bicycle, e-scooter, car. The “car mode” is read as car navigation.
 - A single public repo, `norobb/longcut`: source code, website (`web/`, on GitHub Pages via `.github/workflows/pages.yml`), README and the regions as release `regions`. AGPL-3.0 since 2026-12-29.
 - 16 regions in the web navigator and the app, more in the app on request, format v2 (`GRAPH_FORMAT`), catalogue v1. Boundaries in `packer/regions.json`; rebuild the packer after a change.
-- Languages: en (default), de, es, ca, fr, it, pt, nl, pl, tr. No native speaker has read the last seven.
+- Languages: en (default), de, es, ca, fr, it, pt, nl, pl, tr.
 - AI services only with your own key: OpenRouter first, then Gemini. TomTom key for traffic outside the open sources.
 
 ## New in 1.1 and 1.2
@@ -78,7 +78,7 @@ Read first: `BRIEF.md`, `DESIGN-LANGUAGE.md`, `ARCHITECTURE.md`. Evidence in `re
 - Everything under “New on 2026-12-30” has not run on a phone or in a car. The iPhone app had never been built with Xcode with these changes before CI; its logic tests ran on Linux, without the views.
 - 2026-12-29, the owner: the Android app is fully tested in everyday use, including battery, TalkBack, Google sign-in, AI and TomTom with real keys; the iPhone app only a little so far.
 - Tried on an Android 16 emulator on 2026-12-27 (Dénia, made-up fixes): point, saving, parking, places in view, compass with a turned sensor, a drive with missed turns, turns ahead, and the car's map surface in the debug gallery (`car-map`, `car-map-off`, `car-map-routes`, 160 dpi). The emulator's own GL translator draws no map symbols, also with older versions; ANGLE does (`settings put global angle_gl_driver_selection_pkgs`).
-- The new voice phrases and the choice of system voices by ear. The texts in the seven languages besides English, German and Spanish have not been read by a native speaker.
+- The new voice phrases and the choice of system voices by ear.
 - Google Takeout files were tested with made-up ones in Google's format, not with a real export.
 - SCT, Bison Futé and the DGT's camera list have been read with real answers of 2026-12-27, not on a drive. The exact terms of the SCT feed are only known from the Generalitat's general open data page.
 - Closed parks: routes were compared on real map data of Hamburg, Dénia, Barcelona and Alicante at noon and at night; no gate has been looked at on site.

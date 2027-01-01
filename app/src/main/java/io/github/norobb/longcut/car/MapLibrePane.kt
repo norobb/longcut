@@ -84,7 +84,10 @@ import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.Style
 import org.maplibre.android.style.sources.GeoJsonSource
 
-/** Dieselbe Karte wie auf dem Handy: gleicher Stil, gleiche Quellen, and the same movement between the fixes ([Glide], [FollowLogic], [Lens]). */
+/**
+ * The same map as on the phone: same style, same sources, and the same movement between the fixes ([Glide],
+ * [FollowLogic], [Lens]).
+ */
 class MapLibrePane(private val ctx: Context, private val dpi: Float = ctx.resources.displayMetrics.density) : MapPane {
     private val scope = MainScope()
     private val app = ctx.applicationContext as App
@@ -102,7 +105,7 @@ class MapLibrePane(private val ctx: Context, private val dpi: Float = ctx.resour
     /** The vehicle image the style holds. */
     private var vehicle: Pair<Vehicle, VehicleColour>? = null
     private var look: VehicleLook? = null
-    /** So lange bleibt die Karte, wo sie von Hand hingeschoben wurde. */
+    /** This long the map stays where it was moved by hand. */
     private var heldUntil = 0L
 
     private val glide = Glide()
@@ -122,7 +125,7 @@ class MapLibrePane(private val ctx: Context, private val dpi: Float = ctx.resour
     private val waiting = LinkedHashMap<String, () -> String>()
     private var writing: Job? = null
 
-    // TextureView: Eine SurfaceView bliebe auf einem virtuellen Display leer.
+    // TextureView: a SurfaceView would stay empty on a virtual display.
     private val mapView = MapView(ctx, MapLibreMapOptions.createFromAttributes(ctx).textureMode(true))
     private val credit = TextView(ctx).apply {
         setText(R.string.map_credit)
@@ -319,7 +322,7 @@ class MapLibrePane(private val ctx: Context, private val dpi: Float = ctx.resour
         if (places.isNotEmpty()) return
         if (g != null) {
             val look = lens.next(shot ?: return, pose.heading, set.headingUp, false, now)
-            // Der Standort liegt im unteren Drittel des freien Ausschnitts.
+            // The location lies in the lower third of the free part of the view.
             // North up, the way may lead anywhere: then it stays in the middle.
             val c = CameraPosition.Builder().target(LatLng(pose.at[0], pose.at[1])).tilt(look.tilt).bearing(look.bearing).padding(insets(if (set.headingUp) area.height() / 3.0 else 0.0))
             look.zoom?.let(c::zoom)

@@ -23,7 +23,7 @@ internal data class VoiceInfo(
 
 private val WORD = Regex("[a-z]+")
 
-/** Android nennt kein Geschlecht; nur manche Stimmen verraten es im Namen oder in den Merkmalen. */
+/** Android states no gender; only some voices reveal it in their name or features. */
 internal fun genderOf(v: VoiceInfo): Gender? {
     val words = (v.features + v.name).flatMap { WORD.findAll(it.lowercase()).map { m -> m.value }.toList() }
     return when {
@@ -39,8 +39,8 @@ internal fun offlineVoices(all: Collection<VoiceInfo>, locale: Locale): List<Voi
     .sortedWith(compareBy<VoiceInfo> { it.locale.country != locale.country }.thenByDescending { it.quality }.thenBy { it.name })
 
 /**
- * Beste installierte Offline-Stimme: Geschlecht vor Land, Land vor Güte. A tinny voice (below normal quality) only where
- * there is no other; [wanted] is the one picked by hand, as long as it is there.
+ * Best installed offline voice: gender before country, country before quality. A tinny voice (below normal quality)
+ * only where there is no other; [wanted] is the one picked by hand, as long as it is there.
  */
 internal fun pickVoice(all: Collection<VoiceInfo>, locale: Locale, gender: Gender, wanted: String? = null): VoiceInfo? = offlineVoices(all, locale).let { mine ->
     mine.firstOrNull { it.name == wanted } ?: mine.minWithOrNull(
@@ -122,15 +122,15 @@ internal class SystemTts(
     }
 
     private fun choose(locale: Locale): Boolean {
-        // Manche Engines werfen hier, solange Sprachdaten fehlen.
+        // Some engines throw here as long as voice data is missing.
         val all = runCatching { tts.voices.orEmpty() }.getOrDefault(emptySet())
         val info = all.map { VoiceInfo(it.name, it.locale, it.quality, it.latency, it.isNetworkConnectionRequired, it.features.orEmpty()) }
         val best = pickVoice(info, locale, gender(), wanted())
         return when {
             best != null -> tts.setVoice(all.first { it.name == best.name }) == TextToSpeech.SUCCESS
-            // Nur Netzstimmen: lieber nichts von hier als eine Verbindung nach außen.
+            // Only network voices: better nothing from here than a connection to the outside.
             info.any { it.locale.language == locale.language } -> false
-            // Manche Engines nennen keine Stimmen.
+            // Some engines name no voices.
             else -> tts.setLanguage(locale) >= TextToSpeech.LANG_AVAILABLE
         }
     }

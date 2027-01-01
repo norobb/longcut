@@ -217,7 +217,7 @@ suspend fun App.ask(s: GuideState, from: LatLon, kind: Kind?, via: List<LatLon>?
 
 fun App.taste(s: Session) = store.settings().let { it.copy(likes = it.likes + s.likes) }.taste
 
-/** Die Zwischenziele, die noch vor einem liegen. */
+/** The stops that still lie ahead. */
 fun openVias(s: Session) = remainingVias(s.route.line, s.via, s.state?.m ?: 0.0)
 
 /** The ways one could still take from here. Empty for round trips and shared routes, which are not to be swapped. */

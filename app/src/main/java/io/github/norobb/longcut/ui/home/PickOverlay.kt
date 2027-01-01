@@ -48,7 +48,7 @@ import io.github.norobb.longcut.ui.sign.PlainButton
 import io.github.norobb.longcut.ui.sign.hardShadow
 import kotlinx.coroutines.launch
 
-/** Ein gemerkter Ort wird auf der Karte gewählt: Gebäude antippen, dann merken. */
+/** A saved place is chosen on the map: tap a building, then save. */
 @Composable
 fun PickOverlay(m: AppModel, map: MapState, spot: Spot, at: LatLon?) {
     val name = stringResource(spot.label)
@@ -57,10 +57,10 @@ fun PickOverlay(m: AppModel, map: MapState, spot: Spot, at: LatLon?) {
     val keyboard = LocalSoftwareKeyboardController.current
     BackHandler { m.picking = null }
     LaunchedEffect(Unit) {
-        // Von der Suche her steht die Tastatur sonst weiter vor der Karte.
+        // Coming from the search, the keyboard would otherwise stay in front of the map.
         keyboard?.hide()
         map.inset = intArrayOf(0, 0, 0, 0)
-        // Nah genug, dass Gebäude gezeichnet sind.
+        // Close enough for buildings to be drawn.
         (m.store.spots()[spot]?.at ?: m.here?.at ?: map.center)?.let { map.go(it, 17.0, tilt = 0.0) }
     }
     val res = LocalResources.current
@@ -84,7 +84,7 @@ fun PickOverlay(m: AppModel, map: MapState, spot: Spot, at: LatLon?) {
                 .padding(12.dp).then(frame).padding(16.dp).semantics { liveRegion = LiveRegionMode.Polite },
             style = MaterialTheme.typography.titleMedium,
         )
-        // Über dem Kartennachweis.
+        // Above the map attribution.
         Column(Modifier.align(Alignment.BottomCenter).padding(start = 12.dp, end = 12.dp, bottom = 48.dp)) {
             Column(frame.padding(8.dp), Arrangement.spacedBy(8.dp)) {
                 chosen?.takeIf { at != null }?.let { h ->

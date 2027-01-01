@@ -36,7 +36,7 @@ import io.github.norobb.longcut.ui.LongcutTheme
 
 typealias Shots = Map<String, @Composable () -> Unit>
 
-/** Nur Debug: zeigt jeden Bildschirm mit festem Zustand. Aufruf über bin/shoot.sh: `id`, `dark`, `font`, `land`. */
+/** Debug only: shows every screen with a fixed state. Invoked via bin/shoot.sh: `id`, `dark`, `font`, `land`. */
 class GalleryActivity : ComponentActivity() {
     private var shown by mutableStateOf<Intent?>(null)
 
@@ -72,7 +72,7 @@ class GalleryActivity : ComponentActivity() {
     }
 }
 
-/** Karte mit Beispielroute als Hintergrund für Bildschirme, die über der Karte liegen. */
+/** Map with a sample route as background for screens that sit on top of the map. */
 @Composable
 fun MapBackdrop(routes: List<Route> = emptyList(), picked: Int = 0, from: Double = 0.0, me: Me? = null, marks: List<Mark>? = null, state: MapState = remember { MapState(listOf(38.8405, 0.1085), 13.6) }, online: Boolean = false, content: @Composable () -> Unit) {
     val ctx = LocalContext.current

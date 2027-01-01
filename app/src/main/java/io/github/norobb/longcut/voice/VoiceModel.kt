@@ -10,8 +10,8 @@ import org.apache.commons.compress.archivers.tar.TarArchiveInputStream
 import org.apache.commons.compress.compressors.bzip2.BZip2CompressorInputStream
 
 /**
- * Das Modell der natürlichen Stimme: Supertonic 3 (Supertone Inc., OpenRAIL-M), int8 aus sherpa-onnx.
- * Laden nur auf Tipp, und vorher `assets/licenses/Supertonic-NOTICE.txt` zeigen.
+ * The model of the natural voice: Supertonic 3 (Supertone Inc., OpenRAIL-M), int8 from sherpa-onnx.
+ * Download only on tap, and show `assets/licenses/Supertonic-NOTICE.txt` first.
  */
 object VoiceModel {
     private const val NAME = "sherpa-onnx-supertonic-3-tts-int8-2026-05-11"
@@ -34,7 +34,7 @@ object VoiceModel {
         File(root, "voice").deleteRecursively()
     }
 
-    /** `root` ist `filesDir`. Nach Abbruch setzt der nächste Aufruf fort. Wirft [RegionException]. */
+    /** `root` is `filesDir`. After an abort the next call resumes. Throws [RegionException]. */
     fun download(root: File, check: () -> Unit = {}, progress: (done: Long, total: Long) -> Unit = { _, _ -> }) =
         download(root, URL, DOWNLOAD_BYTES, SHA256, { root.usableSpace }, check, progress)
 
@@ -72,7 +72,7 @@ object VoiceModel {
         }
     }
 
-    /** Nur die bekannten Namen, ohne Pfade aus dem Archiv. */
+    /** Only the known names, without paths from the archive. */
     private fun unpack(archive: File, into: File, check: () -> Unit) {
         TarArchiveInputStream(BZip2CompressorInputStream(archive.inputStream().buffered())).use { tar ->
             generateSequence { tar.nextEntry }.forEach { entry ->

@@ -12,7 +12,7 @@ import io.github.norobb.longcut.data.Volume
 
 private const val BOOST_MB = 800
 
-/** Natürliche Stimme, wo das Modell geladen ist und rechtzeitig fertig wird, sonst die des Systems. */
+/** Natural voice where the model is loaded and finishes in time, otherwise that of the system. */
 fun createVoice(ctx: Context, settings: () -> Settings): Voice {
     val app = ctx.applicationContext
     val audio = app.getSystemService(AudioManager::class.java)
@@ -35,7 +35,7 @@ fun createVoice(ctx: Context, settings: () -> Settings): Voice {
                 audio.requestAudioFocus(focus)
             } else audio.abandonAudioFocusRequest(focus)
         },
-        // Während eines Anrufs (auch VoIP) nur, wenn es so gewollt ist.
+        // During a call (VoIP too) only if that is wanted.
         allowed = { settings().speakInCalls || audio.mode == AudioManager.MODE_NORMAL },
         released = { boost?.release() },
         later = { ms, then -> main.postDelayed(then, ms) },

@@ -42,7 +42,7 @@ internal val defaultHttp = LiveHttp { url, headers ->
 
 private class TooLargeException : IOException()
 
-/** Bricht ab, sobald mehr als [max] Bytes kommen oder das Lesen insgesamt zu lange dauert. */
+/** Aborts as soon as more than [max] bytes arrive or reading takes too long overall. */
 private class BoundedStream(input: InputStream, private val max: Long) : FilterInputStream(input) {
     private var count = 0L
     private val deadline = System.nanoTime() + 45_000_000_000L
@@ -57,7 +57,7 @@ private class BoundedStream(input: InputStream, private val max: Long) : FilterI
     override fun read(b: ByteArray, off: Int, len: Int): Int = super.read(b, off, len).also { if (it > 0) counted(it) }
 }
 
-/** Packt gzip am Inhalt erkannt aus; die Grenze gilt vor und nach dem Entpacken. */
+/** Unpacks gzip, detected by content; the limit applies before and after unpacking. */
 private fun unpacked(body: InputStream, maxBytes: Long): InputStream {
     val input = PushbackInputStream(BoundedStream(body, maxBytes), 2)
     val magic = ByteArray(2)
@@ -82,7 +82,7 @@ abstract class HttpLiveSource(
 
     final override fun covers(bbox: BBox) = area == null || area.intersects(bbox)
 
-    /** Jede innere Liste wird nacheinander geladen, die Listen nebeneinander. */
+    /** Each inner list is loaded one after the other, the lists side by side. */
     protected abstract fun urls(bbox: BBox): List<List<String>>
     protected abstract fun parse(url: String, input: InputStream): List<LiveEvent>
     protected open fun requestHeaders() = emptyMap<String, String>()
@@ -107,7 +107,7 @@ abstract class HttpLiveSource(
         }
     }
 
-    // Gründe bleiben eine Aufzählung: Ausnahmetexte könnten die URL oder den Schlüssel enthalten.
+    // Reasons stay an enum: exception texts could contain the URL or the key.
     private fun load(url: String): Cached = try {
         val saved = cache[url]
         val now = clock()
@@ -144,7 +144,7 @@ abstract class HttpLiveSource(
                 else -> throw Failed(SourceFailure.Http)
             }
         }
-        // shortcut: bei wechselnden Ausschnitten wird alles verworfen; LRU, falls das je stört.
+        // shortcut: changing map views discard everything; LRU if that ever matters.
         if (cache.size >= 32) cache.clear()
         cache[url] = fresh
         return fresh

@@ -9,7 +9,7 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class GeoTest {
-    // Gerade nach Norden, je Schritt gut 111 m.
+    // Straight north, a good 111 m per step.
     private val line = (0..4).map { listOf(38.84 + it * 0.001, 0.1) }
     private val at = running(line)
     private fun seg(i: Int, b: Int) = Seg(i, b, 0.0, 0.0, f = List(12) { 0 })
@@ -116,7 +116,7 @@ class GeoTest {
 
     @Test fun abschnitteUndFortschritt() {
         assertEquals(listOf("main" to 20, "main" to 90), features(MapRoute(route, true)))
-        // Erscheinen: erst 100 m gezeichnet. Führung: 300 m gegangen.
+        // Appearing: only 100 m drawn so far. Guidance: 300 m walked.
         assertEquals(listOf("main" to 20), features(MapRoute(route, true, to = 100.0)))
         assertEquals(listOf("main" to 90, "done" to null), features(MapRoute(route, true, from = 300.0)))
         assertEquals(listOf("other" to null), features(MapRoute(route, false)))

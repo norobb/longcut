@@ -28,7 +28,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class DriveTest {
-    // Nach Norden, etwa 2,2 km.
+    // Northwards, about 2.2 km.
     private val line = listOf(listOf(53.50, 10.0), listOf(53.51, 10.0), listOf(53.52, 10.0))
 
     private fun event(id: String, vararg at: Pair<Double, Double>, delay: Int? = null, closed: Boolean = false) = LiveEvent(
@@ -83,7 +83,7 @@ class DriveTest {
         val none = emptySet<String>()
         assertFalse(worthAsking(Ahead(299), 0, none, 600.0))
         assertTrue(worthAsking(Ahead(300), 0, none, 600.0))
-        // Lange Fahrt: erst ein Zehntel der Restzeit zählt.
+        // Long drive: it only counts from a tenth of the remaining time.
         assertFalse(worthAsking(Ahead(600), 0, none, 7200.0))
         assertFalse(worthAsking(Ahead(700), 500, none, 600.0))
         assertTrue(worthAsking(Ahead(0, setOf("a")), 0, none, 600.0))
@@ -108,7 +108,7 @@ class DriveTest {
         assertEquals(300, gain(Ahead(600), 1500.0, Ahead(), 1200.0))
         assertNull(gain(Ahead(600), 1500.0, Ahead(), 1400.0))
         assertEquals(-200, gain(Ahead(0, setOf("a")), 900.0, Ahead(), 1100.0))
-        // Ein alter Kern ignoriert die Lage und liefert denselben gesperrten Weg.
+        // An old core ignores the situation and returns the same closed way.
         assertNull(gain(Ahead(0, setOf("a")), 900.0, Ahead(0, setOf("a")), 900.0))
     }
 
@@ -175,13 +175,13 @@ class DriveTest {
         assertNull(smallImperial(Locale.CANADA))
         assertEquals(500, small(152.0, smallImperial(Locale.US)!!.first))
         assertEquals(90, small(82.0, smallImperial(Locale.UK)!!.first))
-        // Die Schilder: 25, 40, 55, 65, 70 mph stehen gerundet in km/h in der Karte.
+        // The signs: 25, 40, 55, 65, 70 mph are in the map rounded in km/h.
         assertEquals(listOf(25, 40, 55, 65, 70), listOf(40, 64, 89, 105, 113).map { shown(it, true) })
         assertEquals(50, shown(50, false))
     }
 
     @Test fun testDriveFollowsTheRoute() {
-        // 2,2 km in 160 s, also knapp 14 m/s nach Norden.
+        // 2.2 km in 160 s, so just under 14 m/s northwards.
         val route = Route(Kind.DIRECT, 160.0, 2224.0, 0.0, 0.0, 50.0, line, emptyList())
         val start = simulatedFix(route, 0.0, 1, 2)
         assertEquals(line.first(), start.at)

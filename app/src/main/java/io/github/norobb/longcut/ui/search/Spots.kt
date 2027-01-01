@@ -23,21 +23,21 @@ import io.github.norobb.longcut.ui.sign.PlainButton
 val Spot.label: Int
     get() = when (this) { Spot.HOME -> R.string.spot_home; Spot.WORK -> R.string.spot_work; Spot.SCHOOL -> R.string.spot_school }
 
-/** Wörter, unter denen die Suche den Ort außer seinem Namen findet, durch Leerzeichen getrennt. */
+/** Words, separated by spaces, under which the search finds the place besides its name. */
 val Spot.words: Int
     get() = when (this) { Spot.HOME -> R.string.spot_home_words; Spot.WORK -> R.string.spot_work_words; Spot.SCHOOL -> R.string.spot_school_words }
 
 val Spot.icon: Int
     get() = when (this) { Spot.HOME -> R.drawable.ic_home; Spot.WORK -> R.drawable.ic_work; Spot.SCHOOL -> R.drawable.ic_school }
 
-/** Welche gemerkten Orte die Eingabe meint: ab drei Buchstaben der Anfang eines Worts in [names]. */
+/** Which saved places the input means: from three letters on, the start of a word in [names]. */
 fun matchSpots(q: String, names: Map<Spot, String>): List<Spot> {
     val typed = q.trim().lowercase()
     if (typed.length < 3) return emptyList()
     return names.filterValues { n -> n.lowercase().split(' ').any { it.startsWith(typed) } || n.lowercase().startsWith(typed) }.keys.toList()
 }
 
-/** Festlegen, ändern oder löschen. */
+/** Set, change or delete. */
 @Composable
 fun SpotDialog(spot: Spot, set: Boolean, bySearch: () -> Unit, byMap: () -> Unit, delete: () -> Unit, close: () -> Unit) {
     AlertDialog(

@@ -11,10 +11,10 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
-/** Fotos von Wikimedia Commons und offene Bewertungen von Mangrove zu einem Ort. */
+/** Photos from Wikimedia Commons and open reviews from Mangrove for a place. */
 data class Photo(val thumb: String, val page: String, val author: String, val license: String, val match: Boolean = false)
 
-/** `rating` 0 bis 100 wie bei Mangrove. */
+/** `rating` 0 to 100 as in Mangrove. */
 data class Review(val rating: Int?, val text: String)
 
 private fun enc(s: String) = URLEncoder.encode(s, "UTF-8")
@@ -28,7 +28,7 @@ private val JsonElement?.obj get() = this as? JsonObject
 private val JsonElement?.list get() = (this as? JsonArray).orEmpty()
 private val JsonElement?.str get() = (this as? JsonPrimitive)?.takeIf { it.isString }?.content
 
-/** Nur https auf Servern der Wikimedia: die Adressen kommen aus der Antwort. */
+/** Only https on Wikimedia servers: the addresses come from the response. */
 private fun wikimedia(url: String?) = url?.takeIf { u ->
     u.startsWith("https://") && runCatching { java.net.URI(u).host }.getOrNull()?.endsWith(".wikimedia.org") == true
 }
@@ -77,12 +77,12 @@ fun parseCommons(bytes: ByteArray, name: String = ""): List<Photo> = json(bytes)
     }
     .sortedByDescending { it.match }.take(12)
 
-/** Ohne Namen: der Dienst sucht sonst wörtlich danach. Die Zuordnung macht [parseReviews]. */
+/** Without names: otherwise the service searches for them literally. [parseReviews] does the matching. */
 fun mangroveUrl(at: LatLon) = "https://api.mangrove.reviews/reviews?limit=50&sub=" + enc("geo:${at[0]},${at[1]}?u=100")
 
 private fun bare(s: String) = Normalizer.normalize(s.lowercase(Locale.ROOT), Normalizer.Form.NFD).filter { it.isLetterOrDigit() }
 
-/** Mangrove sucht nur nach Nähe: was einen anderen Namen trägt, gehört zum Nachbarn. */
+/** Mangrove searches by proximity only: what carries a different name belongs to the neighbour. */
 fun parseReviews(bytes: ByteArray, name: String): List<Review> = json(bytes)?.get("reviews").list.mapNotNull { r ->
     val p = r.obj?.get("payload").obj ?: return@mapNotNull null
     val query = p["sub"].str?.substringAfter('?', "")?.split('&')?.firstOrNull { it.startsWith("q=") }?.drop(2) ?: return@mapNotNull null
@@ -94,5 +94,5 @@ fun parseReviews(bytes: ByteArray, name: String): List<Review> = json(bytes)?.ge
     if (rating == null && text.isEmpty()) null else Review(rating, text)
 }
 
-/** Mittel in Sternen von 0 bis 5; null ohne eine Wertung. */
+/** Mean in stars from 0 to 5; null without any rating. */
 fun stars(reviews: List<Review>): Double? = reviews.mapNotNull { it.rating }.takeIf { it.isNotEmpty() }?.average()?.div(20)

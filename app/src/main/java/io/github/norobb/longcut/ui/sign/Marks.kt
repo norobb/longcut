@@ -35,7 +35,7 @@ import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 
-/** Wegzeichen einer Routenart. Die Form unterscheidet, nicht die Farbe. */
+/** Trail mark of a route type. The shape tells them apart, not the colour. */
 @Composable
 fun Blaze(kind: Kind, modifier: Modifier = Modifier, size: Dp = 22.dp, color: Color = Sign.onBlaze) {
     Canvas(modifier.size(size)) {
@@ -45,7 +45,7 @@ fun Blaze(kind: Kind, modifier: Modifier = Modifier, size: Dp = 22.dp, color: Co
             Kind.SCENIC -> diamond(color, 1f)
             Kind.BALANCED -> { bar(s * 0.2f); bar(s * 0.58f) }
             Kind.DIRECT -> bar(s * 0.39f)
-            // Rundweg: offene Raute, der Weg läuft außen herum.
+            // Round trip: open diamond, the way runs around the outside.
             Kind.ROUND -> drawPath(diamondPath(s * 0.12f), color, style = Stroke(s * 0.15f))
         }
     }
@@ -57,7 +57,7 @@ private fun DrawScope.diamondPath(inset: Float): androidx.compose.ui.graphics.Pa
 }
 private fun DrawScope.diamond(color: Color, alpha: Float) = drawPath(diamondPath(0f), color, alpha)
 
-/** Wegmarke eines Höhepunkts; ausgemalt, sobald man dort war (Kennzeichen 3). */
+/** Waymark of a highlight; filled once you have been there (signature 3). */
 @Composable
 fun HighlightMark(passed: Boolean, modifier: Modifier = Modifier, size: Dp = 20.dp) {
     val fill by animateFloatAsState(if (passed) 1f else 0f, plateSpring(), label = "Marke")
@@ -69,7 +69,7 @@ fun HighlightMark(passed: Boolean, modifier: Modifier = Modifier, size: Dp = 20.
     }
 }
 
-/** Pfosten: senkrechte Linie links hinter dem Inhalt, an dem die Schilder hängen. */
+/** Post: vertical line at the left behind the content, on which the signs hang. */
 @Composable
 fun Modifier.post(x: Dp = 26.dp, width: Dp = 8.dp): Modifier {
     val c = Sign.post
@@ -79,12 +79,12 @@ fun Modifier.post(x: Dp = 26.dp, width: Dp = 8.dp): Modifier {
     }
 }
 
-/** Schilder untereinander am Pfosten; dieser ragt oben und unten etwas heraus. */
+/** Signs below each other on the post; it sticks out a little at the top and bottom. */
 @Composable
 fun PostColumn(modifier: Modifier = Modifier, gap: Dp = 8.dp, content: @Composable ColumnScope.() -> Unit) =
     Column(modifier.post(), Arrangement.spacedBy(gap), content = content)
 
-/** Warten: drei Wegmarken leuchten nacheinander auf. Ohne Bewegung stehen sie still. */
+/** Waiting: three waymarks light up one after another. Without animation they stand still. */
 @Composable
 fun Waiting(modifier: Modifier = Modifier) {
     val t = rememberInfiniteTransition(label = "Warten").animateFloat(0f, 3f, infiniteRepeatable(tween(900, easing = LinearEasing)), label = "Marke")
@@ -102,7 +102,7 @@ fun Waiting(modifier: Modifier = Modifier) {
     }
 }
 
-/** Fortschrittsbalken; ohne [progress] wandert ein Stück hin und her. */
+/** Progress bar; without [progress] a segment moves back and forth. */
 @Composable
 fun Bar(modifier: Modifier = Modifier, progress: Float? = null) {
     val t = rememberInfiniteTransition(label = "Balken").animateFloat(0f, 1f, infiniteRepeatable(tween(1100), RepeatMode.Reverse), label = "Lage")

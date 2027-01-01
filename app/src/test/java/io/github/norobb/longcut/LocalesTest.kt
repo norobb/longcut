@@ -10,7 +10,7 @@ class LocalesTest {
     private val res = File("src/main/res")
     private val placeholder = Regex("""%(\d+\$)?[sd]""")
 
-    /** Schlüssel → Platzhalter; bei Mehrzahlen zählt jede Form für sich, damit keine abweicht. */
+    /** Key → placeholders; for plurals every form counts on its own, so that none differs. */
     private fun strings(dir: File): Map<String, Set<List<String>>> {
         val out = mutableMapOf<String, Set<List<String>>>()
         dir.listFiles { f -> f.name.startsWith("strings") }.orEmpty().forEach { file ->

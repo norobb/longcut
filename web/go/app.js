@@ -279,7 +279,7 @@ async function showPlan() {
   const last = list.find((r) => r.id === store.get('go.region'));
   // Only a position the browser hands out without asking; where you are beats where you were.
   const allowed = await navigator.permissions?.query({ name: 'geolocation' }).catch(() => null);
-  const at = allowed?.state === 'granted' ? (await position(4000).catch(() => null))?.at : null;
+  const at = allowed?.state === 'granted' ? (await position(4000, 600_000).catch(() => null))?.at : null;
   if (view !== 'plan' || g || region) return;
   const next = (at && L.regionFor(list, [at])) || last || (at && L.nearestRegion(list, at));
   if (next) return choose(next);
@@ -288,9 +288,10 @@ async function showPlan() {
   map?.show([], '');
 }
 
-const position = (timeout = 15000) => new Promise((ok, fail) => {
+// A fresh fix unless asked otherwise: a cached one may be half a street behind.
+const position = (timeout = 15000, maximumAge = 0) => new Promise((ok, fail) => {
   if (!navigator.geolocation) return fail(new Error('no geolocation'));
-  navigator.geolocation.getCurrentPosition((p) => ok(L.toFix(p)), fail, { enableHighAccuracy: true, timeout, maximumAge: 30000 });
+  navigator.geolocation.getCurrentPosition((p) => ok(L.toFix(p)), fail, { enableHighAccuracy: true, timeout, maximumAge });
 });
 
 async function nearMe() {
@@ -384,7 +385,8 @@ function mark(end) {
 }
 
 async function setEnd(end, at, name, country) {
-  cancelSearch();
+  // A position that arrives late must not wipe the suggestions for the other field.
+  if (active === end) cancelSearch();
   const item = (ends[end] = { at, country, name: name ?? t.pin });
   $(`#${end}`).value = item.name;
   mark(end);
@@ -396,6 +398,12 @@ async function setEnd(end, at, name, country) {
     if (hit?.name) $(`#${end}`).value = item.name = hit.name;
   }
   compute();
+}
+
+/** The start at the person's own position, remembered as such so that it can be renewed. */
+function setMine(at) {
+  setEnd('from', at, t.myPosition);
+  ends.from.mine = Date.now();
 }
 
 function tap(at) {
@@ -519,6 +527,15 @@ async function compute() {
   if (!ready() || (!round && !ends.to)) return;
   if (!ends.from) return needStart(token);
   $('#plan-state').textContent = t.working;
+  // "My position" is where the person is now, not where they were when they tapped it.
+  if (ends.from.mine && Date.now() - ends.from.mine > 30_000) {
+    const at = (await position(5000).catch(() => null))?.at;
+    if (token !== asked) return;
+    if (at && L.regionFor([region], [at])) {
+      Object.assign(ends.from, { at, mine: Date.now() });
+      mark('from');
+    }
+  }
   const req = { from: ends.from.at, country: ends.from.country ?? ends.to?.country, profile: profile(), taste: taste(), ...localNow() };
   try {
     const res = round
@@ -552,7 +569,7 @@ async function needStart(token) {
   $('#from-note').textContent = t.locating;
   const at = (await position().catch(() => null))?.at;
   if (token !== asked || $('#from').value) return;
-  if (at && L.regionFor([region], [at])) return setEnd('from', at, t.myPosition);
+  if (at && L.regionFor([region], [at])) return setMine(at);
   ask(at ? `${t.outside} ${t.whereStart}` : t.whereStart);
 }
 
@@ -563,7 +580,7 @@ $('#here').addEventListener('click', async () => {
   try {
     const { at } = await position();
     if (L.regionFor([region], [at])) {
-      setEnd('from', at, t.myPosition);
+      setMine(at);
       fit([at, ends.to?.at].filter(Boolean), 64);
     } else $('#plan-state').textContent = t.outside;
   } catch {

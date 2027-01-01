@@ -39,7 +39,7 @@ class ExtrasTest {
     }
 
     @Test fun theTappedBuilding() {
-        // Ein L: der Mittelwert der Ecken läge daneben, der Schwerpunkt zählt die Fläche.
+        // An L: the mean of the corners would be off it, the centroid counts the area.
         val square = listOf(listOf(38.0, 0.0), listOf(38.0, 0.001), listOf(38.001, 0.001), listOf(38.001, 0.0), listOf(38.0, 0.0))
         val c = centroid(square)
         assertEquals(38.0005, c[0], 1e-7)
@@ -50,7 +50,7 @@ class ExtrasTest {
     }
 
     @Test fun passedStopsAreNotVisitedAgain() {
-        // Hin nach Osten und zurück: das erste Ziel liegt auf dem Hinweg, das zweite am Wendepunkt.
+        // Out to the east and back: the first destination is on the way out, the second at the turning point.
         val line = (0..10).map { listOf(38.0, it * 0.001) } + (9 downTo 0).map { listOf(38.0001, it * 0.001) }
         val vias = listOf(listOf(38.0, 0.003), listOf(38.0, 0.010), listOf(38.0001, 0.002))
         assertEquals(vias, remainingVias(line, vias, 0.0))

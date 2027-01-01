@@ -39,7 +39,7 @@ import java.util.Locale
 import java.util.TimeZone
 import io.github.norobb.longcut.core.Step as RouteStep
 
-// Übersetzt den Führungszustand des Handys in die Vorlagen des Autos.
+// Translates the phone's guidance state into the car's templates.
 
 internal fun distance(m: Double, imperial: Pair<Double, Boolean>? = smallImperial(Locale.getDefault())): Distance = when {
     imperial != null && m < MILE / 10 -> Distance.create(small(m.coerceAtLeast(0.0), imperial.first).toDouble(), if (imperial.second) Distance.UNIT_FEET else Distance.UNIT_YARDS)
@@ -64,7 +64,7 @@ internal fun maneuver(ctx: CarContext, step: RouteStep): Maneuver {
         Turn.RIGHT -> Maneuver.TYPE_TURN_NORMAL_RIGHT
         Turn.SHARP_RIGHT -> Maneuver.TYPE_TURN_SHARP_RIGHT
         Turn.U_TURN -> Maneuver.TYPE_U_TURN_LEFT
-        // Rechtsverkehr. Die Art mit Ausfahrt verlangt eine Nummer. Without the angle some clusters draw "straight on".
+        // Right-hand traffic. The type with exit requires a number. Without the angle some clusters draw "straight on".
         Turn.ROUNDABOUT -> when {
             step.exit <= 0 -> Maneuver.TYPE_ROUNDABOUT_ENTER_CCW
             step.angle in 1..360 -> Maneuver.TYPE_ROUNDABOUT_ENTER_AND_EXIT_CCW_WITH_ANGLE
@@ -83,7 +83,7 @@ internal fun maneuver(ctx: CarContext, step: RouteStep): Maneuver {
 private fun carStep(ctx: CarContext, step: RouteStep) =
     Step.Builder(ctx.resources.instruction(step)).setManeuver(maneuver(ctx, step)).apply { if (step.name.isNotBlank()) setRoad(step.name) }.build()
 
-/** Null, solange es noch keinen Standort gibt. */
+/** Null while there is no location yet. */
 internal fun trip(ctx: CarContext, s: GuideState): Trip? {
     val view = s.view ?: return null
     val step = s.session.route.steps.getOrNull(view.step) ?: return null
@@ -101,7 +101,7 @@ internal fun mapButtons(ctx: CarContext, centre: Boolean = false): ActionStrip {
         .setIcon(CarIcon.Builder(IconCompat.createWithResource(ctx, icon)).build())
         .setOnClickListener { carZoom.tryEmit(factor) }.build()
     return ActionStrip.Builder()
-        // Ohne diesen Knopf reicht das Auto keine Gesten weiter.
+        // Without this button the car passes no gestures on.
         .addAction(Action.PAN).addAction(zoom(R.drawable.ic_zoom_in, 2f)).addAction(zoom(R.drawable.ic_zoom_out, 0.5f))
         .apply { if (centre) addAction(Action.Builder().setIcon(CarIcon.Builder(IconCompat.createWithResource(ctx, R.drawable.ic_locate)).build()).setOnClickListener { carCentre.tryEmit(Unit) }.build()) }
         .build()
@@ -110,7 +110,7 @@ internal fun mapButtons(ctx: CarContext, centre: Boolean = false): ActionStrip {
 private const val OFFER = 1
 private const val CAMERA = 2
 
-/** Umleitung und Blitzer als Hinweis über der Karte, auf alten Autos (API unter 5) als kurze Meldung. */
+/** Detour and speed camera as an alert over the map, on old cars (API below 5) as a short message. */
 internal class CarAlerts(private val ctx: CarContext) {
     private var offer: Offer? = null
     private var camera: String? = null

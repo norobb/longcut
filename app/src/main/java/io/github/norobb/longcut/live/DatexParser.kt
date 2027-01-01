@@ -9,13 +9,13 @@ import org.xml.sax.InputSource
 import org.xml.sax.SAXException
 import org.xml.sax.ext.DefaultHandler2
 
-/** DATEX II als Strom, Meldung für Meldung. SAX, weil es auf dem Gerät und unter JUnit dasselbe ist. */
+/** DATEX II as a stream, record by record. SAX, because it is the same on the device and under JUnit. */
 internal fun parseDatex(input: InputStream, source: String): List<LiveEvent> {
     val handler = DatexHandler(source)
     val parser = SAXParserFactory.newInstance().apply { isNamespaceAware = true }.newSAXParser()
     parser.setProperty("http://xml.org/sax/properties/lexical-handler", handler)
     parser.parse(input, handler)
-    // Ein fremdes oder leeres Dokument darf nicht als freie Fahrt gelten.
+    // A foreign or empty document must not count as clear traffic.
     if (!handler.datex) throw SAXException("kein DATEX")
     return handler.events
 }
@@ -57,7 +57,7 @@ private class DatexHandler(private val source: String) : DefaultHandler2() {
     private var comment = false
     private var atStart = false
 
-    // Ohne DTD gibt es keine Entitäten, weder fremde noch sich selbst aufblähende.
+    // Without a DTD there are no entities, neither external nor self-expanding ones.
     override fun startDTD(name: String?, publicId: String?, systemId: String?): Unit = throw SAXException("DTD")
     override fun resolveEntity(publicId: String?, systemId: String?) = InputSource("".reader())
 
@@ -70,7 +70,7 @@ private class DatexHandler(private val source: String) : DefaultHandler2() {
                 record = Record(attributes.getValue("id").orEmpty(), type.substringAfter(':'))
             }
             "generalPublicComment" -> comment = true
-            // In TPEG-Strecken steht „to“ vor „from“.
+            // In TPEG stretches „to“ comes before „from“.
             "from" -> atStart = true
         }
     }

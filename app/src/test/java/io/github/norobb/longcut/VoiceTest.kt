@@ -34,7 +34,7 @@ import org.junit.rules.TemporaryFolder
 class VoiceTest {
     @get:Rule val tmp = TemporaryFolder()
 
-    /** Statt Ton: was gesprochen würde, landet im Protokoll. */
+    /** Instead of sound: what would be spoken ends up in the log. */
     private val log = mutableListOf<String>()
     private var end: (() -> Unit)? = null
     private var systemWorks = true

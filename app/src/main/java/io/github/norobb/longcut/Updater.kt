@@ -34,7 +34,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** NET: GitHub nicht erreichbar. BAD: Datei passt nicht. OLDER: lower versionCode. INSTALL: Android hat abgelehnt. */
+/** NET: GitHub not reachable. BAD: file does not fit. OLDER: lower versionCode. INSTALL: Android refused. */
 enum class UpdateError { NET, BAD, OLDER, INSTALL }
 
 sealed interface UpdateState {
@@ -55,7 +55,7 @@ sealed interface UpdateState {
 
 private const val DAY_MS = 24 * 3600_000L
 
-/** Sucht, lädt und prüft neue Fassungen. Installiert wird nur auf einen Tipp und nie während einer Führung. */
+/** Looks for, downloads and verifies new versions. Installs only on a tap and never during guidance. */
 class Updater(private val app: Context) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val dir = File(app.cacheDir, "update")
@@ -64,7 +64,7 @@ class Updater(private val app: Context) {
 
     var state by mutableStateOf<UpdateState>(UpdateState.Idle)
         private set
-    /** „Später“: bis zum nächsten Start nicht mehr melden. */
+    /** „Später“: do not report again until the next start. */
     var dismissed by mutableStateOf(false)
 
     /** The installed app, copied for the installer (see [enableForCar]); large, so gone at the next start. */
@@ -75,10 +75,10 @@ class Updater(private val app: Context) {
     }
 
     private fun apk(r: Release) = File(dir, "${r.sha256}.apk")
-    /** Gemerkt, damit eine unpassende Ausgabe nicht bei jedem Start erneut geladen wird. */
+    /** Remembered, so an unsuitable release is not downloaded again on every start. */
     private fun bad(r: Release) = File(dir, "${r.sha256}.bad")
 
-    /** `manual` = auf Tipp; sonst höchstens einmal am Tag und nur mit eingeschaltetem „automatisch“. */
+    /** `manual` = on tap; otherwise at most once a day and only with „automatisch“ switched on. */
     fun check(manual: Boolean, settings: Settings) {
         // Play updates the app itself; without a check nothing else here can be reached.
         if (BuildConfig.PLAY) return
@@ -91,7 +91,7 @@ class Updater(private val app: Context) {
         if (manual) { dismissed = false; state = UpdateState.Checking }
         scope.launch {
             dir.mkdirs()
-            /** Die letzte Antwort; ihr Alter sagt, wann zuletzt gefragt wurde. */
+            /** The last response; its age tells when the last query was. */
             fun answer(name: String, url: String): ByteArray {
                 val cache = File(dir, name)
                 val age = System.currentTimeMillis() - cache.lastModified()
@@ -109,7 +109,7 @@ class Updater(private val app: Context) {
             }
             if (mine != turn) return@launch
             val release = parseRelease(released, built, want, INSTALLED)
-            // Alte Pakete wegräumen.
+            // Clear away old packages.
             dir.listFiles()?.filter { it.extension != "json" && it.nameWithoutExtension != release?.sha256 }?.forEach { it.delete() }
             state = when {
                 release == null -> if (waitsForRelease(release, want, INSTALLED)) UpdateState.NextRelease else UpdateState.Current
@@ -153,7 +153,7 @@ class Updater(private val app: Context) {
         }
     }
 
-    /** Dieselbe App und dasselbe Zertifikat wie installiert, und eine Nummer, die Android nimmt; null = passt. */
+    /** Same app and same certificate as installed, and a number Android accepts; null = fits. */
     private fun misfit(f: File, sameCode: Boolean): UpdateError? {
         @Suppress("DEPRECATION")
         val flags = PackageManager.GET_SIGNING_CERTIFICATES or PackageManager.GET_SIGNATURES
@@ -187,7 +187,7 @@ class Updater(private val app: Context) {
                         apk(r).inputStream().use { it.copyTo(out) }
                         session.fsync(out)
                     }
-                    // Veränderlich, weil das System den Stand hineinschreibt; das Ziel steht fest.
+                    // Mutable, because the system writes the status into it; the target is fixed.
                     val mutable = if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0
                     val done = PendingIntent.getBroadcast(app, id, Intent(app, UpdateReceiver::class.java), PendingIntent.FLAG_UPDATE_CURRENT or mutable)
                     session.commit(done.intentSender)
@@ -230,7 +230,7 @@ class Updater(private val app: Context) {
     }
 }
 
-/** Antwort des Paket-Installers: nachfragen lassen oder den Fehler zeigen. */
+/** Response of the package installer: let it ask for confirmation or show the error. */
 class UpdateReceiver : BroadcastReceiver() {
     override fun onReceive(ctx: Context, i: Intent) {
         when (i.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)) {

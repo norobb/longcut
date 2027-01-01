@@ -132,7 +132,7 @@ private class Pane(ctx: Context) : MapPane {
     override fun close() { closed = true }
 }
 
-/** Die App startet MapLibre; dessen native Bibliothek gibt es in der JVM nicht. */
+/** The app starts MapLibre; its native library does not exist in the JVM. */
 @Implements(MapLibre::class)
 class NoMapLibre {
     companion object {
@@ -157,7 +157,7 @@ class CarTest {
 
     private fun connect(intent: Intent = Intent()): SessionController {
         session = LongcutCarSession(trips) { Pane(it).also(panes::add) }
-        // Die Bildschirme hängen am CarContext; dessen Lebenszyklus schiebt SessionController nicht mit.
+        // The screens hang on the CarContext; SessionController does not move its lifecycle along.
         car.lifecycleOwner.registry.currentState = Lifecycle.State.RESUMED
         controller = SessionController(session, car, intent).moveToState(Lifecycle.State.RESUMED)
         idle()
@@ -169,7 +169,7 @@ class CarTest {
 
     @Before fun setUp() {
         shadowOf(app).grantPermissions(Manifest.permission.ACCESS_FINE_LOCATION)
-        // Macht sonst der Handschlag mit dem Host.
+        // Otherwise done by the handshake with the host.
         car.updateHandshakeInfo(androidx.car.app.HandshakeInfo("test", 5))
         Guide.state.value = null
         Guide.finished.value = null
@@ -596,7 +596,7 @@ class CarTest {
         Guide.state.value = Guide.state.value!!.copy(view = NavView(HERE, 0.0, step = 0, stepDistM = 40.0, leftM = 1500.0, leftS = 600.0))
         idle()
         val info = (template() as NavigationTemplate).navigationInfo as RoutingInfo
-        // Robolectric läuft als en-US, also in Fuß.
+        // Robolectric runs as en-US, so in feet.
         assertEquals(130.0, info.currentDistance!!.displayDistance, 0.0)
         assertEquals(Maneuver.TYPE_TURN_NORMAL_LEFT, info.currentStep!!.maneuver!!.type)
         assertEquals(PLACE.name, navigation.tripsSent.last().destinations.single().name.toString())
@@ -642,7 +642,7 @@ class CarTest {
         val camera = CameraPoint("a", 500.0, 50, CameraKind.Fixed, CameraDirection.Both)
         val far = CameraAlert(camera, 300.0, AlertStage.Early, speeding = false, playTone = false)
         val shown = car.getCarService(androidx.car.app.testing.TestAppManager::class.java)
-        // Stufe 8 nimmt den Hinweis des Autos, Stufe 4 kennt nur die kurze Meldung.
+        // Level 8 takes the car's alert, level 4 only knows the short message.
         for (level in listOf(8, 4)) {
             car.updateHandshakeInfo(androidx.car.app.HandshakeInfo("test", level))
             shown.reset()

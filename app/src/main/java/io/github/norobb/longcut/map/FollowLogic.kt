@@ -5,8 +5,8 @@ import kotlin.math.cos
 import kotlin.math.log2
 
 /**
- * `slow` und `fast` sind die Zoomstufen im Stehen und bei `top` m/s. `near` ist der kürzeste Abstand,
- * ab dem die Kamera auf eine Abbiegung schaut; `turn` die Richtungsänderung, unter der die Karte nicht dreht.
+ * `slow` and `fast` are the zoom levels when standing and at `top` m/s. `near` is the shortest distance
+ * from which the camera looks at a turn; `turn` the change of direction below which the map does not rotate.
  */
 enum class Travel(val slow: Double, val fast: Double, val top: Double, val tilt: Double, val near: Double, val turn: Double) {
     FOOT(17.4, 17.4, 2.0, 30.0, 25.0, 15.0),
@@ -17,23 +17,23 @@ enum class Travel(val slow: Double, val fast: Double, val top: Double, val tilt:
 /** `zooms` false: leave the zoom as it is, it is the driver's. */
 data class Shot(val zoom: Double, val tilt: Double, val bearing: Double, val overview: Boolean, val zooms: Boolean = true)
 
-/** So viele Sekunden vor der Abbiegung wechselt die Kamera in die Draufsicht. */
+/** This many seconds before the turn the camera switches to the top-down view. */
 private const val LEAD_S = 9.0
 private const val STANDING = 0.7
-/** Meter je dp bei Zoom 0 am Äquator, MapLibre mit 512er-Kacheln. */
+/** Metres per dp at zoom 0 at the equator, MapLibre with 512 tiles. */
 private const val METERS_PER_DP = 78_271.5
 
-/** Kamera beim Mitführen. Behält Tempo, Blick und Zustand, damit GPS-Rauschen nichts zittern lässt. */
+/** Camera while following. Keeps speed, view and state so that GPS noise makes nothing jitter. */
 class FollowLogic {
     private var speed = 0.0
     private var last: Shot? = null
     private var step = -1
-    /** Abstand, bei dem die Draufsicht begann; 0 = normale Fahrt. */
+    /** Distance at which the top-down view began; 0 = normal driving. */
     private var since = 0.0
 
     /**
-     * `turnM` ist der Weg bis zur Abbiegung `step`, null ohne eine, auf die man schauen müsste.
-     * `aheadDp` ist die freie Höhe über der eigenen Position.
+     * `turnM` is the way to the turn `step`, null without one that needs looking at.
+     * `aheadDp` is the free height above the own position.
      */
     fun next(
         travel: Travel, rawSpeed: Double?, heading: Double, turnM: Double?, step: Int, aheadDp: Double, lat: Double,
@@ -45,7 +45,7 @@ class FollowLogic {
         val window = maxOf(speed * LEAD_S, travel.near)
         if (step != this.step || turnM == null) since = 0.0
         this.step = step
-        // Einmal oben, bleibt sie dort: beim Bremsen schrumpft das Fenster, und am Rand springt die Entfernung.
+        // Once on top, it stays there: braking shrinks the window, and at the edge the distance jumps.
         if (turnM != null) since = if (since > 0) since.takeIf { turnM <= it * 1.5 } ?: 0.0 else turnM.coerceAtLeast(travel.near).takeIf { turnM <= window } ?: 0.0
         val top = since > 0
 
@@ -57,7 +57,7 @@ class FollowLogic {
         }
         val old = last
         if (old != null && old.overview == top) {
-            // Auf dem Weg zur Abbiegung nur näher heran, sonst pumpt das Bild.
+            // On the way to the turn only move closer, otherwise the picture pumps.
             if (top) zoom = maxOf(zoom, old.zoom)
             if (abs(zoom - old.zoom) < 0.2) zoom = old.zoom
         }

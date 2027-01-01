@@ -39,12 +39,12 @@ data class BBox(val south: Double, val west: Double, val north: Double, val east
         require(south <= north && west <= east)
     }
 
-    /** Nach außen auf 0,1 Grad; genauer verlässt der Ausschnitt das Gerät nicht. */
+    /** Outward to 0.1 degrees; the view never leaves the device more precisely than that. */
     fun rounded() = BBox(floor(south * 10) / 10, floor(west * 10) / 10, ceil(north * 10) / 10, ceil(east * 10) / 10)
 
     fun intersects(other: BBox) = south <= other.north && north >= other.south && west <= other.east && east >= other.west
 
-    /** Über das umschließende Rechteck, damit auch Linien zählen, die nur hindurchlaufen. */
+    /** Via the bounding box, so that lines which only pass through count too. */
     fun touches(line: List<LatLon>) = line.isNotEmpty() && intersects(
         BBox(line.minOf { it[0] }, line.minOf { it[1] }, line.maxOf { it[0] }, line.maxOf { it[1] }),
     )
@@ -66,7 +66,7 @@ interface LiveSource {
 data class SourceState(val updated: Instant? = null, val failure: SourceFailure? = null)
 data class LiveState(val events: List<LiveEvent> = emptyList(), val sources: Map<String, SourceState> = emptyMap())
 
-/** Die Reihenfolge der Quellen ist ihr Rang: bei Doppelten bleibt die Meldung der früheren. */
+/** The order of the sources is their rank: for duplicates the report of the earlier one stays. */
 class LiveRepository(private val sources: List<LiveSource>) {
     private val mutable = MutableStateFlow(LiveState())
     val state: StateFlow<LiveState> = mutable.asStateFlow()
@@ -84,7 +84,7 @@ class LiveRepository(private val sources: List<LiveSource>) {
         for ((source, result) in results) {
             val found = when (result) {
                 is FetchResult.Data -> result.events.also { states[source.id] = SourceState(result.at) }
-                // Lieber der alte Stand mit Fehlerhinweis als eine plötzlich freie Straße.
+                // Better the old state with an error note than a suddenly clear road.
                 is FetchResult.Failure -> {
                     states[source.id] = SourceState(before.sources[source.id]?.updated, result.reason)
                     before.events.filter { it.source == source.id && bbox.rounded().touches(it.line) }

@@ -2,7 +2,7 @@ package io.github.norobb.longcut.core
 
 import androidx.annotation.Keep
 
-/** Rust-Kern (`jni/`). Vertrag in docs/ARCHITECTURE.md. */
+/** Rust core (`jni/`). Contract in docs/ARCHITECTURE.md. */
 @Keep
 object Native {
     init { System.loadLibrary("longcut") }

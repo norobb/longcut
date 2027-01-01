@@ -34,7 +34,7 @@ Extents (south, west, north, east) are in `packer/regions.json`; requested regio
 Time, safety time (also applies to “Direct”) and displeasure. Dangerous roads, unlit remote ways at night and pushing have fixed surcharges that scenicness cannot offset. `avoid` (`toll`, `motorway`, `ferry`, `unpaved` = gravel, ground, sand) is a strong surcharge of the same kind, not a ban: a place only reachable that way still gets a route. The e-scooter is pushed where riding is forbidden and walking is allowed. `sac_scale` (hiking difficulty) from grade 3 is blocked.
 
 ## Rules for everyone
-- Docs, commit messages, pull request texts and new code comments are English; existing German comments stay until the code around them is touched. Identifiers are English, and as little code as necessary.
+- Docs, commit messages, pull request texts and code comments are English. Identifiers are English, and as little code as necessary.
 - No number in the docs or the app without a measurement.
 - Keep commands short: split long ones and run them in parallel or in the background, at most one heavy build at a time.
 

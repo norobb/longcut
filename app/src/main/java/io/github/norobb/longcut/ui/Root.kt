@@ -86,7 +86,7 @@ import io.github.norobb.longcut.ui.welcome.WishPage
 
 private enum class Mode { BROWSE, PICK, PLAN, GUIDE, ARRIVED }
 
-/** Karte unten, darüber die Bedienung der jeweiligen Lage und bei Bedarf eine ganze Seite. */
+/** Map at the bottom, above it the controls for the current situation and, if needed, a whole page. */
 @Composable
 fun Root(m: AppModel) {
     if (!m.settings.welcomed) return WelcomePage(m)
@@ -102,7 +102,7 @@ fun Root(m: AppModel) {
         m.picking != null -> Mode.PICK
         else -> Mode.BROWSE
     }
-    // NavDisplay behält den Inhalt einer Seite; ohne State sähe er immer die alte Lage.
+    // NavDisplay keeps a page's content; without State it would always see the old situation.
     val shownMode by rememberUpdatedState(mode)
     val reveal = rememberReveal(plan)
     val shown = guide?.session?.route ?: finished?.route ?: plan?.route
@@ -119,7 +119,7 @@ fun Root(m: AppModel) {
     val point = m.point?.takeIf { mode == Mode.BROWSE }
     // The turn one looks at ahead of time.
     val look = guide?.let { m.lookStep }?.let { shown?.steps?.getOrNull(it) }?.let { s -> shown?.line?.getOrNull(s.i) }
-    // Die Wahl auf der Karte: Mitte und Umriss des angetippten Gebäudes.
+    // The choice on the map: centre and outline of the tapped building.
     var choice by remember(m.picking) { mutableStateOf<Pair<LatLon, List<LatLon>>?>(null) }
 
     // Aerial images are dark: the status bar icons over them must be light. Space, on top of home, sets its own.
@@ -180,7 +180,7 @@ fun Root(m: AppModel) {
             onLongPress = { if (mode == Mode.BROWSE) { if (m.browsing || m.mapPlaces.isNotEmpty()) m.lookAround(it) else m.drop(it) } else if (mode == Mode.PLAN) m.goTo(it) else if (mode == Mode.PICK) choice = it to emptyList() },
             satellite = m.settings.satellite,
             vehicle = m.settings.vehicle, vehicleColour = m.settings.vehicleColour,
-            // Kein Gebäude getroffen, etwa auf dem Luftbild: dann gilt der angetippte Punkt.
+            // No building hit, for instance on the aerial image: then the tapped point counts.
             onPick = if (mode == Mode.PICK) ({ at, ring -> choice = (ring?.let(::centroid) ?: at) to ring.orEmpty() }) else null,
             picked = choice?.second.orEmpty(),
             onSpace = { if (mode == Mode.BROWSE && m.pages.size == 1) m.open(Page.Space) },
@@ -245,7 +245,7 @@ private fun TripDialogs(m: AppModel) {
     )
 }
 
-/** Vor der ersten Führung: genauen Standort erbitten, und wenn er fehlt, sagen, warum nichts startet. */
+/** Before the first guidance: ask for the precise location and, if it is missing, say why nothing starts. */
 @Composable
 private fun AskLocation(m: AppModel) {
     val ctx = LocalContext.current

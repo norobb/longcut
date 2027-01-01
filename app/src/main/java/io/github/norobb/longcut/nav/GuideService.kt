@@ -88,11 +88,11 @@ private const val CHANNEL = "guide"
 private const val STOP = "io.github.norobb.longcut.guide.STOP"
 private const val VOICE = "io.github.norobb.longcut.guide.VOICE"
 
-/** Führt auch bei ausgeschaltetem Bildschirm: Standort → Kern → [Guide.state], Ansagen, Benachrichtigung. */
+/** Guides even with the screen off: location → core → [Guide.state], announcements, notification. */
 class GuideService : Service() {
     private val scope = MainScope()
     private var job: Job? = null
-    /** Fix und Routentausch nacheinander, sonst überschreibt eine alte Antwort die neue Route. */
+    /** Fix and route swap one after the other, otherwise an old answer overwrites the new route. */
     private val nav = Mutex()
     private lateinit var announcer: Announcer
     private val app get() = application as App
@@ -106,14 +106,14 @@ class GuideService : Service() {
     private var pending: Change? = null
 
     private var regions = emptyList<Meta>()
-    /** Die Route, zu der die geladenen Blitzer gehören. */
+    /** The route the loaded speed cameras belong to. */
     private var camerasFor: Route? = null
     private var cameras = emptyList<Camera>()
     private val alerts = CameraAlerts()
     private val live get() = app.live
     private var lastTraffic = 0L
     private var lastCount = 0L
-    /** Stau und Sperrungen, nach denen schon gefragt wurde. */
+    /** Jams and closures that have already been asked about. */
     private var baselineS = 0
     private var known = emptySet<String>()
     /** What the refused offer would have saved. */
@@ -151,16 +151,16 @@ class GuideService : Service() {
             STOP_AT -> if (job != null) { intent.getDoubleArrayExtra(AT)?.toList()?.takeIf { it.size == 2 }?.let(::stopAt); return START_STICKY }
         }
         try {
-            // Muss auch dann kommen, wenn gleich wieder beendet wird.
+            // Must come even if it is ended again right away.
             startForeground(ID, notification(Guide.state.value), ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION)
         } catch (e: RuntimeException) {
-            // Aus dem Hintergrund verbietet Android Standortdienste; die App setzt beim Öffnen fort.
+            // Android forbids location services from the background; the app resumes when opened.
             Guide.state.value = null
             stopSelf()
             return START_NOT_STICKY
         }
         if (Guide.state.value != null) run()
-        // Neustart durch das System: Der Prozess ist neu, der Zustand liegt nur noch in der Session.
+        // Restart by the system: the process is new, the state only remains in the session.
         else scope.launch {
             val session = app.store.session()?.takeUnless { expired(it, System.currentTimeMillis()) }
             // Set meanwhile: whoever did that has started the service too.
@@ -198,7 +198,7 @@ class GuideService : Service() {
                 }
             }
             launch {
-                // Ton auch aus der Oberfläche: Benachrichtigung und laufende Ansage folgen.
+                // Sound from the UI as well: the notification and the running announcement follow.
                 var voice = Guide.state.value?.voice
                 Guide.state.collect { s ->
                     if (s != null && s.voice != voice) { voice = s.voice; if (!s.voice) announcer.hush() }
@@ -249,7 +249,7 @@ class GuideService : Service() {
     private suspend fun onFix(measured: Fix) {
         val fix = withCourse(measured, before)
         if (startsCourse(fix, before)) before = fix
-        // Der zuletzt bekannte Standort kann Stunden alt sein.
+        // The last known location can be hours old.
         if (SystemClock.elapsedRealtime() - fix.elapsedMs > 30_000) return
         lastFix = SystemClock.elapsedRealtime()
         nav.withLock {
@@ -280,7 +280,7 @@ class GuideService : Service() {
                 app.store.save(next.session)
                 lastSave = lastFix
             }
-            // Schwaches GPS nur beim Wechsel melden, nicht bei jedem Fix.
+            // Report weak GPS only when it changes, not on every fix.
             // Not having reached a shared route yet is not leaving it.
             val approach = old.approaching || next.approaching
             announce(view.events.filter { (it != NavEvent.WeakGps || !old.weakGps) && !(approach && (it == NavEvent.OffRoute || it == NavEvent.BackOnRoute)) }, warning)
@@ -350,7 +350,7 @@ class GuideService : Service() {
         if (!mayReroute(s.session.route.kind, s.view?.offRoute == true, pending != null, now, rerouteAfter, s.session.shared)) return
         // On a shared route but not yet recognised: walking along it does that, leading to the start would not.
         if (s.approaching && (nearest(s.session.route.line, fix.at)?.off ?: 0.0) < ON_ROUTE_M) return
-        // Ohne neue Route oder wieder auf der alten: alles bleibt, die Anzeige führt zurück.
+        // Without a new route, or back on the old one: everything stays, the display leads back.
         replace(fix, back = s.session.shared) { it.view?.offRoute == true }
     }
 
@@ -366,7 +366,7 @@ class GuideService : Service() {
         val direct = if (kind == Kind.DIRECT) null else scope.async { fresh(s, fix, Kind.DIRECT, via)?.copy(kind = kind) }
         val wish = scope.async { fresh(s, fix, kind, via) }
         val found = withTimeoutOrNull(PATIENCE_MS) { wish.await() } ?: direct?.await() ?: wish.await()
-        // Wer einmal falsch abbiegt, soll nicht plötzlich doppelt so lange unterwegs sein.
+        // Someone who takes one wrong turn should not suddenly be on the way twice as long.
         return if (found?.kind == Kind.SCENIC && tooLong(found.durS, s.view?.leftS)) {
             fresh(s, fix, Kind.BALANCED, via)?.takeIf { it.durS < found.durS }?.copy(kind = Kind.SCENIC) ?: found
         } else found
@@ -412,14 +412,17 @@ class GuideService : Service() {
         return leadBack(s, fix, to)?.let { it.first to 0.0 }
     }
 
-    /** Rechnet vom Standort neu und tauscht die Route, wenn `still` danach noch gilt. `back` = lead back to the shared route. */
+    /**
+     * Recalculates from the location and swaps the route if `still` still holds afterwards. `back` = lead back to
+     * the shared route.
+     */
     private fun replace(fix: Fix, back: Boolean = false, change: Change = Change(), still: (GuideState) -> Boolean) {
         val s = Guide.state.value ?: return
         // On the route the old way holds until the new one is there. Leading back often has nothing to offer (no map): then the
         // arrow stays instead of a "calculating" that leads nowhere.
         Guide.state.value = s.copy(rerouting = !back && s.view?.offRoute == true, offer = null)
         pending = change
-        // Kind des laufenden Jobs: stirbt mit der Führung, hält aber die Standorte nicht auf.
+        // Child of the running job: dies with the guidance but does not hold up the locations.
         scope.launch(job!!) {
             val found = withContext(Dispatchers.Default) {
                 if (back) leadBack(s, fix) else rejoined(s, fix, change)
@@ -490,7 +493,7 @@ class GuideService : Service() {
         replace(s.fix ?: return, change = (pending ?: Change()).stop(s.session, at)) { true }
     }
 
-    /** Blitzer zum aktuellen Standort. Liefert die Ansage, wenn gerade eine fällig ist. */
+    /** Speed cameras for the current location. Returns the announcement if one is due right now. */
     private fun watch(s: GuideState): Pair<String, Boolean>? {
         if (s.session.profile != Profile.CAR) return null
         val view = s.view ?: return null
@@ -520,7 +523,7 @@ class GuideService : Service() {
         return resources.cameraSentence(near, alert.distanceM, alert.camera.limitKmh, alert.speeding) to near
     }
 
-    /** Alle drei Minuten, vom Standort getaktet: ein Zeitgeber stünde bei ausgeschaltetem Bildschirm. */
+    /** Every three minutes, clocked by the location: a timer would stall with the screen off. */
     private fun traffic() {
         val s = Guide.state.value ?: return
         if (s.session.profile != Profile.CAR || !app.store.settings().liveTraffic) {
@@ -558,7 +561,7 @@ class GuideService : Service() {
         Guide.state.value = Guide.state.value?.let { it.copy(jamS = here.delayS, hereS = here.hereS, view = it.view?.withJam(here.delayS, here.hereS)) }
         if (s.offer != null && here.known.isEmpty() && here.delayS < 120) Guide.state.value = Guide.state.value?.copy(offer = null)
         val leftS = view.withJam(here.delayS, here.hereS).leftS
-        // Ein Rundweg hat kein Ziel, zu dem man anders käme.
+        // A round trip has no destination that one could reach another way.
         if (!s.session.swappable || s.offer != null) return
         val sudden = worthAsking(here, baselineS, known, leftS)
         // Roads from the net for all of a long way are hundreds of megabytes: not every few minutes, also not after a failure.
@@ -588,7 +591,7 @@ class GuideService : Service() {
         }
     }
 
-    /** Die „Jetzt“-Ansage der Abbiegung ist im Voraus bekannt; die Vorankündigung nennt eine Entfernung und nicht. */
+    /** The turn's “now” announcement is known in advance; the advance notice names a distance and is not. */
     private fun prepareTurn(step: Int) {
         val s = Guide.state.value ?: return
         if (!s.voice || warningsOnly) return
@@ -598,7 +601,7 @@ class GuideService : Service() {
     private fun announce(events: List<NavEvent>, warning: Pair<String, Boolean>? = null) {
         val s = Guide.state.value ?: return
         val list = ordered(events)
-        // Ein Muster je Standort, sonst bricht das zweite das erste ab.
+        // One pattern per location, otherwise the second cuts off the first.
         list.firstNotNullOfOrNull { e ->
             when (e) {
                 is NavEvent.TurnAhead -> s.session.route.steps.getOrNull(e.step)?.let { buzz(it.turn) }
@@ -609,7 +612,7 @@ class GuideService : Service() {
             }
         }?.let(announcer::buzz)
         if (!s.voice) return
-        // Ein Satz je Standort: die Stimme hält nur eine wartende Ansage.
+        // One sentence per location: the voice holds only one waiting announcement.
         // A new route follows at once and is announced; two sentences would only be in each other's way.
         val follows = !warningsOnly && s.session.route.kind != Kind.ROUND && !s.session.shared
         val said = list.filter { (!warningsOnly || it.warns) && !(it == NavEvent.OffRoute && follows) }.mapNotNull { resources.spoken(it, s.session.route, s.session.profile, s.fix?.speed) } + listOfNotNull(warning?.first)
@@ -708,7 +711,7 @@ class GuideService : Service() {
                     .setProgressTrackerIcon(Icon.createWithResource(this, s.session.profile.icon)),
             )
             if (l.short.isNotEmpty()) b.setShortCriticalText(l.short)
-            // Als Extra: die Methode dazu gibt es erst ab 36.1.
+            // As an extra: the method for it only exists from 36.1.
             b.addExtras(Bundle().apply { putBoolean("android.requestPromotedOngoing", !Seen.phone) })
         } else {
             b.setProgress(l.total, l.progress, s.view == null)
@@ -719,7 +722,7 @@ class GuideService : Service() {
     override fun onDestroy() {
         scope.cancel()
         announcer.close()
-        // Blockiert nur kurz und verhindert, dass es eine gleich neu gestartete Führung trifft.
+        // Blocks only briefly and keeps the stop from hitting a guidance that is restarted right after.
         runBlocking { runCatching { app.core.navStop() } }
         super.onDestroy()
     }

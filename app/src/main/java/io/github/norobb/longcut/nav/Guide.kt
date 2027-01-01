@@ -23,31 +23,31 @@ import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 
-/** Was die laufende Führung zeigt. `view` ist null, bis der erste Standort da ist. */
+/** What the running guidance shows. `view` is null until the first location is there. */
 data class GuideState(
     val session: Session,
     val view: NavView? = null,
     val voice: Boolean = true,
-    /** Neue Route wird gerade gerechnet. */
+    /** A new route is being computed. */
     val rerouting: Boolean = false,
     val weakGps: Boolean = false,
     /** No GPS, but the core goes on with the last speed (car, tunnel): turns still count. */
     val coasting: Boolean = false,
-    /** Letzter Standort, ungeglättet: neben der Route zählt er, nicht der Punkt auf der Linie. */
+    /** Last location, unsmoothed: off the route it is what counts, not the point on the line. */
     val fix: Fix? = null,
     /** The last one exact enough to say where the car stands, see [io.github.norobb.longcut.nav.sure]. */
     val sure: Fix? = null,
     /** The car has let go of the phone, but was driven on since. */
     val droveOn: Boolean = false,
-    /** Blickrichtung für Kamera und Rückweg-Pfeil in Grad. */
+    /** Heading for the camera and the way-back arrow in degrees. */
     val heading: Double = 0.0,
-    /** Nur im Auto und mit eingeschalteten Live-Daten. */
+    /** Only in the car and with live data switched on. */
     val traffic: List<LiveEvent> = emptyList(),
     /** Seconds of traffic ahead as last counted; `null` without live data. */
     val jamS: Int? = null,
     /** Part of [jamS] that is the jam one is in or just before. */
     val hereS: Int = 0,
-    /** Blitzer entlang der Route; leer, wo die Warnung aus ist. The map shows all of the region instead. */
+    /** Speed cameras along the route; empty where the warning is off. The map shows all of the region instead. */
     val cameras: List<Camera> = emptyList(),
     val alert: CameraAlert? = null,
     val offer: Offer? = null,
@@ -69,7 +69,7 @@ data class GuideState(
 /** From here on the measured point counts, not the one on the line. */
 private const val APART_M = 22.0
 
-/** Vorschlag für einen anderen Weg; gefahren wird er nur auf Zustimmung. */
+/** Suggestion for another way; it is only taken with consent. */
 data class Offer(
     val savedS: Int,
     val closed: Boolean,
@@ -78,18 +78,21 @@ data class Offer(
     val route: Route? = null,
 )
 
-/** Brücke zwischen Führungsdienst und Oberfläche: der Dienst schreibt, die Oberfläche liest. */
+/** Bridge between guidance service and UI: the service writes, the UI reads. */
 object Guide {
     val state = MutableStateFlow<GuideState?>(null)
-    /** Gerade beendeter Weg, bis Ankunft und Rückmeldung geschlossen sind. Der [io.github.norobb.longcut.data.Store] sichert ihn schon. */
+    /**
+     * Way just finished, until arrival and feedback are closed. The [io.github.norobb.longcut.data.Store] saves it
+     * already.
+     */
     val finished = MutableStateFlow<Walk?>(null)
-    /** Kamera führt mit. Die Karte setzt false, sobald sie von Hand bewegt wird. */
+    /** The camera follows. The map sets false as soon as it is moved by hand. */
     val following = MutableStateFlow(true)
     /** The car's test drive: positions come from the route, nothing is stored. */
     @Volatile var simulating = false
     private val scope = MainScope()
 
-    /** Nur aus dem Vordergrund aufrufen, sonst verweigert Android den Standortdienst. */
+    /** Only call from the foreground, otherwise Android refuses the location service. */
     fun start(ctx: Context, session: Session) {
         if (!canLocate(ctx)) return
         val store = (ctx.applicationContext as App).store
@@ -97,17 +100,17 @@ object Guide {
         following.value = true
         state.value = GuideState(session, voice = store.settings().voice)
         if (!simulating) store.save(session)
-        // Scheitert der Start, bleibt die Session liegen und `resume` versucht es beim nächsten Öffnen.
+        // If the start fails, the session stays and `resume` tries again at the next opening.
         runCatching { ctx.startForegroundService(Intent(ctx, GuideService::class.java)) }.onFailure { state.value = null }
     }
 
-    /** Beim Öffnen der App: eine unterbrochene Führung fortsetzen oder eine veraltete abschließen. */
+    /** When the app is opened: resume an interrupted guidance or close an outdated one. */
     fun resume(ctx: Context): Job = scope.launch {
         if (state.value != null) return@launch
         val session = (ctx.applicationContext as App).store.session() ?: return@launch
         // The service or another screen was quicker.
         if (state.value != null) return@launch
-        // Angekommen, aber noch da: der Rückblick ließ sich beim letzten Mal nicht speichern.
+        // Arrived but still there: the history entry could not be saved last time.
         val arrived = session.state?.arrived == true
         if (!arrived && !expired(session, System.currentTimeMillis())) start(ctx, session)
         else record(ctx, session, arrived, end = lastActive(session))
@@ -122,7 +125,7 @@ object Guide {
         return there
     }
 
-    /** Antwort auf [GuideState.offer]. */
+    /** Answer to [GuideState.offer]. */
     fun answer(ctx: Context, take: Boolean) {
         ctx.startService(Intent(ctx, GuideService::class.java).setAction(if (take) GuideService.TAKE else GuideService.KEEP))
     }

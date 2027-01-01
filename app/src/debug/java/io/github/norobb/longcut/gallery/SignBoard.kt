@@ -17,7 +17,7 @@ import io.github.norobb.longcut.ui.Sign
 import io.github.norobb.longcut.ui.icon
 import io.github.norobb.longcut.ui.sign.*
 
-/** Alle Bausteine der Designsprache auf einen Blick. */
+/** All building blocks of the design language at a glance. */
 @Composable
 fun SignBoard() {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).safeDrawingPadding().padding(20.dp), Arrangement.spacedBy(20.dp)) {

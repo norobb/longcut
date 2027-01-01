@@ -37,22 +37,22 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 
-/** Auto-Führung ohne Android: Verkehr auf der Route, Tempolimit, Blitzer. */
+/** Car guidance without Android: traffic on the route, speed limit, speed cameras. */
 
 const val TRAFFIC_MS = 180_000L
 /** How often what is left of the known traffic is counted again. */
 const val COUNT_MS = 20_000L
 internal const val COSTLY_REST_MS = 900_000L
 
-/** Ab so viel zusätzlichem Stau, in Sekunden, lohnt sich die Frage; bei langen Fahrten ein Zehntel der Restzeit. */
+/** From this much additional jam, in seconds, asking is worthwhile; on long trips a tenth of the remaining time. */
 private const val JAM_S = 300
 /** Where planning costs much, an ordinary jam is looked at once it has grown by this much. */
 private const val BIG_JAM_S = 900
 private const val GAIN_S = 120
-/** Weiter weg liegt eine Meldung nicht mehr auf der Straße der Route. */
+/** Further away than this, a report no longer lies on the road of the route. */
 private const val NEAR_M = 40.0
 
-/** Was zwischen hier und dem Ziel auf der Route liegt. */
+/** What lies on the route between here and the destination. */
 data class Ahead(
     val delayS: Int = 0, val closedIds: Set<String> = emptySet(), val accidentIds: Set<String> = emptySet(),
     /** Part of [delayS] from jams one is in or just before. */
@@ -173,7 +173,7 @@ fun ahead(events: List<LiveEvent>, route: List<LatLon>, fromM: Double): Ahead {
 /** A jam beginning this close is the one that already slows the car. */
 private const val HERE_M = 500.0
 
-/** Neue Sperrung, neuer Unfall oder deutlich mehr Stau als beim letzten Mal. */
+/** New closure, new accident or noticeably more jam than last time. */
 fun worthAsking(now: Ahead, baselineS: Int, known: Set<String>, leftS: Double) =
     (now.known - known).isNotEmpty() || now.delayS - baselineS >= max(JAM_S.toDouble(), leftS / 10)
 
@@ -184,12 +184,12 @@ fun worthAsking(now: Ahead, baselineS: Int, known: Set<String>, leftS: Double) =
 fun worthPlanning(sudden: Boolean, now: Ahead, baselineS: Int, costly: Boolean, rested: Boolean) =
     if (costly) rested && (sudden || now.delayS - baselineS >= BIG_JAM_S) else sudden || worthLooking(now)
 
-/** Ersparnis des neuen Wegs in Sekunden, oder null, wenn er nicht angeboten werden soll. */
+/** Time saved by the new way in seconds, or null if it should not be offered. */
 fun gain(current: Ahead, leftS: Double, other: Ahead, otherS: Double): Int? {
     if (other.closed) return null
     // Both durations hold the traffic already: the one left as [NavView.withJam] counts it, the other one as planned.
     val saved = (leftS - otherS).toInt()
-    // Um eine Sperrung führt man auch herum, wenn es länger dauert.
+    // A closure is also driven around when that takes longer.
     // The jam behind an accident often is not reported yet: a short detour is worth offering.
     val spares = (current.accidentIds - other.accidentIds).isNotEmpty()
     return saved.takeIf { current.closed || it >= GAIN_S || spares && it >= -DETOUR_S }
@@ -218,12 +218,12 @@ fun liveFor(events: List<LiveEvent>) = events.mapNotNull { e ->
 
 private val MOTORWAY = Regex("\\bA ?([0-9]{1,3})\\b")
 
-/** Autobahnnummern aus Namen und Wegweisern, als `A7`. */
+/** Motorway numbers from names and signposts, as `A7`. */
 fun roads(route: Route, fromStep: Int): List<String> = route.steps.drop(fromStep)
     .flatMap { MOTORWAY.findAll("${it.name} ${it.destination}").map { m -> "A" + m.groupValues[1] }.toList() }
     .distinct()
 
-/** Rechteck um den Rest der Route. */
+/** Rectangle around the rest of the route. */
 fun boxAhead(line: List<LatLon>, fromM: Double): BBox? {
     val at = running(line)
     val rest = line.filterIndexed { i, _ -> at[i] >= fromM }
@@ -233,20 +233,25 @@ fun boxAhead(line: List<LatLon>, fromM: Double): BBox? {
 
 fun limitAt(route: Route, m: Double): Speed? = route.steps.asSequence().flatMap { it.speeds }.lastOrNull { it.m <= m }
 
-/** Schilder in Meilen je Stunde: gilt am Ort, nicht für das Gerät. Setzt der Führungsdienst mit jedem Standort. */
+/**
+ * Signs in miles per hour: applies at the place, not to the device. The guidance service sets it with every location.
+ */
 @Volatile var signsMph = false
 
-/** Was angezeigt wird: die gewählte Einheit, sonst die der Schilder am Ort. */
+/** What is displayed: the chosen unit, otherwise the one of the signs at the place. */
 val mphShown get() = when (units) { Units.AUTO -> signsMph; Units.METRIC -> false; else -> true }
 
 fun shown(kmh: Int, mph: Boolean = mphShown) = if (mph) (kmh / 1.609344).roundToInt() else kmh
 
 @get:StringRes val speedUnit get() = if (mphShown) R.string.drive_speed_mph else R.string.drive_speed
 
-/** `kmh` 255 (frei) und 0 (keine Angabe) taugen nicht zum Vergleichen. */
+/** `kmh` 255 (unlimited) and 0 (not specified) are no use for comparing. */
 val Speed?.limitKmh get() = this?.kmh?.takeIf { it in 1..254 } ?: 0
 
-/** Der Kern hat schon nach Fahrtrichtung gefiltert; Abschnitte liefert er ohne Ende, also wie feste Anlagen. Listed ones know theirs. */
+/**
+ * The core has already filtered by driving direction; it delivers sections without an end, so like fixed installations.
+ * Listed ones know theirs.
+ */
 fun cameraPoints(cameras: List<Camera>) = cameras.mapNotNull { c ->
     CameraPoint(
         "${c.at}", c.m ?: return@mapNotNull null, c.kmh,
@@ -280,7 +285,7 @@ fun simulatedFix(route: Route, m: Double, t: Long, elapsedMs: Long): Fix {
     return Fix(a, 5.0, t, (route.lenM / route.durS).takeIf { it.isFinite() && it > 0 } ?: 13.9, bearing, elapsedMs)
 }
 
-/** Für die Karte. */
+/** For the map. */
 fun GuideState.mapTraffic() = traffic.map {
     Traffic(it.line, it.mark)
 }
@@ -306,8 +311,8 @@ fun limitSign(s: GuideState): LimitSign? {
 fun List<Camera>.mapCameras() = map { SpeedCamera(it.at) }
 
 /**
- * Verkehr entlang der gefundenen Wege holen und damit noch einmal planen. Null, wenn nichts stört, der Nutzer
- * Live-Verkehr nicht will oder die Quellen zu lange brauchen: Dann bleibt der erste Vorschlag.
+ * Fetch traffic along the ways found and plan again with it. Null if nothing disturbs, the user does not
+ * want live traffic or the sources take too long: then the first suggestion stays.
  */
 suspend fun App.withTraffic(profile: Profile, first: List<Route>, again: suspend (List<Live>) -> List<Route>): List<Route>? {
     if (profile != Profile.CAR || first.isEmpty() || !store.settings().liveTraffic) return null

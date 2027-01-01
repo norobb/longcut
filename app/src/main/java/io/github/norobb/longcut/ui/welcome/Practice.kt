@@ -29,10 +29,10 @@ import io.github.norobb.longcut.ui.sign.KindPlate
 
 data class Example(val kind: Kind, val durS: Double, val lenM: Double)
 
-/** Erfunden und auch so beschriftet; nur für die Übung, solange keine Region da ist. */
+/** Made up and labelled as such; only for practice while there is no region. */
 private val INVENTED = listOf(Example(Kind.SCENIC, 41 * 60.0, 2900.0), Example(Kind.BALANCED, 33 * 60.0, 2400.0), Example(Kind.DIRECT, 26 * 60.0, 1900.0))
 
-/** Echte Wege zwischen zwei öffentlichen Punkten in Dénia, falls diese Region da ist; sonst null. */
+/** Real ways between two public points in Dénia, if that region is there; otherwise null. */
 internal suspend fun examples(m: AppModel): List<Example>? {
     val s = m.settings
     return try {
@@ -49,7 +49,7 @@ private val Kind.meaning get() = when (this) {
     else -> R.string.welcome_practice_direct
 }
 
-/** Einmal wählen, so wie später auf der Karte: drei Schilder am Pfosten. */
+/** Choose once, as later on the map: three signs on the post. */
 @Composable
 internal fun PracticeStep(s: WelcomeState) {
     var picked by rememberSaveable { mutableStateOf<Kind?>(null) }
@@ -63,7 +63,7 @@ internal fun PracticeStep(s: WelcomeState) {
             KindPlate(e.kind, on, { picked = e.kind }) {
                 val name = stringResource(e.kind.label)
                 val facts = res.minutes(e.durS) + "\n" + res.distance(e.lenM)
-                // Bei großer Schrift untereinander, sonst zerbricht der Name.
+                // Below each other with a large font, otherwise the name breaks apart.
                 if (large) Column(Modifier.weight(1f)) {
                     Text(name)
                     Text(facts, style = MaterialTheme.typography.titleMedium)
