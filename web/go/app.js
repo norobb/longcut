@@ -491,7 +491,8 @@ function plates() {
 /** What the chosen way needs saying. */
 function planNote(route) {
   const pushed = profile() === 'scooter' && route.segs.reduce((m, s) => m + (s.push ? s.len_m : 0), 0) > route.len_m / 2;
-  const warn = region.online ? route.warn.map((k) => t.warn[k]) : [];
+  // Pushing is said once, in the longer sentence.
+  const warn = route.warn.filter((k) => !(pushed && k === 'push')).map((k) => t.warn[k] ?? k);
   $('#plan-state').textContent = [pushed ? t.pushed : '', ...warn].filter(Boolean).join(' ');
 }
 
