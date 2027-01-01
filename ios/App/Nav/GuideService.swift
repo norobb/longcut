@@ -472,8 +472,8 @@ private let NEVER = -1_000_000_000
         // The old way's time left, with the traffic as just counted.
         let leftS = view.withJam(here.delayS, here.hereS).leftS
         if guide.state?.offer != nil && !here.closed && here.delayS < 120 { guide.state?.offer = nil }
-        // A round trip has no destination one could reach another way.
-        if s.session.route.kind == .round || !worthAsking(here, baselineS: baselineS, knownClosed: knownClosed, leftS: leftS) { return }
+        // A round trip has no destination one could reach another way, and a shared route is not swapped for one.
+        if !s.session.swappable || !worthAsking(here, baselineS: baselineS, knownClosed: knownClosed, leftS: leftS) { return }
         let other = await fresh(with, fix)
         await RoadPlanner.shared.release()
         guard let other else { return }
