@@ -29,6 +29,7 @@ private let NEVER = -1_000_000_000
     private var cameras: [Camera] = []
     private let alerts = CameraAlerts()
     private var lastTraffic = NEVER
+    private var lastCount = NEVER
     private var lastArrival = NEVER
     /// What was last known about the destination at arrival: nothing, closing soon, shut; and for which one.
     private var told = 0
@@ -87,13 +88,14 @@ private let NEVER = -1_000_000_000
         guard let view = try? core.navFix(placeless(last, guide.now())) else { return }
         let moves = view.leftM < before.leftM
         let wasWeak = s.weakGps
-        s.view = view
+        s.view = view.withJam(s.jamS, s.hereS)
         s.coasting = moves
         if moves { s.heading = view.bearing }
         s.weakGps = wasWeak || view.events.contains { $0.e == "weak_gps" }
         guide.state = s
         if view.step != before.step { prepareTurn(view.step) }
         announce(view.events.filter { $0.e != "weak_gps" || !wasWeak })
+        count()
     }
 
     private func restart() {
@@ -130,7 +132,7 @@ private let NEVER = -1_000_000_000
         var next = old
         next.session.skippedM += jumped(old.session.profile, old.session.state, view.state, speed: fix.speed)
         next.session.state = view.state
-        next.view = view
+        next.view = view.withJam(old.jamS, old.hereS)
         next.fix = fix
         next.sure = sure(fix, old.sure)
         next.heading = moving ?? (view.offRoute ? old.heading : view.bearing)
@@ -153,6 +155,7 @@ private let NEVER = -1_000_000_000
         if view.state.arrived || view.events.contains(where: { $0.e == "arrived" }) { return guide.end(arrived: true) }
         reroute(fix)
         traffic()
+        count()
         arrival()
     }
 
@@ -167,12 +170,10 @@ private let NEVER = -1_000_000_000
         }
         lastArrival = now
         toldFor = to
-        let traffic = s.traffic, line = s.session.route.line
         let core = core, regions = regions, online = store.settings.onlineMap
         Task {
             guard let hours = await hoursOf(core, to, regions, online: online, tomtom: KeyVault.tomtom.loadText() ?? ""), !closed, to == toldFor else { return }
-            let delay = await offMain { ahead(traffic, line, view.state.m).delayS }
-            let at = Int(Date().timeIntervalSince1970 + view.leftS + Double(delay))
+            let at = Int(Date().timeIntervalSince1970 + view.leftS)
             let zone = zoneFor(regions.first { $0.covers(to.at) }?.country ?? "", to.at[1], .current)
             let found = await closingAt(core, hours, to.at, arrival: at, zone: zone)
             if closed || to != toldFor { return }
@@ -310,7 +311,7 @@ private let NEVER = -1_000_000_000
             // The core changes to the new route before the display does: no fix in between.
             opening += 1
             defer { opened() }
-            let (session, delayS) = await offMain { Self.next(old, route, lead: lead, via: via) }
+            let (session, there) = await offMain { Self.next(old, route, lead: lead, via: via) }
             if closed { return }
             let view = try? await core.navStart(route, profile: session.profile, state: session.state)
             if closed { return }
@@ -324,9 +325,11 @@ private let NEVER = -1_000_000_000
                 return
             }
             routeId += 1
-            baselineS = delayS
+            baselineS = there.delayS
             cur.session = session
-            cur.view = view
+            if cur.jamS != nil { cur.jamS = there.delayS }
+            cur.hereS = there.hereS
+            cur.view = view.withJam(cur.jamS, cur.hereS)
             cur.rerouting = false
             cur.heading = view.bearing
             cur.cameras = []
@@ -340,14 +343,14 @@ private let NEVER = -1_000_000_000
     }
 
     /// The guidance `s` carried over to `route`, and the delay on it.
-    nonisolated private static func next(_ s: GuideState, _ route: Route, lead: Double, via: [LatLon]?) -> (Session, Int) {
+    nonisolated private static func next(_ s: GuideState, _ route: Route, lead: Double, via: [LatLon]?) -> (Session, Ahead) {
         var session = s.session
         session.route = route
         session.state = carried(s.session.state)
         session.done = joined(s.session.done, head(s.session.route, s.session.state?.m ?? 0))
         session.via = via ?? openVias(s.session)
         session.lead = lead
-        return (session, ahead(s.traffic, route.line, 0).delayS)
+        return (session, ahead(s.traffic, route.line, 0))
     }
 
     /// Says so for a few seconds.
@@ -409,12 +412,29 @@ private let NEVER = -1_000_000_000
         return (cameraSentence(near: near, alert.distanceM, alert.camera.limitKmh, speeding: alert.speeding), near)
     }
 
+    /// Between two checks one drives on: what has been passed must not stay in the time left.
+    private func count() {
+        guard let s = guide.state, let view = s.view, s.jamS != nil else { return }
+        if guide.now() - lastCount < COUNT_MS { return }
+        lastCount = guide.now()
+        let (route, events, asked) = (s.session.route, s.traffic, routeId)
+        Task {
+            let here = await offMain { ahead(events, route.line, view.state.m) }
+            guard !closed, routeId == asked, guide.state?.jamS != nil, let shown = guide.state?.view else { return }
+            guide.state?.jamS = here.delayS
+            guide.state?.hereS = here.hereS
+            guide.state?.view = shown.withJam(here.delayS, here.hereS)
+        }
+    }
+
     /// Every three minutes, paced by the position: a timer would stand still with the screen off.
     private func traffic() {
         guard let s = guide.state else { return }
         guard s.session.profile == .car, store.settings.liveTraffic, let live = guide.live else {
-            if !s.traffic.isEmpty || s.offer != nil {
+            if s.jamS != nil || !s.traffic.isEmpty || s.offer != nil {
                 guide.state?.traffic = []
+                guide.state?.jamS = nil
+                guide.state?.view = s.view?.withJam(nil)
                 guide.state?.offer = nil
             }
             return
@@ -439,18 +459,26 @@ private let NEVER = -1_000_000_000
         let s = with
         with.traffic = events
         guide.state = with
+        // Nothing came and nothing is known from before: that is not a free road.
+        if events.isEmpty && live.failed { return }
         let asked = routeId
         let here = await offMain { ahead(events, s.session.route.line, view.state.m) }
         if closed || routeId != asked { return }
         baselineS = min(baselineS, here.delayS)
+        guide.state?.jamS = here.delayS
+        guide.state?.hereS = here.hereS
+        // Read first: writing the view while reading it traps on an observed property.
+        if let shown = guide.state?.view { guide.state?.view = shown.withJam(here.delayS, here.hereS) }
+        // The old way's time left, with the traffic as just counted.
+        let leftS = view.withJam(here.delayS, here.hereS).leftS
         if guide.state?.offer != nil && !here.closed && here.delayS < 120 { guide.state?.offer = nil }
         // A round trip has no destination one could reach another way.
-        if s.session.route.kind == .round || !worthAsking(here, baselineS: baselineS, knownClosed: knownClosed, leftS: view.leftS) { return }
+        if s.session.route.kind == .round || !worthAsking(here, baselineS: baselineS, knownClosed: knownClosed, leftS: leftS) { return }
         let other = await fresh(with, fix)
         await RoadPlanner.shared.release()
         guard let other else { return }
         let there = await offMain { ahead(events, other.line, 0) }
-        guard let saved = gain(here, leftS: view.leftS, there, otherS: other.durS) else { return }
+        guard let saved = gain(here, leftS: leftS, there, otherS: other.durS) else { return }
         guard !closed, let cur = guide.state, routeId == asked, !replacing, cur.view?.offRoute == false else { return }
         baselineS = here.delayS
         knownClosed.formUnion(here.closedIds)

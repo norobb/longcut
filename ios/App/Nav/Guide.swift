@@ -20,6 +20,10 @@ struct GuideState: Equatable {
     var heading = 0.0
     /// Only in the car and with live data on.
     var traffic: [LiveEvent] = []
+    /// Seconds of traffic ahead as last counted; `nil` without live data.
+    var jamS: Int? = nil
+    /// Part of `jamS` that is the jam one is in or just before.
+    var hereS = 0
     /// Cameras along the route; empty where the warning is off.
     var cameras: [Camera] = []
     var alert: CameraAlert? = nil

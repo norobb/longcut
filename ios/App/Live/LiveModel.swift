@@ -65,6 +65,8 @@ struct LiveState: Equatable, Sendable {
 /// `LiveRepository` as guidance and planning see it.
 @MainActor protocol LiveFeed: AnyObject {
     var events: [LiveEvent] { get }
+    /// A source did not answer the last time.
+    var failed: Bool { get }
     /// Motorways along the way, such as `A7`: some sources are asked per road.
     var motorways: [String] { get set }
     func refresh(_ box: BBox) async
@@ -93,6 +95,7 @@ final class Roads: @unchecked Sendable {
     }
 
     var events: [LiveEvent] { state.events }
+    var failed: Bool { state.sources.values.contains { $0.failure != nil && $0.failure != .missingKey } }
     var motorways: [String] {
         get { roads.value }
         set { roads.value = newValue }

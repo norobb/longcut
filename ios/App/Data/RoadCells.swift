@@ -25,7 +25,7 @@ struct RoadCell: Hashable, Sendable {
 
     /// Follow each leg, including intermediate stops. A diagonal trip doesn't
     /// need the whole rectangle between its ends.
-    static func corridor(_ points: [LatLon], loopRadius: Double? = nil, wide: Bool = false) throws -> [RoadCell] {
+    static func corridor(_ points: [LatLon], loopRadius: Double? = nil, wide: Bool = false, profile: Profile = .foot) throws -> [RoadCell] {
         guard let first = points.first, points.count <= 12, loopRadius?.isFinite != false else { throw CoreError(err: .badRequest) }
         for p in points { _ = try containing(p) }
         var cells = Set<RoadCell>()
@@ -36,9 +36,17 @@ struct RoadCell: Hashable, Sendable {
             if let radius = loopRadius {
                 padding = min(sqrt(18 * width * height), max(900, radius) * (wide ? 1.5 : 1))
             } else {
-                let length = meters(a, b), near = max(550, min(1400, length * 0.19))
-                // Long trips follow roads far off the straight line: the retry widens with the length.
-                padding = wide ? max(near * 3, min(12_000, length * 0.1)) : near
+                // By bike and car quicker roads and prettier ways lie well off the straight line: in a narrow strip
+                // the fastest drive was often half again as long. Long trips get less, or the roads outgrow a phone.
+                let length = meters(a, b)
+                let far: Double = switch profile {
+                case .foot: min(max(length * 0.19, 550), 1_400)
+                case .car: min(max(length * 0.4, 2_500), 9_000)
+                default: min(max(length * 0.3, 1_500), 6_000)
+                }
+                let near = min(far, max(1_400, 1.2e9 / length))
+                // The retry widens with the length, but not past what a phone holds.
+                padding = wide ? min(12_000, max(near * (profile == .foot ? 3 : 2), length * 0.1)) : near
             }
             let dx = (b[1] - a[1]) * 32, dy = (b[0] - a[0]) * 32
             let steps = max(1, Int(ceil(max(abs(dx), abs(dy)) * 4)))

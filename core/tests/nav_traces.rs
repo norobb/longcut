@@ -56,7 +56,7 @@ fn route(pts: &[P], speed: f64) -> Route {
     let len = m[m.len() - 1];
     let segs = m.windows(2).enumerate().map(|(i, w)| Seg {
         i: i as u32, beauty: 50, len_m: (w[1] - w[0]) as f32, dur_s: ((w[1] - w[0]) / speed) as f32,
-        push: false, steps: false, f: Default::default(),
+        push: false, steps: false, f: Default::default(), jam_s: 0.0,
     });
     Route {
         kind: Kind::Scenic, dur_s: len / speed, len_m: len, up_m: 0.0, down_m: 0.0, beauty: 50.0,
@@ -419,6 +419,23 @@ fn remaining_time_follows_pace() {
     let real = v.len() as f64 / 2.0;
     println!("slow walker: {:.0} s left, really {real:.0} s", half.left_s);
     assert!((half.left_s - real).abs() < 0.12 * real);
+}
+
+/// By car a slow stretch is traffic, not the driver: it counts for what lies ahead, not for hours of it.
+#[test]
+fn a_slow_car_does_not_stretch_the_whole_trip() {
+    let line = [(0.0, 0.0), (0.0, 60_000.0)];
+    let mut r = route(&line, 20.0);
+    r.segs[0].jam_s = 100.0;
+    let slow = walk(&line, 8.0);
+    let v = run(&mut Nav::new(r, Profile::Car, None), &fixes(&slow[..900], 8.0, &mut Rng(3)));
+    let last = &v[v.len() - 1];
+    // 3000 s planned; at 40 % of it all along it would be 6600 s.
+    let plain = (60_000.0 - last.state.m) / 20.0;
+    assert!(last.left_s > plain * 1.2 && last.left_s < plain * 1.45, "{} vs {plain}", last.left_s);
+    assert!((last.jam_s - 100.0 * (1.0 - last.state.m / 60_000.0)).abs() < 2.0, "{}", last.jam_s);
+    // At the floor of half the planned speed the next ten minutes take twenty.
+    assert!((last.slow_s - 600.0).abs() < 1.0, "{}", last.slow_s);
 }
 
 #[test]

@@ -157,7 +157,7 @@ All numbers come from the routes the website ships ([`routes.json`](web/data/new
 | **Round trips** | Out and back again in 30, 60 or 90 minutes. |
 | **Time of day** | Sun position, computed offline: shade in summer, sunsets at viewpoints, lit streets at night. |
 | **Closed parks and gates** | Where the map knows the opening hours of a park, cemetery or gate, the route goes around it while it is closed. If the start or destination lies inside, a note says so. |
-| **Four ways to travel** | Foot, bike, e-scooter, car. The scooter is pushed where riding it is banned and walking is allowed. |
+| **Four ways to travel** | Foot, bike, e-scooter, car. The scooter is pushed where riding it is banned and walking is allowed. Riding rules are modelled for Germany and Spain; elsewhere the route assumes pushing. |
 | **Guidance** | Turns on screen, by voice (everything, warnings only or off) and by vibration. The map is tilted with buildings standing up or flat, turns with you or stays north up. Swipe the sign to look at the turns ahead, take another way or add a stop without ending the guidance. |
 | **Android Auto** | The whole screen is map at first; search, destinations, places nearby and settings are one tap away. Signposted speed limits, fuel, chargers, parking and food along the route, other ways while driving. |
 | **Points on the map** | Press and hold the map: save the point, share it, go there, see what is around, or leave the car there and be led back to it on foot. |
@@ -395,7 +395,7 @@ flowchart TD
   L --> X["label search closes the gap,<br/>or reports what is left"]
   F --> V["scenic only: compete with ways<br/>through beautiful places"]
   X --> V
-  V --> O["drop near-duplicates and ways that are<br/>slower and no prettier"]
+  V --> O["drop near-duplicates (the quickest stays)<br/>and ways that are slower and no prettier"]
 ```
 
 ### The cost of a street
@@ -413,7 +413,7 @@ $$\min_{P} \sum_{e \in P} \left( p_e + \lambda t_e \right) \quad \text{subject t
 | Scenic, foot, bike, scooter | 0.08 | min(1.6 T + 900, T + 2700) |
 | Scenic, car | 0.08 | min(1.4 T + 300, T + 2700) |
 | Balanced | 0.4 | 1.25 T + 180 |
-| Direct | | no beauty, only $t_e (1 + x_e)$ |
+| Direct | | no beauty, only $t_e (1 + x_e)$; by car side streets count a quarter |
 
 With an arrival time set, scenic uses λ = 0.03 and that time as its budget. On motorways a car also collects extra discomfort. The source is [`core/src/cost.rs`](core/src/cost.rs) and [`core/src/route.rs`](core/src/route.rs); the search is [`core/src/solve.rs`](core/src/solve.rs).
 

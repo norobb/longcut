@@ -63,6 +63,22 @@ class DriveTest {
         assertEquals(1, ahead(reports, road, road.size * 33.0).delayS)
     }
 
+    @Test fun aJamOneIsInCountsByWhatIsLeftOfIt() {
+        // Only two points, and the first one is passed.
+        val inside = event("in", 53.502 to 10.0, 53.512 to 10.0, delay = 1_000)
+        val far = event("far", 53.517 to 10.0, 53.519 to 10.0, delay = 500)
+        val here = ahead(listOf(inside, far), line, 900.0)
+        assertEquals(891.0, here.delayS.toDouble(), 5.0)
+        // The far one begins too late to be what slows the car now.
+        assertEquals(391.0, here.hereS.toDouble(), 5.0)
+        assertEquals(500, ahead(listOf(inside, far), line, 1_400.0).delayS)
+        // A new route that begins inside the jam: half of it is left, whether the report has two points or many.
+        val rest = listOf(listOf(53.507, 10.0), listOf(53.52, 10.0))
+        val many = event("dense", *Array(11) { 53.502 + it * 0.001 to 10.0 }, delay = 1_000)
+        assertEquals(500.0, ahead(listOf(inside), rest, 0.0).delayS.toDouble(), 5.0)
+        assertEquals(500.0, ahead(listOf(many), rest, 0.0).delayS.toDouble(), 5.0)
+    }
+
     @Test fun askOnlyForNewClosuresOrClearlyMoreJam() {
         val none = emptySet<String>()
         assertFalse(worthAsking(Ahead(299), 0, none, 600.0))
@@ -89,8 +105,8 @@ class DriveTest {
     }
 
     @Test fun offerOnlyWhenItReallyHelps() {
-        assertEquals(300, gain(Ahead(600), 900.0, Ahead(), 1200.0))
-        assertNull(gain(Ahead(600), 900.0, Ahead(), 1400.0))
+        assertEquals(300, gain(Ahead(600), 1500.0, Ahead(), 1200.0))
+        assertNull(gain(Ahead(600), 1500.0, Ahead(), 1400.0))
         assertEquals(-200, gain(Ahead(0, setOf("a")), 900.0, Ahead(), 1100.0))
         // Ein alter Kern ignoriert die Lage und liefert denselben gesperrten Weg.
         assertNull(gain(Ahead(0, setOf("a")), 900.0, Ahead(0, setOf("a")), 900.0))

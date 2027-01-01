@@ -139,7 +139,10 @@ class OnTheWayTest {
 
     @Test fun accidentsWeighInTheRouteButNeverInWhatIsClaimed() {
         val crash = event("x", LiveKind.Accident, 53.54)
-        assertTrue(liveFor(listOf(crash)).single().delayS > 0)
+        assertTrue(liveFor(listOf(crash)).single().run { weightS > 0 && delayS == 0.0 })
+        // A jam without a figure is steered around as well; one with a figure costs its time.
+        assertTrue(liveFor(listOf(event("j", LiveKind.Jam, 53.54))).single().weightS > 0)
+        assertEquals(90.0, liveFor(listOf(event("j", LiveKind.Jam, 53.54, delay = 90))).single().delayS, 0.0)
         assertTrue(liveFor(listOf(event("h", LiveKind.Hazard, 53.54))).isEmpty())
         val here = ahead(listOf(crash), line, 0.0)
         assertEquals(0, here.delayS)
@@ -154,6 +157,20 @@ class OnTheWayTest {
         assertNull(gain(here, 600.0, here, 780.0))
         assertEquals(TrafficKind.ACCIDENT, crash.mark)
         assertEquals(TrafficKind.CLOSED, event("c", LiveKind.Accident, 53.5, closed = true).mark)
+    }
+
+    @Test fun theTimeLeftTakesTheTrafficKnownNow() {
+        // 100 of the 600 s were traffic when planning; now it is 400 s.
+        val view = NavView(listOf(53.5, 10.0), 0.0, step = 0, stepDistM = 0.0, leftM = 5_000.0, leftS = 600.0, jamS = 100.0)
+        val now = view.withJam(400)
+        assertEquals(900.0, now.leftS, 0.0)
+        assertEquals(500.0, now.withJam(0).leftS, 0.0)
+        assertEquals(view.leftS, now.withJam(null).leftS, 0.0)
+        // Crawling in a jam nobody had planned with: the slow pace and the report are the same delay.
+        val crawling = view.copy(slowS = 250.0)
+        assertEquals(650.0, crawling.withJam(400, hereS = 300).leftS, 0.0)
+        assertEquals(900.0, crawling.withJam(400).leftS, 0.0)
+        assertEquals(500.0, crawling.withJam(0, hereS = 300).leftS, 0.0)
     }
 
     @Test fun aRefusedOfferComesBackOnlyForMore() {

@@ -65,6 +65,8 @@ pub struct Live {
     pub closed: bool,
     /// Time lost over the whole line in seconds.
     pub delay_s: f64,
+    /// Seconds the line counts for more when a way is chosen, without being part of any duration.
+    pub weight_s: f64,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, Default)]
@@ -155,6 +157,9 @@ pub struct Seg {
     pub beauty: u8,
     pub len_m: f32,
     pub dur_s: f32,
+    /// Part of `dur_s` that is traffic as known when planning.
+    #[serde(default)]
+    pub jam_s: f32,
     /// Bike/e-scooter: push here.
     pub push: bool,
     pub steps: bool,
@@ -483,6 +488,12 @@ pub struct NavView {
     pub step_dist_m: f64,
     pub left_m: f64,
     pub left_s: f64,
+    /// Part of `left_s` that is traffic as known when planning; replace it by what is known now.
+    #[serde(default)]
+    pub jam_s: f64,
+    /// Part of `left_s` that the present slowness adds; a report of the jam one stands in tells of the same delay.
+    #[serde(default)]
+    pub slow_s: f64,
     pub events: Vec<NavEvent>,
     pub state: NavState,
 }

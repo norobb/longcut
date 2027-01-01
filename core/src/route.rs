@@ -154,6 +154,8 @@ struct Query<'a> {
     local: HashSet<u32>,
     /// Time lost per half-edge from traffic, `INFINITY` = closed. Only filled for cars.
     live: HashMap<u32, f32>,
+    /// Seconds a half-edge counts for more when choosing, without being time lost.
+    weight: HashMap<u32, f32>,
     /// Edges closed by their opening hours at the expected time.
     shut: HashSet<u32>,
 }
@@ -544,7 +546,8 @@ impl Region {
         // Traffic and turning are lost time, there is nothing beautiful about them.
         let jam = q.live.get(&half).copied().unwrap_or(0.0);
         let add = |v: f32| (v + jam) * part + turn;
-        Some(Arc { from, to, t: add(c.t), safe: add(c.safe), pain: add(c.pain), id: half })
+        let more = q.weight.get(&half).copied().filter(|w| w.is_finite()).unwrap_or(0.0) * part;
+        Some(Arc { from, to, t: add(c.t), safe: add(c.safe) + more, pain: add(c.pain) + more, id: half })
     }
 
     /// Arcs from the snap point to the edge ends (or the other way round): (node, half-edge, fraction).
@@ -585,10 +588,11 @@ impl Region {
     fn query<'a>(&self, ctx: &'a Ctx, ends: &[u32], live: &[Live]) -> Query<'a> {
         let car = ctx.profile == Profile::Car;
         let local = if car { self.local_ways(ends) } else { HashSet::new() };
-        let mut live = if car { self.traffic(live) } else { HashMap::new() };
+        let weight = if car { self.traffic(live, |l| l.weight_s) } else { HashMap::new() };
+        let mut live = if car { self.traffic(live, |l| l.delay_s) } else { HashMap::new() };
         // Whoever already is on the closed stretch or lives there may get away and back.
         live.retain(|h, d| d.is_finite() || !ends.contains(&(h & !REV)));
-        Query { ctx, local, live, shut: HashSet::new() }
+        Query { ctx, local, live, weight, shut: HashSet::new() }
     }
 
     fn closed(&self, h: &Hours, time: i64, tz_s: i32) -> bool {
@@ -704,13 +708,13 @@ impl Region {
     }
 
     /// Map traffic lines onto half-edges: one sample every 10 m.
-    fn traffic(&self, live: &[Live]) -> HashMap<u32, f32> {
+    fn traffic(&self, live: &[Live], seconds: impl Fn(&Live) -> f64) -> HashMap<u32, f32> {
         const EVERY: f64 = 10.0;
         // shortcut: stops after 500 km of line; the rest does not count.
         let mut samples = 50_000u32;
         let mut out: HashMap<u32, f32> = HashMap::new();
         for l in live {
-            let delay = l.delay_s.clamp(0.0, 4.0 * 3600.0);
+            let delay = seconds(l).clamp(0.0, 4.0 * 3600.0);
             if !l.closed && (delay.is_nan() || delay <= 0.0) {
                 continue;
             }
@@ -1329,6 +1333,7 @@ impl Region {
             None => vec![Kind::Scenic, Kind::Balanced, Kind::Direct],
         };
         let mut taken: Vec<Vec<Piece>> = vec![];
+        let jams = if ctx.profile == Profile::Car { self.traffic(&r.live, |l| l.delay_s) } else { HashMap::new() };
         // How much beauty each minute over the shortest way has to bring. More behind the wheel, less with a given time.
         let extra = match (r.profile, free) {
             (Profile::Car, _) => 0.3,
@@ -1368,18 +1373,27 @@ impl Region {
         };
         for kind in wanted {
             let mut path = find(kind)?;
-            let mut route = describe::route(self, &ctx, kind, &path);
-            // "Most scenic" must never be less scenic than "balanced".
+            let mut route = describe::route(self, &ctx, kind, &path, &jams);
+            // "Most scenic" must never be less scenic than another kind.
             if kind == Kind::Scenic {
-                let mid = find(Kind::Balanced)?;
-                let other = describe::route(self, &ctx, kind, &mid);
-                if other.beauty >= route.beauty {
-                    (path, route) = (mid, other);
+                for other in [Kind::Balanced, Kind::Direct] {
+                    let p = find(other)?;
+                    let o = describe::route(self, &ctx, kind, &p, &jams);
+                    if o.beauty > route.beauty || o.beauty == route.beauty && o.dur_s < route.dur_s {
+                        (path, route) = (p, o);
+                    }
                 }
             }
-            // Offer almost identical ways only once.
-            if taken.iter().any(|t| overlap(t, &path) > 0.9 && (time(t) - time(&path)).abs() < 0.05 * base) {
-                continue;
+            // Offer almost identical ways only once. "Direct" stays whenever it saves half a minute: it is what one compares with.
+            let same = |t: &Vec<Piece>| overlap(t, &path) > 0.9 && (time(t) - time(&path)).abs() < 0.05 * base;
+            if let Some(i) = taken.iter().position(same) {
+                if kind != Kind::Direct || out.routes[i].kind == Kind::Scenic && time(&taken[i]) - time(&path) < 30.0 {
+                    continue;
+                }
+                if out.routes[i].kind != Kind::Scenic {
+                    out.routes.remove(i);
+                    taken.remove(i);
+                }
             }
             if late {
                 route.warn.push(Warn::Late);
@@ -1404,8 +1418,10 @@ impl Region {
     /// The smallest sum never goes to the water by choice when start and destination lie away from it: every extra
     /// minute costs. So let it compete against ways via scenic places, measured per minute.
     fn detour(&self, l: &Local, plain: Path, lambda: f64, budget: f64, extra: f64) -> Path {
-        const CANDIDATES: usize = 10;
+        const CANDIDATES: usize = 16;
         const CELL_M: f64 = 350.0;
+        // Else all candidates may come from the same park.
+        const APART_M: f64 = 700.0;
         let w = |a: &Arc| a.pain as f64 + lambda * a.t as f64;
         let time = |p: &[u32]| l.sub.sum(p, |a| a.t as f64);
         let (there, home) = (l.sub.tree(l.s, false, NONE, w), l.sub.tree(l.e, true, NONE, w));
@@ -1430,9 +1446,17 @@ impl Region {
         let mut turn: Vec<(f64, u32)> = cells.into_values().collect();
         turn.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
         let pain = |p: &[u32]| l.sub.sum(p, w);
-        // The detour has to be clearly more scenic, otherwise the plain way stays.
-        let mut best = (0.85 * rate(pain(&plain), base) + 1.5 * self.doubled(l, &plain) / base, plain);
-        for (_, n) in turn.into_iter().take(CANDIDATES) {
+        let mut best = (rate(pain(&plain), base) + 1.5 * self.doubled(l, &plain) / base, plain);
+        let mut tried: Vec<LatLon> = vec![];
+        for (_, n) in turn {
+            if tried.len() == CANDIDATES {
+                break;
+            }
+            let here = deg(self.g.nodes()[l.nodes[n as usize] as usize]);
+            if tried.iter().any(|&p| dist(p, here) < APART_M) {
+                continue;
+            }
+            tried.push(here);
             let Some(out) = l.sub.path(&there, n, false) else { continue };
             let used: HashSet<u32> = out.iter().map(|&i| l.sub.arcs[i as usize].id & !REV).collect();
             let again = |a: &Arc| used.contains(&(a.id & !REV));
@@ -1569,7 +1593,7 @@ impl Region {
         for (_, p) in found {
             let p = self.pieces(&l, &p);
             if taken.len() < 3 && taken.iter().all(|t| overlap(t, &p) < 0.5) {
-                let mut route = describe::route(self, &ctx, Kind::Round, &p);
+                let mut route = describe::route(self, &ctx, Kind::Round, &p, &q.live);
                 if self.meets_closed(&p, r.time, r.tz_s, &shut, over) {
                     route.warn.push(Warn::Closed);
                 }
@@ -1970,9 +1994,9 @@ mod tests {
             let req = RouteReq { from, to, profile: Profile::Car, only: Some(Kind::Direct), live: live.to_vec(), time: 1_782_040_000, ..RouteReq::default() };
             r.route(&req).unwrap().routes.remove(0)
         };
-        let jam = |closed, delay_s| vec![Live { line: vec![[53.55001, 9.9931], [53.55001, 9.9959]], closed, delay_s }];
+        let jam = |closed, delay_s| vec![Live { line: vec![[53.55001, 9.9931], [53.55001, 9.9959]], closed, delay_s, weight_s: 0.0 }];
         // Only the line's direction of travel is affected, and of that only B–C.
-        assert_eq!(r.traffic(&jam(true, 0.0)).into_keys().collect::<Vec<_>>(), [1]);
+        assert_eq!(r.traffic(&jam(true, 0.0), |l| l.delay_s).into_keys().collect::<Vec<_>>(), [1]);
         let free = drive(a, c, &[]);
         let slow = drive(a, c, &jam(false, 8.0));
         assert!((slow.dur_s - free.dur_s - 8.0).abs() < 0.5, "{} vs {}", slow.dur_s, free.dur_s);

@@ -2,6 +2,8 @@
 import Foundation
 
 let TRAFFIC_MS = 180_000
+/// How often what is left of the known traffic is counted again.
+let COUNT_MS = 20_000
 
 /// From this much additional delay, in seconds, asking is worth it; on long drives a tenth of the time left.
 private let JAM_S = 300
@@ -13,6 +15,8 @@ private let NEAR_M = 40.0
 struct Ahead: Equatable {
     var delayS = 0
     var closedIds: Set<String> = []
+    /// Part of `delayS` from jams one is in or just before.
+    var hereS = 0
     var closed: Bool { !closedIds.isEmpty }
 }
 
@@ -90,13 +94,44 @@ struct RouteIndex {
         let hits = line.compactMap { project($0, fromM) }
         return line.count == 1 ? hits.count == 1 : hits.count >= 2 && hits[hits.count - 1] > hits[0]
     }
+
+    /// How much of `line` is still ahead of `fromM`, by length, and how many metres off it begins; nil if none of it
+    /// is. Also a jam one is in counts when only one of its few points is left ahead.
+    func stretch(_ line: [LatLon], _ fromM: Double) -> (share: Double, startsIn: Double)? {
+        let whole = line.compactMap { project($0, 0) }
+        // The report may begin behind the start of the route: a new route often starts in the middle of the jam.
+        var inside = false
+        if line.count >= 2, project(line[0], 0) == nil, let end = project(line[line.count - 1], 0), end > NEAR_M {
+            inside = RouteIndex(line).project(route[0], 0) != nil
+        }
+        if let first = inside ? 0 : whole.first, let last = whole.last, last > first, last > fromM {
+            // Against the report's own length too: the route may hold only a piece of it.
+            let length = running(line).last ?? 0
+            return (min(1, (last - max(first, fromM)) / max(last - first, length)), first - fromM)
+        }
+        // A report of a single point, or the later pass of a road driven twice.
+        guard covers(line, fromM), let first = line.lazy.compactMap({ self.project($0, fromM) }).first else { return nil }
+        return (1, first - fromM)
+    }
 }
+
+/// A jam beginning this close is the one that already slows the car.
+private let HERE_M = 500.0
 
 func ahead(_ events: [LiveEvent], _ route: [LatLon], _ fromM: Double) -> Ahead {
     if events.isEmpty { return Ahead() }
     let index = RouteIndex.of(route)
-    let mine = events.filter { index.covers($0.line, fromM) }
-    return Ahead(delayS: mine.reduce(0) { $0 + ($1.delayS ?? 0) }, closedIds: Set(mine.filter(\.closed).map(\.id)))
+    var delay = 0.0
+    var here = 0.0
+    let mine = events.filter { e in
+        guard let at = index.stretch(e.line, fromM) else { return false }
+        // Of a jam one is already in, only what lies ahead still counts.
+        let s = Double(e.delayS ?? 0) * at.share
+        delay += s
+        if at.startsIn <= HERE_M { here += s }
+        return true
+    }
+    return Ahead(delayS: Int(delay.rounded()), closedIds: Set(mine.filter(\.closed).map(\.id)), hereS: Int(here.rounded()))
 }
 
 /// A new closure or clearly more delay than last time.
@@ -107,14 +142,22 @@ func worthAsking(_ now: Ahead, baselineS: Int, knownClosed: Set<String>, leftS: 
 /// Seconds the new way saves, or nil if it shall not be offered.
 func gain(_ current: Ahead, leftS: Double, _ other: Ahead, otherS: Double) -> Int? {
     if other.closed { return nil }
-    let saved = Int(leftS + Double(current.delayS) - otherS - Double(other.delayS))
+    // Both durations hold the traffic already: the one left as `withJam` counts it, the other one as planned.
+    let saved = Int(leftS - otherS)
     // Around a closure one leads even if it takes longer.
     return current.closed || saved >= GAIN_S ? saved : nil
 }
 
+/// An accident or jam without a figure still counts when a route is chosen, as much as this. It is a weight, not a
+/// measurement: it is never shown and never part of a saving. Most sources give no figure.
+private let UNKNOWN_S = 180.0
+
 func liveFor(_ events: [LiveEvent]) -> [Live] {
-    events.filter { $0.closed || ($0.delayS ?? 0) > 0 }
-        .map { Live(line: $0.line, closed: $0.closed, delayS: Double($0.delayS ?? 0)) }
+    events.compactMap { e in
+        let delay = Double(max(e.delayS ?? 0, 0))
+        let weight = delay == 0 && (e.kind == .accident || e.kind == .jam) ? UNKNOWN_S : 0
+        return e.closed || delay > 0 || weight > 0 ? Live(line: e.line, closed: e.closed, delayS: delay, weightS: weight) : nil
+    }
 }
 
 /// Motorway numbers from names and signposts, as `A7`.
@@ -226,7 +269,10 @@ func withTraffic(_ live: LiveFeed?, _ settings: Settings, _ profile: Profile, _ 
     }
     let events = live.events
     guard inTime else { return nil }
-    let slowed = await offMain { first.contains { let a = ahead(events, $0.line, 0); return a.closed || a.delayS > 0 } }
+    let slowed = await offMain {
+        let counting = events.filter { !liveFor([$0]).isEmpty }
+        return first.contains { let index = RouteIndex.of($0.line); return counting.contains { index.covers($0.line, 0) } }
+    }
     guard slowed else { return nil }
     let better = try await again(liveFor(events))
     return better.isEmpty ? nil : better

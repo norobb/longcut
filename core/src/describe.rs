@@ -18,6 +18,7 @@ struct Part<'a> {
     i0: usize,
     m: f64,
     t: f64,
+    jam: f64,
     share: f64,
     beauty: f64,
     push: bool,
@@ -26,7 +27,8 @@ struct Part<'a> {
     back: bool,
 }
 
-pub fn route(r: &Region, ctx: &Ctx, kind: Kind, pieces: &[Piece]) -> Route {
+/// `jams`: seconds lost per half-edge to traffic.
+pub fn route(r: &Region, ctx: &Ctx, kind: Kind, pieces: &[Piece], jams: &std::collections::HashMap<u32, f32>) -> Route {
     let mut line: Vec<LatLon> = vec![];
     let mut parts: Vec<Part> = vec![];
     for p in pieces {
@@ -47,6 +49,7 @@ pub fn route(r: &Region, ctx: &Ctx, kind: Kind, pieces: &[Piece]) -> Route {
             i0,
             m: e.len_dm as f64 / 10.0 * share,
             t: p.t as f64,
+            jam: jams.get(&(p.edge | if p.rev { REV } else { 0 })).filter(|j| j.is_finite()).map_or(0.0, |&j| j as f64 * share),
             share,
             beauty: ctx.beauty(e, dir) as f64,
             push: ctx.pushes(e, p.rev),
@@ -117,6 +120,7 @@ fn segments(parts: &[Part]) -> Vec<Seg> {
         i: usize,
         m: f64,
         t: f64,
+        jam: f64,
         b: f64,
         f: [f64; feat::COUNT],
         push: bool,
@@ -129,11 +133,12 @@ fn segments(parts: &[Part]) -> Vec<Seg> {
         // Merge while the impression barely changes; short pieces melt into their neighbor.
         let join = v.last().is_some_and(|l| l.push == p.push && l.steps == steps && ((l.b / l.m.max(1e-9) - b).abs() < 6.0 || p.m < 15.0 || l.m < 15.0));
         if !join {
-            v.push(Acc { i: p.i0, m: 0.0, t: 0.0, b: 0.0, f: [0.0; feat::COUNT], push: p.push, steps });
+            v.push(Acc { i: p.i0, m: 0.0, t: 0.0, jam: 0.0, b: 0.0, f: [0.0; feat::COUNT], push: p.push, steps });
         }
         let l = v.last_mut().expect("just pushed");
         l.m += p.m;
         l.t += p.t;
+        l.jam += p.jam;
         l.b += b * p.m;
         for (sum, f) in l.f.iter_mut().zip(p.e.f) {
             *sum += f as f64 * p.m;
@@ -145,6 +150,7 @@ fn segments(parts: &[Part]) -> Vec<Seg> {
             beauty: (a.b / a.m.max(1e-9)).round() as u8,
             len_m: a.m as f32,
             dur_s: a.t as f32,
+            jam_s: a.jam as f32,
             push: a.push,
             steps: a.steps,
             f: a.f.map(|s| (s / a.m.max(1e-9)).round() as u8),

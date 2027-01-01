@@ -150,9 +150,11 @@ impl Ctx {
         if e.has(flag::DESTINATION) {
             extra += 1.0;
         }
+        // The scooter is often pushed far because riding is forbidden: a rideable detour should win more often, but not
+        // in "fastest", where that made the scooter slower than walking.
+        let mut dismounted = 0.0;
         if push {
-            // The scooter is often pushed far because riding is forbidden: a rideable detour should then win more often.
-            extra += if self.profile == Profile::Scooter { 1.0 } else { 0.3 };
+            if self.profile == Profile::Scooter { dismounted = 1.0 } else { extra += 0.3 }
         }
         // The app knows neither timetable nor ticket: take a ferry only if it would be much farther by land.
         if e.class == Class::Ferry as u8 {
@@ -170,14 +172,12 @@ impl Ctx {
             extra += AVOID;
         }
         // Residential streets and driveways are no shortcut for cars.
-        if car {
-            extra += match Class::from_u8(e.class) {
-                Class::Residential => 1.0,
-                Class::Service => 2.0,
-                Class::LivingStreet | Class::Track | Class::Pedestrian => 3.0,
-                _ => 0.0,
-            };
-        }
+        let side = match Class::from_u8(e.class) {
+            Class::Residential if car => 1.0,
+            Class::Service if car => 2.0,
+            Class::LivingStreet | Class::Track | Class::Pedestrian if car => 3.0,
+            _ => 0.0,
+        };
         // Squared: a very beautiful way may take several times as long as a mediocre one.
         let mut pain = (1.0 - self.beauty(e, bearing)).powi(2);
         // An explicit wish ("to the sea") makes ways without it more expensive, not only ways with it more beautiful.
@@ -190,7 +190,8 @@ impl Ctx {
         if e.has(flag::STEPS) && self.profile == Profile::Foot {
             pain += 0.1;
         }
-        let mut cost = Cost { t, safe: t * (1.0 + extra), pain: t * (pain + extra) };
+        // "Fastest" takes a side street where it really saves time: in full it was often up to a minute and a half slower.
+        let mut cost = Cost { t, safe: t * (1.0 + extra + 0.25 * side), pain: t * (pain + extra + side + dismounted) };
         // Scenic driving means country roads: motorway and trunk road only pay off when time is short.
         if car && matches!(Class::from_u8(e.class), Class::Motorway | Class::Trunk) {
             cost.pain += 0.4 * t;
@@ -218,7 +219,9 @@ impl Ctx {
         }
         if self.profile == Profile::Foot || push {
             let v = if e.has(flag::STEPS) { 0.75 } else if s(Surface::Sand) { 0.95 } else if s(Surface::Ground) || s(Surface::Gravel) { 1.25 } else { 1.35 };
-            let v = if push { v * if e.has(flag::STEPS) { 0.5 } else { 0.85 } } else { v };
+            // A pushed scooter rolls along at walking pace; a bike and stairs slow one down.
+            let slower = if e.has(flag::STEPS) { 0.5 } else if self.profile == Profile::Scooter { 1.0 } else { 0.85 };
+            let v = if push { v * slower } else { v };
             // Naismith/Langmuir: 6 s per meter of climb, steep descents are slower too.
             let steep = if down > 0.12 * m { 3.0 * (down - 0.12 * m) } else { 0.0 };
             return m / v + 6.0 * up + steep + wait;

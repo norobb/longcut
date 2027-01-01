@@ -43,6 +43,10 @@ data class GuideState(
     val heading: Double = 0.0,
     /** Nur im Auto und mit eingeschalteten Live-Daten. */
     val traffic: List<LiveEvent> = emptyList(),
+    /** Seconds of traffic ahead as last counted; `null` without live data. */
+    val jamS: Int? = null,
+    /** Part of [jamS] that is the jam one is in or just before. */
+    val hereS: Int = 0,
     /** Blitzer entlang der Route; leer, wo die Warnung aus ist. The map shows all of the region instead. */
     val cameras: List<Camera> = emptyList(),
     val alert: CameraAlert? = null,

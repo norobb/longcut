@@ -46,7 +46,7 @@ internal data class RoadCell(val x: Int, val y: Int) {
         }
 
         /** Sample each leg, keeping only cells within the detour margin. */
-        fun corridor(points: List<LatLon>, radius: Double? = null, wide: Boolean = false): List<RoadCell> {
+        fun corridor(points: List<LatLon>, radius: Double? = null, wide: Boolean = false, profile: Profile = Profile.FOOT): List<RoadCell> {
             if (points.size !in 1..12 || radius?.isFinite() == false) throw CoreError(Err.BAD_REQUEST)
             points.forEach { containing(it) }
             val cells = mutableSetOf<RoadCell>()
@@ -58,9 +58,16 @@ internal data class RoadCell(val x: Int, val y: Int) {
                     minOf(sqrt(18 * width * height), maxOf(900.0, radius) * if (wide) 1.5 else 1.0)
                 } else {
                     val length = meters(a, b)
-                    val near = (length * 0.19).coerceIn(550.0, 1400.0)
-                    // Long trips follow roads far off the straight line: the retry widens with the length.
-                    if (wide) maxOf(near * 3, minOf(12_000.0, length * 0.1)) else near
+                    // By bike and car quicker roads and prettier ways lie well off the straight line: in a narrow strip
+                    // the fastest drive was often half again as long. Long trips get less, or the roads outgrow a phone.
+                    val far = when (profile) {
+                        Profile.FOOT -> (length * 0.19).coerceIn(550.0, 1400.0)
+                        Profile.CAR -> (length * 0.4).coerceIn(2500.0, 9000.0)
+                        else -> (length * 0.3).coerceIn(1500.0, 6000.0)
+                    }
+                    val near = minOf(far, maxOf(1400.0, 1.2e9 / length))
+                    // The retry widens with the length, but not past what a phone holds.
+                    if (wide) minOf(12_000.0, maxOf(near * if (profile == Profile.FOOT) 3 else 2, length * 0.1)) else near
                 }
                 val dx = (b[1] - a[1]) * 32
                 val dy = (b[0] - a[0]) * 32

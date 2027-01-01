@@ -36,11 +36,17 @@ export function corridor(p, region, wide = false) {
   const width = height * Math.cos((p.from[0] * Math.PI) / 180);
   const length = p.to ? metres(p.from, p.to) : 0;
   const radius = p.dur_s * { foot: 0.48, bike: 1.15, scooter: 1.15, car: 2.2 }[p.profile];
-  const near = Math.max(550, Math.min(1400, length * 0.19));
-  // Long trips follow roads far off the straight line: the retry widens with the length.
+  // By bike and car quicker roads and prettier ways lie well off the straight line: in a narrow strip
+  // the fastest drive was often half again as long. Long trips get less, or the roads outgrow a phone.
+  const [share, min, max] = { car: [0.4, 2500, 9000], bike: [0.3, 1500, 6000], scooter: [0.3, 1500, 6000] }[
+    p.profile
+  ] ?? [0.19, 550, 1400];
+  const far = Math.max(min, Math.min(max, length * share));
+  const near = Math.min(far, Math.max(1400, 1.2e9 / length));
+  // The retry widens with the length, but not past what a phone holds.
   const padding = p.to
     ? wide
-      ? Math.max(near * 3, Math.min(12000, length * 0.1))
+      ? Math.min(12000, Math.max(near * (max === 1400 ? 3 : 2), length * 0.1))
       : near
     : Math.min(Math.sqrt(18 * width * height), Math.max(900, radius) * (wide ? 1.5 : 1));
   const dx = end[0] - start[0],

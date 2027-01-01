@@ -40,6 +40,8 @@ import kotlin.math.roundToInt
 /** Auto-Führung ohne Android: Verkehr auf der Route, Tempolimit, Blitzer. */
 
 const val TRAFFIC_MS = 180_000L
+/** How often what is left of the known traffic is counted again. */
+const val COUNT_MS = 20_000L
 internal const val COSTLY_REST_MS = 900_000L
 
 /** Ab so viel zusätzlichem Stau, in Sekunden, lohnt sich die Frage; bei langen Fahrten ein Zehntel der Restzeit. */
@@ -51,7 +53,11 @@ private const val GAIN_S = 120
 private const val NEAR_M = 40.0
 
 /** Was zwischen hier und dem Ziel auf der Route liegt. */
-data class Ahead(val delayS: Int = 0, val closedIds: Set<String> = emptySet(), val accidentIds: Set<String> = emptySet()) {
+data class Ahead(
+    val delayS: Int = 0, val closedIds: Set<String> = emptySet(), val accidentIds: Set<String> = emptySet(),
+    /** Part of [delayS] from jams one is in or just before. */
+    val hereS: Int = 0,
+) {
     val closed get() = closedIds.isNotEmpty()
     /** What nobody has to be asked about twice. */
     val known get() = closedIds + accidentIds
@@ -120,6 +126,26 @@ internal class RouteIndex(val route: List<LatLon>) {
         val hits = line.mapNotNull { project(it, fromM) }
         return if (line.size == 1) hits.size == 1 else hits.size >= 2 && hits.last() > hits.first()
     }
+
+    /**
+     * How much of [line] is still ahead of [fromM], by length, and how many metres off it begins; null if none of it
+     * is. Also a jam one is in counts when only one of its few points is left ahead.
+     */
+    fun stretch(line: List<LatLon>, fromM: Double): Pair<Double, Double>? {
+        val whole = line.mapNotNull { project(it, 0.0) }
+        // The report may begin behind the start of the route: a new route often starts in the middle of the jam.
+        val inside = line.size >= 2 && project(line.first(), 0.0) == null && project(line.last(), 0.0).let { it != null && it > NEAR_M } &&
+            RouteIndex(line).project(route.first(), 0.0) != null
+        val first = if (inside) 0.0 else whole.firstOrNull()
+        val last = whole.lastOrNull()
+        if (first != null && last != null && last > first && last > fromM) {
+            // Against the report's own length too: the route may hold only a piece of it.
+            return ((last - max(first, fromM)) / max(last - first, running(line).last())).coerceAtMost(1.0) to first - fromM
+        }
+        // A report of a single point, or the later pass of a road driven twice.
+        if (!covers(line, fromM)) return null
+        return 1.0 to line.firstNotNullOf { project(it, fromM) } - fromM
+    }
 }
 
 /** The last one built: the route being driven is asked about again and again. */
@@ -131,9 +157,21 @@ internal fun indexOf(route: List<LatLon>): RouteIndex = latest?.takeIf { it.rout
 fun ahead(events: List<LiveEvent>, route: List<LatLon>, fromM: Double): Ahead {
     if (events.isEmpty()) return Ahead()
     val index = indexOf(route)
-    val mine = events.filter { index.covers(it.line, fromM) }
-    return Ahead(mine.sumOf { it.delayS ?: 0 }, mine.filter { it.closed }.map { it.id }.toSet(), mine.filter { it.kind == LiveKind.Accident && !it.closed }.map { it.id }.toSet())
+    var delay = 0.0
+    var here = 0.0
+    val mine = events.filter { e ->
+        val (share, startsIn) = index.stretch(e.line, fromM) ?: return@filter false
+        // Of a jam one is already in, only what lies ahead still counts.
+        val s = (e.delayS ?: 0) * share
+        delay += s
+        if (startsIn <= HERE_M) here += s
+        true
+    }
+    return Ahead(delay.roundToInt(), mine.filter { it.closed }.map { it.id }.toSet(), mine.filter { it.kind == LiveKind.Accident && !it.closed }.map { it.id }.toSet(), here.roundToInt())
 }
+
+/** A jam beginning this close is the one that already slows the car. */
+private const val HERE_M = 500.0
 
 /** Neue Sperrung, neuer Unfall oder deutlich mehr Stau als beim letzten Mal. */
 fun worthAsking(now: Ahead, baselineS: Int, known: Set<String>, leftS: Double) =
@@ -149,7 +187,8 @@ fun worthPlanning(sudden: Boolean, now: Ahead, baselineS: Int, costly: Boolean, 
 /** Ersparnis des neuen Wegs in Sekunden, oder null, wenn er nicht angeboten werden soll. */
 fun gain(current: Ahead, leftS: Double, other: Ahead, otherS: Double): Int? {
     if (other.closed) return null
-    val saved = (leftS + current.delayS - otherS - other.delayS).toInt()
+    // Both durations hold the traffic already: the one left as [NavView.withJam] counts it, the other one as planned.
+    val saved = (leftS - otherS).toInt()
     // Um eine Sperrung führt man auch herum, wenn es länger dauert.
     // The jam behind an accident often is not reported yet: a short detour is worth offering.
     val spares = (current.accidentIds - other.accidentIds).isNotEmpty()
@@ -166,14 +205,15 @@ fun worthLooking(now: Ahead) = now.delayS >= GAIN_S
 fun mayOffer(savedS: Int, refused: Int?) = refused == null || savedS >= refused + GAIN_S
 
 /**
- * An accident without a figure still counts when a route is chosen, as much as this. It is a weight, not a measurement:
- * it is never shown and never part of a saving.
+ * An accident or jam without a figure still counts when a route is chosen, as much as this. It is a weight, not a
+ * measurement: it is never shown and never part of a saving. Most sources give no figure.
  */
-private const val ACCIDENT_S = 180.0
+private const val UNKNOWN_S = 180.0
 
 fun liveFor(events: List<LiveEvent>) = events.mapNotNull { e ->
-    val delay = e.delayS?.takeIf { it > 0 }?.toDouble() ?: if (e.kind == LiveKind.Accident) ACCIDENT_S else 0.0
-    if (e.closed || delay > 0) Live(e.line, e.closed, delay) else null
+    val delay = e.delayS?.takeIf { it > 0 }?.toDouble() ?: 0.0
+    val weight = if (delay == 0.0 && (e.kind == LiveKind.Accident || e.kind == LiveKind.Jam)) UNKNOWN_S else 0.0
+    if (e.closed || delay > 0 || weight > 0) Live(e.line, e.closed, delay, weight) else null
 }
 
 private val MOTORWAY = Regex("\\bA ?([0-9]{1,3})\\b")
@@ -278,7 +318,8 @@ suspend fun App.withTraffic(profile: Profile, first: List<Route>, again: suspend
     withTimeoutOrNull(15_000) { live.refresh(box) } ?: return null
     val events = live.state.value.events
     val free = withContext(Dispatchers.Default) {
-        first.none { r -> ahead(events, r.line, 0.0).let { it.closed || it.delayS > 0 || it.accidentIds.isNotEmpty() } }
+        val counting = events.filter { liveFor(listOf(it)).isNotEmpty() }
+        first.none { r -> indexOf(r.line).let { index -> counting.any { index.covers(it.line, 0.0) } } }
     }
     if (free) return null
     return again(liveFor(events)).ifEmpty { null }

@@ -220,7 +220,8 @@ pub fn encode(t: &Trip) -> Option<String> {
     o.num(PROFILES.iter().position(|x| *x == t.profile)? as u64);
     o.num(KINDS.iter().position(|x| *x == r.kind)? as u64);
     o.text(&t.title);
-    [r.dur_s, r.len_m, r.up_m, r.down_m, r.beauty].into_iter().for_each(|v| o.real(v));
+    let jam: f64 = r.segs.iter().map(|s| f64::from(s.jam_s)).sum();
+    [(r.dur_s - jam).max(0.0), r.len_m, r.up_m, r.down_m, r.beauty].into_iter().for_each(|v| o.real(v));
     // Older readers do not know `DarkEstimated`; for them it is `Dark` as well.
     let has = |w: &Warn| r.warn.contains(w) || *w == Warn::Dark && r.warn.contains(&Warn::DarkEstimated);
     o.num(WARNS.iter().enumerate().filter(|(_, w)| has(w)).map(|(i, _)| 1 << i).sum());
@@ -229,7 +230,8 @@ pub fn encode(t: &Trip) -> Option<String> {
     let mut segs: Vec<(u32, u64, f64, f64)> = vec![];
     for s in &r.segs {
         let look = ((s.beauty as f64 / BEAUTY).round() as u64) << 2 | (s.push as u64) << 1 | s.steps as u64;
-        let (len, dur) = (s.len_m as f64, s.dur_s as f64);
+        // Without the traffic of now: whoever opens the link counts their own on top.
+        let (len, dur) = (s.len_m as f64, (s.dur_s - s.jam_s).max(0.0) as f64);
         match segs.last_mut() {
             Some(l) if l.1 == look && (l.2 * dur - len * l.3).abs() <= 0.1 * len * l.3 => (l.2, l.3) = (l.2 + len, l.3 + dur),
             _ => segs.push((s.i, look, len, dur)),
@@ -344,7 +346,7 @@ pub fn decode(code: &str) -> Option<Trip> {
     let mut segs = r.list(|r| {
         let (i, look, half) = (next(r)?, r.num()?, r.real()?);
         let beauty = ((look >> 2) as f64 * BEAUTY).min(100.0) as u8;
-        Some(Seg { i, beauty, len_m: 0.0, dur_s: (half / 2.0) as f32, push: look & 2 != 0, steps: look & 1 != 0, f: Default::default() })
+        Some(Seg { i, beauty, len_m: 0.0, dur_s: (half / 2.0) as f32, jam_s: 0.0, push: look & 2 != 0, steps: look & 1 != 0, f: Default::default() })
     })?;
     for k in 0..segs.len() {
         let to = segs.get(k + 1).map_or(line.len() - 1, |s| s.i as usize);
@@ -412,7 +414,7 @@ pub fn crop(r: &Route, from_m: f64, to_m: f64) -> Option<Route> {
         let part = whole.1.min(b) - whole.0.max(a);
         if part > 0.0 {
             let f = (part / (whole.1 - whole.0)) as f32;
-            segs.push(Seg { i: index(s.i as usize), len_m: s.len_m * f, dur_s: s.dur_s * f, ..s.clone() });
+            segs.push(Seg { i: index(s.i as usize), len_m: s.len_m * f, dur_s: s.dur_s * f, jam_s: s.jam_s * f, ..s.clone() });
         }
     }
     let time = |s: &[Seg]| s.iter().map(|s| s.dur_s as f64).sum::<f64>();
@@ -463,7 +465,7 @@ mod tests {
     fn trip() -> Trip {
         let line: Vec<LatLon> = (0..=10).map(|i| [38.84 + i as f64 * 0.0009, 0.1057]).collect();
         let cum = metres(&line);
-        let segs = (0..10).map(|i| Seg { i, beauty: if i < 5 { 40 } else { 80 }, len_m: 100.0, dur_s: 80.0, push: i == 9, steps: false, f: Default::default() }).collect();
+        let segs = (0..10).map(|i| Seg { i, beauty: if i < 5 { 40 } else { 80 }, len_m: 100.0, dur_s: 80.0, jam_s: 0.0, push: i == 9, steps: false, f: Default::default() }).collect();
         let mut steps = vec![step(0, Turn::Depart, "Carrer Major"), step(4, Turn::Left, "Carrer de la Mar"), step(7, Turn::Right, "Carrer Major"), step(10, Turn::Arrive, "")];
         steps.iter_mut().for_each(|s| s.m = cum[s.i as usize]);
         steps[1].speeds = vec![Speed { m: cum[4], kmh: 50, assumed: false }, Speed { m: cum[4] + 120.0, kmh: 30, assumed: true }];
@@ -494,6 +496,14 @@ mod tests {
         assert_eq!(back.route.segs.iter().map(|s| (s.i, s.dur_s, s.push)).collect::<Vec<_>>(), [(0, 400.0, false), (2, 320.0, false), (4, 80.0, true)]);
         // Encoding what came out changes nothing any more.
         assert_eq!(encode(&back).unwrap(), code);
+    }
+
+    #[test]
+    fn a_link_keeps_no_traffic() {
+        let mut t = trip();
+        (t.route.segs[1].dur_s, t.route.segs[1].jam_s, t.route.dur_s) = (380.0, 300.0, 1100.0);
+        let back = decode(&encode(&t).unwrap()).unwrap().route;
+        assert_eq!((back.dur_s, back.segs.iter().map(|s| s.dur_s).sum::<f32>()), (800.0, 800.0));
     }
 
     #[test]

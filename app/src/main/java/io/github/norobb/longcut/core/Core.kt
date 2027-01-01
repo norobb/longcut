@@ -168,7 +168,7 @@ class Core(root: File) {
                 for (wide in listOf(false, true)) {
                     currentCoroutineContext().ensureActive()
                     try {
-                        var ids = RoadCell.corridor(points, radius, wide)
+                        var ids = RoadCell.corridor(points, radius, wide, profile)
                         if (along.size > 1) ids = (ids + RoadCell.beside(along, ALONG_M)).distinct().sortedWith(compareBy({ it.y }, { it.x }))
                         // A broad strip with every small road outgrows a phone: the way over land keeps only the big ones far off.
                         if (radius == null && ids.size > THIN_FROM) break

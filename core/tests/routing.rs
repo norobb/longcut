@@ -465,6 +465,18 @@ fn scooter_prefers_riding_around() {
     assert!(direct(&r, Profile::Foot, from, to, &[]).unwrap().0.len_m < 250.0);
 }
 
+/// The quickest way by scooter is never slower than walking: else one would leave it behind.
+#[test]
+fn scooter_is_not_slower_than_walking() {
+    // 200 m where riding is forbidden, or 900 m around.
+    let nodes = [(0.0, 0.0), (200.0, 0.0), (0.0, 350.0), (200.0, 350.0)];
+    let r = town(&nodes, &[(0, 1, access::FOOT, access::FOOT, 0), (0, 2, ALL, ALL, 0), (2, 3, ALL, ALL, 0), (3, 1, ALL, ALL, 0)]);
+    let (from, to) = (at(0.0, 0.0), at(200.0, 0.0));
+    let scooter = direct(&r, Profile::Scooter, from, to, &[]).unwrap().0;
+    let walk = direct(&r, Profile::Foot, from, to, &[]).unwrap().0;
+    assert!(scooter.dur_s <= walk.dur_s + 1.0, "{} s, walking {} s", scooter.dur_s, walk.dur_s);
+}
+
 /// Main road A–B–C, at B a dead-end street to the north.
 fn stub() -> Region {
     town(&[(0.0, 0.0), (200.0, 0.0), (400.0, 0.0), (200.0, 200.0)], &[(0, 1, ALL, ALL, 0), (1, 2, ALL, ALL, 0), (1, 3, ALL, ALL, 0)])
@@ -697,7 +709,7 @@ fn a_detour_is_the_way_there_and_back() {
     let got = detours(&r, Profile::Car, &y.line, &[north]).unwrap()[0].unwrap();
     assert!((got - real).abs() < 1.0, "{got} instead of {real}");
     // A jam takes its time, a closed road leads nowhere.
-    let live = |a: (f64, f64), b: (f64, f64), closed, delay_s| vec![Live { line: vec![at(a.0, a.1), at(b.0, b.1)], closed, delay_s }];
+    let live = |a: (f64, f64), b: (f64, f64), closed, delay_s| vec![Live { line: vec![at(a.0, a.1), at(b.0, b.1)], closed, delay_s, weight_s: 0.0 }];
     let jam = ask(vec![north], live((400.0, 10.0), (400.0, 290.0), false, 120.0), vec![])[0].unwrap();
     assert!(jam > ask(vec![north], vec![], vec![])[0].unwrap() + 30.0, "{jam}");
     assert_eq!(ask(vec![west], live((1200.0, 10.0), (1200.0, 290.0), true, 0.0), vec![]), [None]);
@@ -729,7 +741,7 @@ fn a_detour_avoids_what_the_route_avoids() {
     // The road of one stop is open for that one only, be it to avoid or closed.
     let both = |avoid, live, at: &[[f64; 2]]| r.detours(&DetoursReq { profile: Profile::Car, line: x.line.clone(), at: at.to_vec(), avoid, live, ..DetoursReq::default() }).unwrap();
     let (beyond, on) = (at(420.0, 300.0), at(400.0, 150.0));
-    let shut = || vec![Live { line: vec![at(400.0, 5.0), at(400.0, 295.0)], closed: true, delay_s: 0.0 }];
+    let shut = || vec![Live { line: vec![at(400.0, 5.0), at(400.0, 295.0)], closed: true, delay_s: 0.0, weight_s: 0.0 }];
     for (avoid, live) in [(vec![Avoid::Toll], vec![]), (vec![], shut())] {
         let (alone, pair) = (both(avoid.clone(), live.clone(), &[beyond]), both(avoid, live, &[beyond, on]));
         assert_eq!(alone[0], pair[0]);

@@ -253,7 +253,7 @@ actor RoadPlanner {
                 for wide in [false, true] {
                     try Task.checkCancellation()
                     do {
-                        var cells = try RoadCell.corridor(points, loopRadius: radius, wide: wide)
+                        var cells = try RoadCell.corridor(points, loopRadius: radius, wide: wide, profile: profile)
                         if along.count > 1 {
                             cells = Set(cells).union(try RoadCell.beside(along, radius: 1_400)).sorted { ($0.y, $0.x) < ($1.y, $1.x) }
                         }

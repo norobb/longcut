@@ -32,10 +32,15 @@ struct Rule {
     far: &'static [f64],
     /// Keep estimating with the last speed without GPS (tunnel).
     coasts: bool,
+    /// For so many planned seconds ahead the measured pace counts in full; farther on only a little. On foot and
+    /// by bike it is the person's own and holds all the way, by car it is the traffic around right now.
+    horizon: f64,
+    /// Slowest progress against the plan that still is pace and not a break.
+    crawl: f64,
 }
-const FOOT: Rule = Rule { max_speed: 8.0, off_m: 30.0, off_s: 8.0, stray_m: f64::MAX, stray_v: f64::MAX, early: 45.0, now: 13.0, gap: 10.0, arrive_m: 18.0, poi: 25.0, top: 12.0, real: 4.0, far: &[], coasts: false };
-const WHEELS: Rule = Rule { max_speed: 20.0, off_m: 35.0, off_s: 5.0, stray_m: 28.0, stray_v: 2.5, early: 28.0, now: 8.0, gap: 7.0, arrive_m: 22.0, poi: 14.0, top: 12.0, real: 15.0, far: &[], coasts: false };
-const CAR: Rule = Rule { max_speed: 60.0, off_m: 50.0, off_s: 4.0, stray_m: 22.0, stray_v: 3.0, early: 30.0, now: 7.0, gap: 6.0, arrive_m: 30.0, poi: 10.0, top: 45.0, real: 60.0, far: &[2000.0, 1000.0, 400.0], coasts: true };
+const FOOT: Rule = Rule { max_speed: 8.0, off_m: 30.0, off_s: 8.0, stray_m: f64::MAX, stray_v: f64::MAX, early: 45.0, now: 13.0, gap: 10.0, arrive_m: 18.0, poi: 25.0, top: 12.0, real: 4.0, far: &[], coasts: false, horizon: f64::INFINITY, crawl: 0.25 };
+const WHEELS: Rule = Rule { max_speed: 20.0, off_m: 35.0, off_s: 5.0, stray_m: 28.0, stray_v: 2.5, early: 28.0, now: 8.0, gap: 7.0, arrive_m: 22.0, poi: 14.0, top: 12.0, real: 15.0, far: &[], coasts: false, horizon: f64::INFINITY, crawl: 0.25 };
+const CAR: Rule = Rule { max_speed: 60.0, off_m: 50.0, off_s: 4.0, stray_m: 22.0, stray_v: 3.0, early: 30.0, now: 7.0, gap: 6.0, arrive_m: 30.0, poi: 10.0, top: 45.0, real: 60.0, far: &[2000.0, 1000.0, 400.0], coasts: true, horizon: 600.0, crawl: 0.1 };
 /// From this planned approach speed (80 km/h) on, announce by meters.
 const FAST: f64 = 22.0;
 /// No estimating beyond this without GPS, and only if you were moving briskly before.
@@ -76,6 +81,8 @@ pub struct Nav {
     cum: Vec<f64>,
     /// (meters, planned time) at the section boundaries.
     plan: Vec<(f64, f64)>,
+    /// (meters, planned seconds of traffic) at the same places.
+    jams: Vec<(f64, f64)>,
     /// Meters from the start per step.
     steps: Vec<f64>,
     /// Notes planned in advance: (planned time of the announcement, meters of the spot, index in `route.pois`).
@@ -121,19 +128,24 @@ impl Nav {
         }
         let at = |i: u32| cum.get(i as usize).copied().unwrap_or(m);
         let mut plan = vec![];
-        let mut t = 0.0;
+        let mut jams = vec![];
+        let (mut t, mut jam) = (0.0, 0.0);
         for s in &route.segs {
             plan.push((at(s.i), t));
+            jams.push((at(s.i), jam));
             t += (s.dur_s as f64).max(0.0);
+            jam += (s.jam_s as f64).max(0.0).min((s.dur_s as f64).max(0.0));
         }
         if t <= 0.0 {
             // Without sections: evenly by total time.
             plan = vec![(0.0, 0.0)];
+            (jams, jam) = (vec![(0.0, 0.0)], 0.0);
             t = if route.dur_s > 0.0 { route.dur_s } else { m / 1.3 };
         }
         plan.push((m, t));
+        jams.push((m, jam));
         let steps: Vec<f64> = route.steps.iter().map(|s| at(s.i)).collect();
-        let mut nav = Nav { rule, cum, plan, steps, pois: vec![], state: state.unwrap_or_default(), last: None, coast: None, route };
+        let mut nav = Nav { rule, cum, plan, jams, steps, pois: vec![], state: state.unwrap_or_default(), last: None, coast: None, route };
         nav.pois = nav.plan_pois();
         if nav.state.pace <= 0.0 || !nav.state.pace.is_finite() {
             nav.state.pace = 1.0;
@@ -398,8 +410,9 @@ impl Nav {
             self.state.walked_m += add;
             let took = fix.t.saturating_sub(self.state.mark_t) as f64 / 1000.0;
             let ratio = (self.time_at(m) - self.time_at(self.state.mark_m)) / took;
-            // Breaks and detours are not a pace.
-            if steady && (0.25..4.0).contains(&ratio) {
+            // Breaks and detours are not a pace. Crawling in a jam is one, as long as it keeps moving.
+            let slowest = if took < 180.0 { self.rule.crawl } else { 0.25 };
+            if steady && (slowest..4.0).contains(&ratio) {
                 let p = &mut self.state.pace;
                 *p = (*p + (took / 240.0).min(0.3) * (ratio - *p)).clamp(0.3, 3.0);
             }
@@ -512,9 +525,17 @@ impl Nav {
 
     /// Planned time up to meter `m`.
     fn time_at(&self, m: f64) -> f64 {
-        let i = self.plan.partition_point(|p| p.0 <= m).clamp(1, self.plan.len() - 1);
-        let (a, b) = (self.plan[i - 1], self.plan[i]);
-        if b.0 > a.0 { a.1 + (b.1 - a.1) * ((m - a.0) / (b.0 - a.0)).clamp(0.0, 1.0) } else { b.1 }
+        along(&self.plan, m)
+    }
+    /// Time left from meter `m` on, the part of it that is the traffic known when planning,
+    /// and the part the present slowness adds to the stretch ahead.
+    fn left(&self, m: f64) -> (f64, f64, f64) {
+        let jam = (along(&self.jams, self.len()) - along(&self.jams, m)).max(0.0);
+        let free = (self.time_at(self.len()) - self.time_at(m) - jam).max(0.0);
+        let near = free.min(self.rule.horizon);
+        let pace = self.state.pace;
+        let (now, later) = if self.rule.horizon.is_finite() { (pace.clamp(0.5, 1.3), pace.clamp(0.85, 1.15)) } else { (pace, pace) };
+        (near / now + (free - near) / later + jam, jam, (near / now - near).max(0.0))
     }
     /// Planned speed in m/s around `m`, averaged, so stairs do not slow everything down.
     fn speed_at(&self, m: f64) -> f64 {
@@ -548,6 +569,7 @@ impl Nav {
         let ring = |k: usize| Some(&self.route.steps[k]).filter(|s| s.turn == Turn::Roundabout).map_or(0.0, |s| f64::from(s.ring_m));
         let step = next.checked_sub(1).filter(|k| done < self.steps[*k] + ring(*k)).unwrap_or(next);
         let left_m = if s.arrived { 0.0 } else { self.len() - m };
+        let (left_s, jam_s, slow_s) = if s.arrived { (0.0, 0.0, 0.0) } else { self.left(m) };
         NavView {
             at: at.filter(|_| off_route).unwrap_or(on),
             bearing: self.bearing_at(m),
@@ -556,11 +578,20 @@ impl Nav {
             step: step as u32,
             step_dist_m: (self.steps.get(step).copied().unwrap_or(0.0) - m).max(0.0),
             left_m,
-            left_s: if s.arrived { 0.0 } else { (self.time_at(self.len()) - self.time_at(m)) / s.pace },
+            left_s,
+            jam_s,
+            slow_s,
             events,
             state: s.clone(),
         }
     }
+}
+
+/// Value at meter `m` of (meters, value) pairs in order.
+fn along(all: &[(f64, f64)], m: f64) -> f64 {
+    let i = all.partition_point(|p| p.0 <= m).clamp(1, all.len() - 1);
+    let (a, b) = (all[i - 1], all[i]);
+    if b.0 > a.0 { a.1 + (b.1 - a.1) * ((m - a.0) / (b.0 - a.0)).clamp(0.0, 1.0) } else { b.1 }
 }
 
 const DEG: f64 = 111_195.0;

@@ -89,7 +89,13 @@ data class DetoursReq(
 
 /** Stau oder Sperrung als Linie in Fahrtrichtung. */
 @Serializable
-data class Live(val line: List<LatLon>, val closed: Boolean = false, @SerialName("delay_s") val delayS: Double = 0.0)
+data class Live(
+    val line: List<LatLon>,
+    val closed: Boolean = false,
+    @SerialName("delay_s") val delayS: Double = 0.0,
+    /** Counts when a way is chosen, never as time. */
+    @SerialName("weight_s") val weightS: Double = 0.0,
+)
 
 /** A whole trip as it travels in a link (`core/src/share.rs`). Its segments carry no scenery features. */
 @Serializable
@@ -172,6 +178,8 @@ data class Seg(
     val push: Boolean = false,
     val steps: Boolean = false,
     val f: List<Int>,
+    /** Part of [durS] that is traffic as known when planning. */
+    @SerialName("jam_s") val jamS: Double = 0.0,
 )
 
 @Serializable
@@ -403,4 +411,22 @@ data class NavView(
     @SerialName("left_s") val leftS: Double,
     val events: List<NavEvent> = emptyList(),
     val state: NavState = NavState(),
-)
+    /** Part of [leftS] that is traffic as known when planning. */
+    @SerialName("jam_s") val jamS: Double = 0.0,
+    /** Part of [leftS] that the present slowness adds. */
+    @SerialName("slow_s") val slowS: Double = 0.0,
+    /** What [withJam] has put on top of the core's [leftS]. */
+    @Transient val addedS: Double = 0.0,
+) {
+    /**
+     * [leftS] with the traffic known now in place of the planned one; `null` where nothing is known. [hereS] of it is
+     * the jam one stands in: the slow pace there and its report tell of the same delay, so only the larger counts.
+     */
+    fun withJam(nowS: Int?, hereS: Int = 0): NavView {
+        var add = if (nowS == null) 0.0 else nowS - jamS
+        // shortcut: judged by the change along the whole way, so a jam gone far ahead hides a new one here; then the core
+        // would have to tell the planned jam at this place.
+        if (add > 0) add -= minOf(add, slowS, hereS.toDouble())
+        return copy(leftS = leftS - addedS + add, addedS = add)
+    }
+}

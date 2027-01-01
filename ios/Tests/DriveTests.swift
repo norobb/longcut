@@ -35,8 +35,8 @@ final class DriveTests: XCTestCase {
     }
 
     func testOfferOnlyWhenItReallyHelps() {
-        XCTAssertEqual(gain(Ahead(delayS: 600), leftS: 900, Ahead(), otherS: 1200), 300)
-        XCTAssertNil(gain(Ahead(delayS: 600), leftS: 900, Ahead(), otherS: 1400))
+        XCTAssertEqual(gain(Ahead(delayS: 600), leftS: 1500, Ahead(), otherS: 1200), 300)
+        XCTAssertNil(gain(Ahead(delayS: 600), leftS: 1500, Ahead(), otherS: 1400))
         XCTAssertEqual(gain(Ahead(closedIds: ["a"]), leftS: 900, Ahead(), otherS: 1100), -200)
         // An old core ignores the situation and gives the same closed way.
         XCTAssertNil(gain(Ahead(closedIds: ["a"]), leftS: 900, Ahead(closedIds: ["a"]), otherS: 900))

@@ -42,6 +42,7 @@ import io.github.norobb.longcut.core.Profile
 import io.github.norobb.longcut.core.Route
 import io.github.norobb.longcut.live.AlertStage
 import io.github.norobb.longcut.live.CameraAlerts
+import io.github.norobb.longcut.live.SourceFailure
 import io.github.norobb.longcut.live.withListed
 import io.github.norobb.longcut.core.Hit
 import io.github.norobb.longcut.data.Session
@@ -111,6 +112,7 @@ class GuideService : Service() {
     private val alerts = CameraAlerts()
     private val live get() = app.live
     private var lastTraffic = 0L
+    private var lastCount = 0L
     /** Stau und Sperrungen, nach denen schon gefragt wurde. */
     private var baselineS = 0
     private var known = emptySet<String>()
@@ -230,9 +232,10 @@ class GuideService : Service() {
         if (old.session.profile != Profile.CAR || old.aside) return
         val view = try { app.core.navFix(placeless(last, SystemClock.elapsedRealtime())) } catch (_: CoreError) { return }
         val moves = view.leftM < before.leftM
-        Guide.state.value = old.copy(view = view, seenAt = SystemClock.elapsedRealtime(), coasting = moves, heading = if (moves) view.bearing else old.heading, weakGps = old.weakGps || NavEvent.WeakGps in view.events)
+        Guide.state.value = old.copy(view = view.withJam(old.jamS, old.hereS), seenAt = SystemClock.elapsedRealtime(), coasting = moves, heading = if (moves) view.bearing else old.heading, weakGps = old.weakGps || NavEvent.WeakGps in view.events)
         if (view.step != before.step) prepareTurn(view.step)
         announce(view.events.filter { it != NavEvent.WeakGps || !old.weakGps })
+        count()
     }
 
     private suspend fun restart() {
@@ -261,7 +264,7 @@ class GuideService : Service() {
             val jump = jumped(old.session.profile, old.session.state, view.state, fix.speed)
             val next = old.copy(
                 session = old.session.copy(state = view.state, skippedM = old.session.skippedM + jump),
-                view = view,
+                view = view.withJam(old.jamS, old.hereS),
                 fix = fix,
                 sure = sure(fix, old.sure),
                 droveOn = droveOn(old.droveOn, Seen.connected, fix.speed, view.state.speed),
@@ -288,7 +291,21 @@ class GuideService : Service() {
         }
         reroute(fix)
         traffic()
+        count()
         arrival()
+    }
+
+    /** Between two checks one drives on: what has been passed must not stay in the time left. */
+    private suspend fun count() {
+        val s = Guide.state.value ?: return
+        val m = s.view?.state?.m ?: return
+        val now = SystemClock.elapsedRealtime()
+        if (s.jamS == null || now - lastCount < COUNT_MS) return
+        lastCount = now
+        val here = withContext(Dispatchers.Default) { ahead(s.traffic, s.session.route.line, m) }
+        val cur = Guide.state.value ?: return
+        if (cur.session.route !== s.session.route || cur.jamS == null) return
+        Guide.state.value = cur.copy(jamS = here.delayS, hereS = here.hereS, view = cur.view?.withJam(here.delayS, here.hereS))
     }
 
     private var lastArrival = 0L
@@ -307,7 +324,7 @@ class GuideService : Service() {
         lastArrival = now
         toldFor = to
         scope.launch(job!!) {
-            val left = view.leftS + withContext(Dispatchers.Default) { ahead(s.traffic, s.session.route.line, view.state.m) }.delayS
+            val left = view.leftS
             val key = KeyVault(File(filesDir, TOMTOM_FILE)).loadText().orEmpty()
             val hours = hoursOf(app.core, to, regions, app.store.settings().onlineMap, key) ?: return@launch
             val at = System.currentTimeMillis() / 1000 + left.toLong()
@@ -426,10 +443,10 @@ class GuideService : Service() {
                     return@withLock
                 }
                 val (route, lead) = found
-                val (session, jam) = withContext(Dispatchers.Default) {
+                val (session, there) = withContext(Dispatchers.Default) {
                     val walked = head(cur.session.route, cur.session.state?.m ?: 0.0)
                     cur.session.copy(route = route, state = carried(cur.session.state), done = joined(cur.session.done, walked), via = change.via ?: openVias(cur.session), lead = lead) to
-                        ahead(cur.traffic, route.line, 0.0).delayS
+                        ahead(cur.traffic, route.line, 0.0)
                 }
                 val view = try { app.core.navStart(route, session.profile, session.state) } catch (_: CoreError) { null }
                 if (view == null) restart()
@@ -439,8 +456,9 @@ class GuideService : Service() {
                     Guide.state.value = live.copy(rerouting = false)
                     return@withLock
                 }
-                baselineS = jam
-                Guide.state.value = live.copy(session = session, view = view, rerouting = false, cameras = emptyList(), alert = null, offer = null)
+                baselineS = there.delayS
+                val jam = live.jamS?.let { there.delayS }
+                Guide.state.value = live.copy(session = session, view = view.withJam(jam, there.hereS), jamS = jam, hereS = there.hereS, rerouting = false, cameras = emptyList(), alert = null, offer = null)
                 if (!Guide.simulating) app.store.save(session)
                 if (live.voice && !warningsOnly) announcer.say(getString(if (back) R.string.guide_to_shared else R.string.guide_new_route))
                 announcer.buzz(Buzz.TICK)
@@ -506,7 +524,9 @@ class GuideService : Service() {
     private fun traffic() {
         val s = Guide.state.value ?: return
         if (s.session.profile != Profile.CAR || !app.store.settings().liveTraffic) {
-            if (s.traffic.isNotEmpty() || s.offer != null) Guide.state.value = s.copy(traffic = emptyList(), offer = null)
+            if (s.jamS != null || s.traffic.isNotEmpty() || s.offer != null) {
+                Guide.state.value = s.copy(traffic = emptyList(), jamS = null, view = s.view?.withJam(null), offer = null)
+            }
             return
         }
         val view = s.view ?: return
@@ -527,23 +547,27 @@ class GuideService : Service() {
         val s = Guide.state.value ?: return
         val view = s.view ?: return
         val fix = s.fix ?: return
-        val events = live.state.value.events
+        val (events, sources) = live.state.value
         val with = s.copy(traffic = events)
         Guide.state.value = with
+        // Nothing came and nothing is known from before: that is not a free road.
+        if (events.isEmpty() && sources.values.any { it.failure != null && it.failure != SourceFailure.MissingKey }) return
         val here = withContext(Dispatchers.Default) { ahead(events, s.session.route.line, view.state.m) }
         if (Guide.state.value?.session?.route !== s.session.route) return
         baselineS = minOf(baselineS, here.delayS)
+        Guide.state.value = Guide.state.value?.let { it.copy(jamS = here.delayS, hereS = here.hereS, view = it.view?.withJam(here.delayS, here.hereS)) }
         if (s.offer != null && here.known.isEmpty() && here.delayS < 120) Guide.state.value = Guide.state.value?.copy(offer = null)
+        val leftS = view.withJam(here.delayS, here.hereS).leftS
         // Ein Rundweg hat kein Ziel, zu dem man anders käme.
         if (!s.session.swappable || s.offer != null) return
-        val sudden = worthAsking(here, baselineS, known, view.leftS)
+        val sudden = worthAsking(here, baselineS, known, leftS)
         // Roads from the net for all of a long way are hundreds of megabytes: not every few minutes, also not after a failure.
         val costly = view.leftM >= LONG_M && !local(fix.at, s.session.route.line.last())
         val now = SystemClock.elapsedRealtime()
         if (!worthPlanning(sudden, here, baselineS, costly, rested = now >= costlyAfter)) return
         if (costly) costlyAfter = now + COSTLY_REST_MS
         val other = try { fresh(with, fix) } finally { app.core.release() } ?: return
-        val saved = gain(here, view.leftS, withContext(Dispatchers.Default) { ahead(events, other.line, 0.0) }, other.durS)
+        val saved = gain(here, leftS, withContext(Dispatchers.Default) { ahead(events, other.line, 0.0) }, other.durS)
         if (saved == null || !sudden && !mayOffer(saved, refusedS)) {
             // Turned down on its merits: there is no need to ask about the same again. An offer is marked where it is made.
             if (costly) {

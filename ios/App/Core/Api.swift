@@ -95,6 +95,8 @@ struct Live: Codable, Sendable, Equatable {
     var line: [LatLon]
     @Or var closed = false
     @Or var delayS = 0.0
+    /// Counts when a way is chosen, never as time.
+    @Or var weightS = 0.0
 }
 
 /// A whole trip as it travels in a link. Its segments carry no scenery features.
@@ -181,6 +183,8 @@ struct Seg: Codable, Sendable, Equatable {
     @Or var push = false
     @Or var steps = false
     var f: [Int]
+    /// Part of `durS` that is traffic as known when planning.
+    @Or var jamS = 0.0
 }
 
 struct Why: Codable, Sendable, Equatable {
@@ -426,4 +430,21 @@ struct NavView: Codable, Sendable, Equatable {
     var leftS: Double
     @Or var events = [NavEvent]()
     @Or var state = NavState()
+    /// Part of `leftS` that is traffic as known when planning.
+    @Or var jamS = 0.0
+    /// Part of `leftS` that the present slowness adds.
+    @Or var slowS = 0.0
+    /// What `withJam` has put on top of the core's `leftS`.
+    @Or var addedS = 0.0
+
+    /// `leftS` with the traffic known now in place of the planned one; `nil` where nothing is known. `hereS` of it is
+    /// the jam one stands in: the slow pace there and its report tell of the same delay, so only the larger counts.
+    func withJam(_ nowS: Int?, _ hereS: Int = 0) -> NavView {
+        var view = self
+        var add = nowS.map { Double($0) - jamS } ?? 0
+        if add > 0 { add -= min(add, slowS, Double(hereS)) }
+        view.addedS = add
+        view.leftS += view.addedS - addedS
+        return view
+    }
 }
