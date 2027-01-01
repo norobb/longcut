@@ -42,6 +42,7 @@
     <string name="avoid_motorway">Autoestradas</string>
     <string name="avoid_ferry">Ferries</string>
     <string name="avoid_unpaved">Estradas de terra</string>
+    <string name="avoid_stairs">Escadas</string>
     <string name="fav_save">Guardar local</string>
     <string name="fav_saved">Guardado como %1$s</string>
     <string name="fav_name">Nome</string>

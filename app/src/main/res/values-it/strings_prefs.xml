@@ -42,6 +42,7 @@
     <string name="avoid_motorway">Autostrade</string>
     <string name="avoid_ferry">Traghetti</string>
     <string name="avoid_unpaved">Strade sterrate</string>
+    <string name="avoid_stairs">Scale</string>
     <string name="fav_save">Salva luogo</string>
     <string name="fav_saved">Salvato come %1$s</string>
     <string name="fav_name">Nome</string>

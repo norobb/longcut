@@ -50,9 +50,10 @@ enum class Avoid {
     @SerialName("toll") TOLL,
     @SerialName("motorway") MOTORWAY,
     @SerialName("ferry") FERRY,
-    @SerialName("unpaved") UNPAVED;
+    @SerialName("unpaved") UNPAVED,
+    @SerialName("stairs") STAIRS;
 
-    val carOnly get() = this == TOLL || this == MOTORWAY
+    fun fits(profile: Profile) = if (profile == Profile.CAR) this != STAIRS else this != TOLL && this != MOTORWAY
 }
 
 @Serializable

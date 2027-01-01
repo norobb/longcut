@@ -121,7 +121,7 @@ data class Settings(
     fun withVoice(m: VoiceMode) = copy(voice = m != VoiceMode.OFF, warningsOnly = if (m == VoiceMode.OFF) warningsOnly else m == VoiceMode.WARNINGS)
 
     /** What a request for [profile] has to stay off. */
-    fun avoiding(profile: Profile) = Avoid.entries.filter { it in avoid && (profile == Profile.CAR || !it.carOnly) }
+    fun avoiding(profile: Profile) = Avoid.entries.filter { it in avoid && it.fits(profile) }
 
     fun warnsAt(country: String) = cameraWarn[country] ?: CameraLaw.enabledByDefault(country)
 

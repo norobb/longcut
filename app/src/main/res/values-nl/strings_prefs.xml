@@ -42,6 +42,7 @@
     <string name="avoid_motorway">Snelwegen</string>
     <string name="avoid_ferry">Veerboten</string>
     <string name="avoid_unpaved">Onverharde wegen</string>
+    <string name="avoid_stairs">Trappen</string>
     <string name="fav_save">Plaats bewaren</string>
     <string name="fav_saved">Bewaard als %1$s</string>
     <string name="fav_name">Naam</string>

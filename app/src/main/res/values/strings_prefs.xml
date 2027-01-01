@@ -42,6 +42,7 @@
     <string name="avoid_motorway">Motorways</string>
     <string name="avoid_ferry">Ferries</string>
     <string name="avoid_unpaved">Unpaved roads</string>
+    <string name="avoid_stairs">Stairs</string>
     <string name="fav_save">Save place</string>
     <string name="fav_saved">Saved as %1$s</string>
     <string name="fav_name">Name</string>

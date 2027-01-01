@@ -10,6 +10,7 @@ import androidx.car.app.model.Template
 import androidx.car.app.model.Toggle
 import io.github.norobb.longcut.R
 import io.github.norobb.longcut.core.Avoid
+import io.github.norobb.longcut.core.Profile
 import io.github.norobb.longcut.data.Settings
 import io.github.norobb.longcut.data.VoiceMode
 import io.github.norobb.longcut.data.Volume
@@ -40,7 +41,7 @@ internal val MAP = listOf(
     Switch(R.string.drive_tilt, { it.mapTilt }) { s, on -> s.copy(mapTilt = on) },
     Switch(R.string.drive_zoom, { it.autoZoom }) { s, on -> s.copy(autoZoom = on) },
 )
-internal val AVOID = Avoid.entries.map { a -> Switch(a.label, { a in it.avoid }) { s, on -> s.copy(avoid = if (on) s.avoid + a else s.avoid - a) } }
+internal val AVOID = Avoid.entries.filter { it.fits(Profile.CAR) }.map { a -> Switch(a.label, { a in it.avoid }) { s, on -> s.copy(avoid = if (on) s.avoid + a else s.avoid - a) } }
 internal val TRAFFIC = listOf(
     Switch(R.string.drive_traffic, { it.liveTraffic }) { s, on -> s.copy(liveTraffic = on) },
     Switch(R.string.park_auto, { it.autoPark }) { s, on -> s.copy(autoPark = on) },

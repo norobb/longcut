@@ -42,6 +42,7 @@
     <string name="avoid_motorway">Autostrady</string>
     <string name="avoid_ferry">Promy</string>
     <string name="avoid_unpaved">Drogi nieutwardzone</string>
+    <string name="avoid_stairs">Schody</string>
     <string name="fav_save">Zapisz miejsce</string>
     <string name="fav_saved">Zapisane jako %1$s</string>
     <string name="fav_name">Nazwa</string>

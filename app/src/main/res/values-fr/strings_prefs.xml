@@ -42,6 +42,7 @@
     <string name="avoid_motorway">Autoroutes</string>
     <string name="avoid_ferry">Ferries</string>
     <string name="avoid_unpaved">Chemins non revêtus</string>
+    <string name="avoid_stairs">Escaliers</string>
     <string name="fav_save">Enregistrer le lieu</string>
     <string name="fav_saved">Enregistré : %1$s</string>
     <string name="fav_name">Nom</string>

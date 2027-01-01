@@ -26,13 +26,14 @@ val Avoid.label: Int
         Avoid.MOTORWAY -> R.string.avoid_motorway
         Avoid.FERRY -> R.string.avoid_ferry
         Avoid.UNPAVED -> R.string.avoid_unpaved
+        Avoid.STAIRS -> R.string.avoid_stairs
     }
 
 /** The roads to stay off. While something is avoided the button names it, so no odd way comes as a surprise. */
 @Composable
 fun AvoidRow(avoid: Set<Avoid>, profile: Profile, toggle: (Avoid) -> Unit, startOpen: Boolean = false) {
     var open by rememberSaveable { mutableStateOf(startOpen) }
-    val offered = Avoid.entries.filter { profile == Profile.CAR || !it.carOnly }
+    val offered = Avoid.entries.filter { it.fits(profile) }
     val on = offered.filter { it in avoid }
     val names = on.map { stringResource(it.label) }.joinToString()
     if (on.isEmpty()) TextButton({ open = true }) { Text(stringResource(R.string.route_avoid)) }

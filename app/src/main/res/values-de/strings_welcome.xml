@@ -59,5 +59,5 @@
     <string name="welcome_more_places">Speichere Zuhause, Arbeit, Schule und eigene Orte und wähle sie in der Suche aus.</string>
     <string name="welcome_more_guide">Unterwegs siehst du die Abbiegungen und bekommst sie per Stimme oder Vibration. Wische über das Schild: nächste Abbiegungen, anderer Weg oder Zwischenstopp.</string>
     <string name="welcome_more_share">Schicke einen Weg als Link. Wer ihn öffnet, wird genau dieselbe Route geführt.</string>
-    <string name="welcome_more_avoid">Unter den Routen kannst du Mautstraßen, Autobahnen, Fähren oder unbefestigte Wege meiden.</string>
+    <string name="welcome_more_avoid">Unter den Routen kannst du Mautstraßen, Autobahnen, Fähren, unbefestigte Wege oder Treppen meiden.</string>
 </resources>

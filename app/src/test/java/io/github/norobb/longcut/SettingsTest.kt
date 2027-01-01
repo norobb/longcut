@@ -36,9 +36,9 @@ class SettingsTest {
     }
 
     @Test fun tollAndMotorwayOnlyBindCarsAndGoOutInTheCoresWords() {
-        val s = Settings(avoid = setOf(Avoid.FERRY, Avoid.TOLL, Avoid.UNPAVED, Avoid.MOTORWAY))
-        assertEquals(listOf(Avoid.FERRY, Avoid.UNPAVED), s.avoiding(Profile.FOOT))
-        assertEquals(Avoid.entries, s.avoiding(Profile.CAR))
+        val s = Settings(avoid = setOf(Avoid.FERRY, Avoid.TOLL, Avoid.UNPAVED, Avoid.MOTORWAY, Avoid.STAIRS))
+        assertEquals(listOf(Avoid.FERRY, Avoid.UNPAVED, Avoid.STAIRS), s.avoiding(Profile.FOOT))
+        assertEquals(Avoid.entries - Avoid.STAIRS, s.avoiding(Profile.CAR))
         val req = RouteReq(listOf(0.0, 0.0), listOf(0.0, 0.0), Profile.CAR, emptyList(), 0, avoid = s.avoiding(Profile.CAR))
         assertTrue(AppJson.encodeToString(RouteReq.serializer(), req).contains(""""avoid":["toll","motorway","ferry","unpaved"]"""))
         assertTrue(AppJson.encodeToString(RouteReq.serializer(), req.copy(tzS = 3600)).contains(""""tz_s":3600"""))

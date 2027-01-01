@@ -42,6 +42,7 @@
     <string name="avoid_motorway">Autopistes</string>
     <string name="avoid_ferry">Transbordadors</string>
     <string name="avoid_unpaved">Camins sense asfaltar</string>
+    <string name="avoid_stairs">Escales</string>
     <string name="fav_save">Desa el lloc</string>
     <string name="fav_saved">Desat com a %1$s</string>
     <string name="fav_name">Nom</string>

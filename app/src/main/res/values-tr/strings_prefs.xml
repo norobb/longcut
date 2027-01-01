@@ -42,6 +42,7 @@
     <string name="avoid_motorway">Otoyollar</string>
     <string name="avoid_ferry">Feribotlar</string>
     <string name="avoid_unpaved">Asfaltsız yollar</string>
+    <string name="avoid_stairs">Merdivenler</string>
     <string name="fav_save">Yeri kaydet</string>
     <string name="fav_saved">%1$s olarak kaydedildi</string>
     <string name="fav_name">Ad</string>
