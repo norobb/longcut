@@ -62,7 +62,8 @@ final class Core: Sendable {
     }
 
     /// `progress` is told how far the loading of roads is, 0 to 1, and `RoadPlanner.computing` while the core works on them.
-    func route(_ request: RouteReq, online: Bool = false, country: String = "",
+    /// `along`: a known way toward `to`; from the net its roads are loaded too, not only those near the straight line.
+    func route(_ request: RouteReq, online: Bool = false, country: String = "", along: [LatLon] = [],
                progress: @escaping @Sendable (Double) -> Void = { _ in }) async throws -> Routes {
         var timed = request
         timed.tzS = try offset(request.from, request.time)
@@ -71,7 +72,7 @@ final class Core: Sendable {
         catch let e as CoreError where online && e.err == .outsideRegion {
             guard let planner else { throw e }
             return try await planner.plan(points: [r.from] + r.via + [r.to], profile: r.profile, country: country,
-                                          progress: progress) {
+                                          along: along, progress: progress) {
                 try await $0.route(r)
             }
         }
@@ -236,7 +237,7 @@ actor RoadPlanner {
         _ = try? await store.cell(id)
     }
 
-    func plan(points: [LatLon], profile: Profile, country: String, radius: Double? = nil,
+    func plan(points: [LatLon], profile: Profile, country: String, radius: Double? = nil, along: [LatLon] = [],
               progress: @escaping @Sendable (Double) -> Void = { _ in },
               run: @escaping @Sendable (Core) async throws -> Routes) async throws -> Routes {
         do {
@@ -252,7 +253,10 @@ actor RoadPlanner {
                 for wide in [false, true] {
                     try Task.checkCancellation()
                     do {
-                        let cells = try RoadCell.corridor(points, loopRadius: radius, wide: wide)
+                        var cells = try RoadCell.corridor(points, loopRadius: radius, wide: wide)
+                        if along.count > 1 {
+                            cells = Set(cells).union(try RoadCell.beside(along, radius: 1_400)).sorted { ($0.y, $0.x) < ($1.y, $1.x) }
+                        }
                         // A broad strip with every small road outgrows a phone: the way over land keeps only the big ones far off.
                         if radius == nil && cells.count > Self.thinFrom { break }
                         var packet = try RoadStore.packet(cells, try await store.sections(cells) { progress($0 * 0.95) },

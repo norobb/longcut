@@ -160,7 +160,9 @@ final class GuideLogicTests: XCTestCase {
 
     func testALongWayIsJoinedAgainFurtherOnAfterAWrongTurn() {
         let long = [east(0, 0), east(100_000, 0)]
-        XCTAssertEqual(wayBackOn(long, east(11_000, 1000), passed: 0, vias: [])!, 21_000, accuracy: 100)
+        XCTAssertEqual(wayBackOn(long, east(11_000, 1000), passed: 0, vias: [])!, 61_000, accuracy: 100)
+        // Hardly anything left behind the joining point.
+        XCTAssertNil(wayBackOn(long, east(45_000, 1000), passed: 10_000, vias: []))
         // A stop still ahead is not skipped.
         XCTAssertEqual(wayBackOn(long, east(11_000, 1000), passed: 0, vias: [east(15_000, 0)])!, 15_000, accuracy: 100)
         // Far off, or little left: plan afresh.

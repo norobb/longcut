@@ -251,6 +251,8 @@ struct MapView: UIViewRepresentable {
         private var out: CGFloat = 1
         private var me: Me?
         private var shownMe: Me?
+        /// The angle the picture of the vehicle was last drawn from.
+        private var seen: Int?
         private var from: Me?
         private var since: CFTimeInterval = 0
         private var link: CADisplayLink?
@@ -348,6 +350,19 @@ struct MapView: UIViewRepresentable {
                  seconds: UIAccessibility.isReduceMotionEnabled ? 0 : 0.3)
         }
 
+        /// Draws the vehicle anew when the angle it is looked at from changes, in steps of three degrees.
+        private func turnVehicle(_ map: MLNMapView) {
+            let relative = ((shownMe?.bearing ?? map.direction) - map.direction + 720).truncatingRemainder(dividingBy: 360)
+            let yaw = Int((relative / 3).rounded()) % 120
+            let tilt = Int((Double(map.camera.pitch) / 3).rounded())
+            let view = tilt * 120 + yaw
+            if view == seen { return }
+            guard let loaded = map.style else { return }
+            seen = view
+            loaded.setImage(vehicleImage(vehicle, colour, dark: style?.dark ?? false, yaw: Double(yaw * 3), tilt: Double(tilt * 3)),
+                            forName: vehicleImageName)
+        }
+
         /// The mark glides from fix to fix; frames are only drawn while it does.
         func show(_ new: Me?, on map: MLNMapView) {
             if new == me { return }
@@ -365,6 +380,7 @@ struct MapView: UIViewRepresentable {
                 link = next
             } else {
                 shownMe = new
+                turnVehicle(map)
                 set(meJson(new), meSource, map)
             }
         }
@@ -379,6 +395,7 @@ struct MapView: UIViewRepresentable {
             // As long as the camera takes.
             let t = min(1, (CACurrentMediaTime() - since) / 0.9)
             shownMe = from.toward(me, t)
+            turnVehicle(mapView)
             set(meJson(shownMe), meSource, mapView)
             if t >= 1 {
                 sender.invalidate()
@@ -481,7 +498,8 @@ struct MapView: UIViewRepresentable {
         func drawTraffic(_ map: MLNMapView) { write(trafficSource, map) { [traffic] in trafficJson(traffic) } }
         func drawCameras(_ map: MLNMapView) { write(cameraSource, map) { [cameras] in camerasJson(cameras) } }
         func drawVehicle(_ map: MLNMapView) {
-            map.style?.setImage(vehicleImage(vehicle, colour, dark: style?.dark ?? false), forName: vehicleImageName)
+            seen = nil
+            turnVehicle(map)
         }
 
         @objc func tapped(_ gesture: UITapGestureRecognizer) {
@@ -536,10 +554,14 @@ struct MapView: UIViewRepresentable {
             }
         }
 
-        func mapView(_ mapView: MLNMapView, regionIsChangingWith reason: MLNCameraChangeReason) { turned(mapView) }
+        func mapView(_ mapView: MLNMapView, regionIsChangingWith reason: MLNCameraChangeReason) {
+            turned(mapView)
+            turnVehicle(mapView)
+        }
 
         func mapView(_ mapView: MLNMapView, regionDidChangeWith reason: MLNCameraChangeReason, animated: Bool) {
             turned(mapView)
+            turnVehicle(mapView)
             look(mapView)
             onIdle([mapView.centerCoordinate.latitude, mapView.centerCoordinate.longitude])
         }

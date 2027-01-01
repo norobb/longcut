@@ -338,7 +338,7 @@ With **Live map and routes** on (off on new installs; existing installs keep the
 
 **Long trips** (a car from Dénia to Hamburg) are planned too. The app reads from BRouter's file directories how much road data each square holds, finds a rough way over land, loads only a band along it and, far from your stops, only the bigger roads. Where that band breaks, it loads more around the spot and tries again. No routing service is asked. A progress bar shows how far the loading is.
 
-After a wrong turn on such a trip the app does not plan all of it again: it leads you back to the planned way about 10 km further on. More than 20 km off it, or with less than 50 km left, it plans anew.
+After a wrong turn on such a trip the app does not plan all of it again: it leads you back to the planned way about 50 km further on, by whatever is quickest. More than 20 km off it, or with less than about 60 km left, it plans anew.
 
 **Opening hours** count here too. On foot, by bike or e-scooter, gates, parks and cemeteries with hours in OpenStreetMap close the way like in a downloaded region (on long trips only near your stops). The route page says when your destination is shut on arrival or shuts within half an hour of it, and guidance warns you when a jam or a break gets you there too late. Outside your regions the hours come from [Overpass](https://overpass-api.de). The destination needs the same name as the place you picked.
 

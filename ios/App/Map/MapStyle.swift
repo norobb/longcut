@@ -327,14 +327,13 @@ private func labels(_ c: MapColors, _ lang: String, _ s: Schema) -> [J] {
     return out
 }
 
-/// The way as painted: the edge stays the same, the yellow core grows with the beauty.
-/// Ordinary stretches keep a yellow core too, else one loses the way while driving.
+/// The way as painted: a yellow core with an edge, equally wide everywhere. Widths by beauty read as a fault.
 private func routes(_ c: MapColors) -> [J] {
     func width(_ plus: Double) -> [Any] {
         var out = e("interpolate", e("exponential", 1.4), e("zoom"))
         for (z, k) in [(11, 0.65), (15, 1.0), (18, 1.9)] {
             out.append(z)
-            out.append(e("*", k, e("+", plus, e("interpolate", e("linear"), e("get", "b"), 20, 3.0, 45, 5.0, 80, 10.0))))
+            out.append(k * (6 + plus))
         }
         return out
     }
@@ -417,10 +416,16 @@ private func marks(_ c: MapColors) -> [J] {
     poi["filter"] = e("==", e("get", "role"), "poi")
     let meLayout: J = ["icon-image": e("get", "icon"), "icon-rotate": e("get", "bearing"), "icon-rotation-alignment": "map",
                        "icon-allow-overlap": true, "icon-ignore-placement": true]
-    let me: J = ["id": "m-me", "type": "symbol", "source": meSource, "filter": point, "layout": meLayout]
+    let notCar: [Any] = e("!=", e("get", "icon"), vehicleImageName)
+    let me: J = ["id": "m-me", "type": "symbol", "source": meSource, "filter": e("all", point, notCar), "layout": meLayout]
+    // The driven vehicle is a picture in three dimensions already turned and tilted: it stays upright.
+    let carLayout: J = ["icon-image": e("get", "icon"), "icon-rotation-alignment": "viewport", "icon-pitch-alignment": "viewport",
+                        "icon-allow-overlap": true, "icon-ignore-placement": true]
+    let car: J = ["id": "m-car", "type": "symbol", "source": meSource, "filter": e("==", e("get", "icon"), vehicleImageName),
+                  "layout": carLayout]
     let pinLayout: J = ["icon-image": e("get", "icon"), "icon-anchor": "bottom", "icon-allow-overlap": true, "icon-ignore-placement": true]
     let pin: J = ["id": "m-pin", "type": "symbol", "source": placeSource, "filter": e("==", e("get", "role"), "pin"), "layout": pinLayout]
-    return [accuracy, poi, endpoint("start", c.me), endpoint("pin", c.alert), me, pin]
+    return [accuracy, poi, endpoint("start", c.me), endpoint("pin", c.alert), me, car, pin]
 }
 
 private func placed(_ l: J, _ tag: String, _ source: String) -> J {

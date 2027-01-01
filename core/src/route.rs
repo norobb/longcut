@@ -18,6 +18,10 @@ const LAMBDA_FREE: f64 = 0.03;
 /// Upper bound of the label search; above it the remaining gap is reported.
 const LABELS: usize = 60_000;
 const MAX_VIA: usize = 10;
+/// Turning a car round at a dead end takes this long, in seconds.
+const DEAD_END_S: f32 = 30.0;
+/// What turning round counts as for a driver already on the way, in seconds.
+const U_TURN_S: f32 = 180.0;
 /// Farther off than this a via point counts as unreachable.
 const VIA_M: f64 = 500.0;
 /// More nodes than this are not a locked park any more.
@@ -216,6 +220,8 @@ struct Local {
     to: Snap,
     /// Way graph node per subgraph node.
     nodes: Vec<u32>,
+    /// Arcs of `sub` that turn a moving driver round.
+    turned: HashSet<u32>,
 }
 
 /// Section from one stop to the next with its shortest way.
@@ -341,6 +347,21 @@ impl Region {
         (p != q).then(|| (bearing(p, q) + if rev { 180.0 } else { 0.0 }) % 360.0)
     }
 
+    /// Direction of travel of the half-edge where its edge is `frac` of the way along: on a bend it is not that of its start.
+    fn heading_at(&self, h: u32, frac: f32) -> Option<f64> {
+        let line = self.g.line(h & !REV, false);
+        let mut left = line.windows(2).map(|w| dist(deg(w[0]), deg(w[1]))).sum::<f64>() * frac as f64;
+        let mut dir = None;
+        for w in line.windows(2).filter(|w| w[0] != w[1]) {
+            dir = Some(bearing_deg(deg(w[0]), deg(w[1])));
+            left -= dist(deg(w[0]), deg(w[1]));
+            if left <= 0.0 {
+                break;
+            }
+        }
+        dir.map(|d| if h & REV != 0 { (d + 180.0) % 360.0 } else { d })
+    }
+
     /// Turn time in a car from `from` to `to`, `None` = forbidden.
     fn turn(&self, q: &Query, from: u32, to: u32) -> Option<f32> {
         if self.g.banned(from, to) {
@@ -350,7 +371,7 @@ impl Region {
         let choice = self.g.out(via).iter().any(|x| x.edge != to && x.edge != from ^ REV && self.open(q, x.edge));
         // U-turns only where there is no way on.
         if to == from ^ REV {
-            return (!choice).then_some(30.0);
+            return (!choice).then_some(DEAD_END_S);
         }
         if !choice {
             return Some(0.0);
@@ -820,29 +841,44 @@ impl Region {
         }
         let (s, e) = (states.len() as u32, states.len() as u32 + 1);
         let mut arcs = vec![];
+        // Arcs that turn the moving driver round, by their place in `arcs`.
+        let mut turned = HashSet::new();
         for (i, &n) in states.iter().enumerate() {
             self.next(q, n, false, |m, h, turn, _| {
                 let j = index[m as usize];
                 if j != NONE
                     && m != n
-                    && let Some(a) = self.arc(q, h, i as u32, j, 1.0, turn)
+                    && let Some(mut a) = self.arc(q, h, i as u32, j, 1.0, turn)
                     && tf[n as usize] + a.t + tb[m as usize] <= cap
                 {
+                    // Else the price at the start is dodged by turning in the next cul-de-sac.
+                    if heading.is_some() && q.car() && turn == DEAD_END_S {
+                        a.safe += U_TURN_S - DEAD_END_S;
+                        a.pain += U_TURN_S - DEAD_END_S;
+                        turned.insert(arcs.len() as u32);
+                    }
                     arcs.push(a);
                 }
             });
         }
+        // A car has to stop and often may not turn round: on and round the block, unless that takes minutes longer.
+        // Anyone else turns around with half a minute of willpower.
+        let penalty = |h: u32, a: &mut Arc| {
+            let back = heading.is_some_and(|head| self.heading_at(h, from.frac).is_some_and(|dir| angle(head, dir).abs() > 110.0));
+            if back {
+                let s = if q.car() { U_TURN_S } else { 30.0 };
+                a.safe += s;
+                a.pain += s;
+            }
+            // Only a car's price is high enough to upset what counts the turns.
+            back && q.car()
+        };
         for (n, _, h, part) in self.starts(q, from) {
             if index[n as usize] != NONE
                 && let Some(mut a) = self.arc(q, h, s, index[n as usize], part, 0.0)
             {
-                if let Some(head) = heading
-                    && let Some(dir) = self.heading(h, false)
-                    && angle(head, dir as f64).abs() > 110.0
-                {
-                    // Turning around takes about half a minute of willpower.
-                    a.safe += 30.0;
-                    a.pain += 30.0;
+                if penalty(h, &mut a) {
+                    turned.insert(arcs.len() as u32);
                 }
                 arcs.push(a);
             }
@@ -853,11 +889,17 @@ impl Region {
             }
         }
         let direct = if from.frac <= to.frac { from.edge } else { from.edge | REV };
-        if from.edge == to.edge && self.open(q, direct) {
-            arcs.extend(self.arc(q, direct, s, e, (from.frac - to.frac).abs(), 0.0));
+        if from.edge == to.edge
+            && self.open(q, direct)
+            && let Some(mut a) = self.arc(q, direct, s, e, (from.frac - to.frac).abs(), 0.0)
+        {
+            if penalty(direct, &mut a) {
+                turned.insert(arcs.len() as u32);
+            }
+            arcs.push(a);
         }
         let nodes = states.iter().map(|&n| self.node(q, n)).collect();
-        Ok(Local { sub: Sub::new(states.len() + 2, arcs), s, e, from, to, nodes })
+        Ok(Local { sub: Sub::new(states.len() + 2, arcs), s, e, from, to, nodes, turned })
     }
 
     fn pieces(&self, l: &Local, p: &[u32]) -> Vec<Piece> {
@@ -1312,7 +1354,9 @@ impl Region {
                         let budget = ((total - spent) * (g.base / rest)).max(g.base);
                         let s = g.l.sub.constrained(g.l.s, g.l.e, lambda, budget, LABELS).ok_or(Err::NoRoute)?;
                         gap = f64::max(gap, s.gap);
-                        if kind == Kind::Scenic { self.detour(&g.l, s.path, lambda, budget, extra) } else { s.path }
+                        // The price of turning round would count as ugliness there, and any long enough loop would beat it.
+                        let turns = s.path.iter().any(|a| g.l.turned.contains(a));
+                        if kind == Kind::Scenic && !turns { self.detour(&g.l, s.path, lambda, budget, extra) } else { s.path }
                     }
                 };
                 let pieces = self.pieces(&g.l, &path);
@@ -1871,6 +1915,51 @@ mod tests {
         let req = RouteReq { from: [53.55, 9.9905], to: [53.55, 9.999], profile: Profile::Car, time: 1_782_040_000, ..RouteReq::default() };
         assert!(r.route(&req).is_ok());
         assert!(r.route(&RouteReq { from: req.to, to: req.from, ..req }).is_ok());
+    }
+
+    /// One road that starts off westwards, turns and runs east; from both ends a way to the destination south of it.
+    #[test]
+    fn a_wrong_turn_in_a_car_goes_on_rather_than_round() {
+        let at = |x: f64, y: f64| [53.55 + y / 111_195.0, 9.99 + x / (111_195.0 * 53.55f64.to_radians().cos())];
+        let node = |p: LatLon| Node { lat: (p[0] * 1e7) as i32, lon: (p[1] * 1e7) as i32 };
+        let mut raw = Raw { meta: Meta { id: "test".into(), bbox: [53.54, 9.97, 53.56, 10.02], ..Meta::default() }, ..Raw::default() };
+        raw.nodes = [at(0.0, 0.0), at(1000.0, 100.0), at(450.0, -300.0)].map(node).to_vec();
+        raw.geom = [at(-100.0, 0.0), at(-100.0, 100.0)].map(node).to_vec();
+        let all = access::FOOT | access::BIKE | access::SCOOTER | access::CAR;
+        for (a, b, geom, len) in [(0, 1, 0, 1300.0), (0, 2, 2, 541.0), (1, 2, 2, 680.0)] {
+            let len_dm = (len * 10.0) as u32;
+            raw.edges.push(Edge { a, b, geom, len_dm, class: Class::Tertiary as u8, access: all | all << access::BACK, speed: [50; 2], ..Edge::default() });
+        }
+        raw.edges.push(Edge { geom: 2, ..Edge::default() });
+        raw.link();
+        let r = Region::new(Graph::from_raw(&raw), 1_000);
+        let drive = |heading| {
+            let req = RouteReq { from: at(100.0, 100.0), to: at(450.0, -300.0), profile: Profile::Car, only: Some(Kind::Direct), heading: Some(heading), time: 1_782_040_000, ..RouteReq::default() };
+            r.route(&req).unwrap().routes.remove(0).len_m
+        };
+        // Heading east, though the road set off to the west: on to its end, not back.
+        assert!((drive(90.0) - 1580.0).abs() < 30.0, "{}", drive(90.0));
+        assert!((drive(270.0) - 941.0).abs() < 30.0, "{}", drive(270.0));
+    }
+
+    /// A stub off the road must not serve to turn round for less than turning on the road.
+    #[test]
+    fn a_cul_de_sac_is_no_cheaper_way_round() {
+        let at = |x: f64, y: f64| [53.55 + y / 111_195.0, 9.99 + x / (111_195.0 * 53.55f64.to_radians().cos())];
+        let node = |p: LatLon| Node { lat: (p[0] * 1e7) as i32, lon: (p[1] * 1e7) as i32 };
+        let mut raw = Raw { meta: Meta { id: "test".into(), bbox: [53.54, 9.97, 53.56, 10.02], ..Meta::default() }, ..Raw::default() };
+        raw.nodes = [at(-500.0, 0.0), at(300.0, 0.0), at(900.0, 0.0), at(300.0, 30.0)].map(node).to_vec();
+        let all = access::FOOT | access::BIKE | access::SCOOTER | access::CAR;
+        for (a, b, len) in [(0, 1, 800.0), (1, 2, 600.0), (1, 3, 30.0)] {
+            let len_dm = (len * 10.0) as u32;
+            raw.edges.push(Edge { a, b, len_dm, class: Class::Tertiary as u8, access: all | all << access::BACK, speed: [50; 2], ..Edge::default() });
+        }
+        raw.edges.push(Edge::default());
+        raw.link();
+        let r = Region::new(Graph::from_raw(&raw), 1_000);
+        let req = RouteReq { from: at(100.0, 0.0), to: at(-500.0, 0.0), profile: Profile::Car, only: Some(Kind::Direct), heading: Some(90.0), time: 1_782_040_000, ..RouteReq::default() };
+        let len = r.route(&req).unwrap().routes.remove(0).len_m;
+        assert!((len - 600.0).abs() < 30.0, "{len}");
     }
 
     #[test]

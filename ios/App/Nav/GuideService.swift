@@ -250,7 +250,10 @@ private let NEVER = -1_000_000_000
                 from: fix.at, to: start, profile: session.profile, taste: taste(session), time: guide.wall() / 1000,
                 only: .direct, heading: fix.bearing, live: liveFor(s.traffic), avoid: store.settings.avoiding(session.profile)
             )
-            guard let there = try await core.route(request, online: store.settings.onlineMap, country: s.session.to?.countryCode ?? "").routes.first else { return nil }
+            // The old way up to where it is joined again may bend far off the straight line.
+            let along = await offMain { cut(session.route.line, running(session.route.line), session.state?.m ?? 0, from) }
+            guard let there = try await core.route(request, online: store.settings.onlineMap, country: s.session.to?.countryCode ?? "",
+                                                   along: along).routes.first else { return nil }
             return (await offMain { [rest] in spliced(there, rest) }, there.lenM)
         } catch {
             return nil

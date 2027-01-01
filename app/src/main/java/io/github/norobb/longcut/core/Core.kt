@@ -71,8 +71,9 @@ class Core(root: File) {
     suspend fun navStop() { call("nav_stop", NONE, JsonElement.serializer().nullable) }
 
     /** [progress] is told how far the loading of roads is, 0 to 1, and [COMPUTING] while the core works on them. */
-    suspend fun route(r: RouteReq, online: Boolean = false, country: String = "", progress: (Float) -> Unit = {}) =
-        plan("route", { enc(RouteReq.serializer(), r.copy(tzS = regions().zoneAt(r.from).offsetAt(r.time))) }, online, listOf(r.from) + r.via + listOf(r.to), r.profile, country, progress = progress)
+    /** [along]: a known way toward [RouteReq.to]; from the net its roads are loaded too, not only those near the straight line. */
+    suspend fun route(r: RouteReq, online: Boolean = false, country: String = "", along: List<LatLon> = emptyList(), progress: (Float) -> Unit = {}) =
+        plan("route", { enc(RouteReq.serializer(), r.copy(tzS = regions().zoneAt(r.from).offsetAt(r.time))) }, online, listOf(r.from) + r.via + listOf(r.to), r.profile, country, along = along, progress = progress)
 
     /**
      * How many seconds longer the way gets with a stop at each point, null where none leads there and back. Where no region
@@ -110,7 +111,7 @@ class Core(root: File) {
     suspend fun cameras(r: CameraReq) = call("cameras", { enc(CameraReq.serializer(), r) }, ListSerializer(Camera.serializer()))
     suspend fun round(r: RoundReq, online: Boolean = false, country: String = "", progress: (Float) -> Unit = {}): Routes {
         val speed = when (r.profile) { Profile.FOOT -> 0.48; Profile.BIKE, Profile.SCOOTER -> 1.15; Profile.CAR -> 2.2 }
-        return plan("round", { enc(RoundReq.serializer(), r.copy(tzS = regions().zoneAt(r.from).offsetAt(r.time))) }, online, listOf(r.from), r.profile, country, r.durS * speed, progress)
+        return plan("round", { enc(RoundReq.serializer(), r.copy(tzS = regions().zoneAt(r.from).offsetAt(r.time))) }, online, listOf(r.from), r.profile, country, r.durS * speed, progress = progress)
     }
 
     private val roads = RoadStore()
@@ -137,7 +138,7 @@ class Core(root: File) {
 
     private suspend fun plan(
         method: String, params: suspend () -> JsonElement, online: Boolean, points: List<LatLon>, profile: Profile, country: String, radius: Double? = null,
-        progress: (Float) -> Unit = {},
+        along: List<LatLon> = emptyList(), progress: (Float) -> Unit = {},
     ): Routes = withContext(Dispatchers.Default) {
         val req = request(method, params())
         try {
@@ -167,7 +168,8 @@ class Core(root: File) {
                 for (wide in listOf(false, true)) {
                     currentCoroutineContext().ensureActive()
                     try {
-                        val ids = RoadCell.corridor(points, radius, wide)
+                        var ids = RoadCell.corridor(points, radius, wide)
+                        if (along.size > 1) ids = (ids + RoadCell.beside(along, ALONG_M)).distinct().sortedWith(compareBy({ it.y }, { it.x }))
                         // A broad strip with every small road outgrows a phone: the way over land keeps only the big ones far off.
                         if (radius == null && ids.size > THIN_FROM) break
                         var packet = roads.packet(ids, profile, country, progress = { report(it * 0.95f) }, hoursNear = points.map(RoadCell::containing))
@@ -311,6 +313,8 @@ class Core(root: File) {
         private const val ROADS_MS = 4_000L
         /** Roads loaded to each side of a way to measure detours from it. */
         private const val DETOUR_M = 2_000.0
+        /** And along a way that is led back to. */
+        private const val ALONG_M = 1_400.0
         private val EXTRA = ListSerializer(Double.serializer().nullable)
 
         /** Straight-line metres from which a trip is planned over land right away. */
