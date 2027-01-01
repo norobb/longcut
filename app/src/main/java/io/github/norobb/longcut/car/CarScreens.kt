@@ -42,6 +42,7 @@ import io.github.norobb.longcut.R
 import io.github.norobb.longcut.core.CoreError
 import io.github.norobb.longcut.core.Hit
 import io.github.norobb.longcut.core.Kind
+import io.github.norobb.longcut.core.LatLon
 import io.github.norobb.longcut.core.Profile
 import io.github.norobb.longcut.core.Route
 import io.github.norobb.longcut.data.Session
@@ -307,13 +308,14 @@ class CarRouteScreen(ctx: CarContext, private val trips: CarTrips, private val t
         routes = null
         failed = null
         lifecycleScope.launch {
+            var from: LatLon? = null
             try {
                 coroutineScope {
                     val guide = Guide.state.value?.takeIf { it.session.swappable }
                     val detour = async { if (guide == null || to == null) null else trips.detours(guide, listOf(to.place())).firstOrNull() }
-                    val from = trips.here()
+                    from = trips.here()
                     if (from == null) failed = R.string.route_no_location
-                    else routes = trips.routes(from, to, roundMin).sortedBy { it.kind }
+                    else routes = trips.routes(from!!, to, roundMin).sortedBy { it.kind }
                         .also { if (it.isEmpty()) failed = if (to == null) R.string.route_err_round else R.string.err_no_route }
                     stop = detour.await()
                 }
@@ -321,6 +323,12 @@ class CarRouteScreen(ctx: CarContext, private val trips: CarTrips, private val t
                 failed = e.err.text
             }
             invalidate()
+            // The sources may take seconds, so the first routes are on the screen by now.
+            val first = routes?.takeIf { failed == null } ?: return@launch
+            trips.withTraffic(from!!, to, roundMin, first)?.let { better ->
+                routes = better.sortedBy { it.kind }
+                invalidate()
+            }
         }
     }
 

@@ -113,6 +113,8 @@ private class Trips(var at: LatLon? = HERE, var fail: Err? = null) : CarTrips {
         fail?.let { throw CoreError(it) }
         return if (to == null) listOf(route(Kind.ROUND, roundMin!!)) else listOf(route(Kind.DIRECT, 10), route(Kind.SCENIC, 18), route(Kind.BALANCED, 13))
     }
+    var traffic: kotlinx.coroutines.CompletableDeferred<List<Route>?>? = null
+    override suspend fun withTraffic(from: LatLon, to: Hit?, roundMin: Int?, first: List<Route>) = traffic?.await()
     override suspend fun alternatives(s: GuideState) = listOf(route(Kind.SCENIC, 18), route(Kind.DIRECT, 8))
     var stops: List<Stop>? = emptyList()
     var detour = 0.0
@@ -586,6 +588,18 @@ class CarTest {
         assertEquals(listOf("Most scenic", "Balanced", "Direct"), rows.map { it.title.toString() })
         assertEquals(listOf("+8\u00A0min", "+3\u00A0min"), rows.dropLast(1).map { it.texts[1].toString() })
         assertEquals(1, rows.last().texts.size)
+    }
+
+    @Test fun `live traffic replaces the ways once it is there`() {
+        val traffic = kotlinx.coroutines.CompletableDeferred<List<Route>?>().also { trips.traffic = it }
+        connect()
+        screens.push(CarRouteScreen(car, trips, PLACE))
+        idle()
+        // The first ways do not wait for the sources.
+        assertEquals(3, rows(template()).size)
+        traffic.complete(listOf(route(Kind.DIRECT, 25)))
+        idle()
+        assertTrue(rows(template()).single().texts[0].toString().startsWith("25"))
     }
 
     @Test fun `route errors are told and can be retried`() {

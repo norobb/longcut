@@ -7,6 +7,7 @@ import io.github.norobb.longcut.R
 import io.github.norobb.longcut.core.CoreError
 import io.github.norobb.longcut.core.Hit
 import io.github.norobb.longcut.core.LatLon
+import io.github.norobb.longcut.core.Live
 import io.github.norobb.longcut.core.Place
 import io.github.norobb.longcut.core.Profile
 import io.github.norobb.longcut.core.RoundReq
@@ -21,6 +22,7 @@ import io.github.norobb.longcut.nav.Stop
 import io.github.norobb.longcut.nav.along
 import io.github.norobb.longcut.nav.alternatives
 import io.github.norobb.longcut.nav.detours
+import io.github.norobb.longcut.nav.withTraffic
 import io.github.norobb.longcut.ui.place.Category
 import io.github.norobb.longcut.ui.place.nearby
 import io.github.norobb.longcut.ui.place.named
@@ -40,6 +42,8 @@ interface CarTrips {
     suspend fun search(text: String, near: LatLon?): List<Hit>
     /** Without [to] a round trip of [roundMin] minutes. */
     suspend fun routes(from: LatLon, to: Hit?, roundMin: Int?): List<Route>
+    /** [first] planned again with live traffic; null if they stay as they are. */
+    suspend fun withTraffic(from: LatLon, to: Hit?, roundMin: Int?, first: List<Route>): List<Route>? = null
     /** Web hits where the own maps lack something; empty if switched off. */
     suspend fun online(text: String, local: List<Hit>): Web = Web(text)
     suspend fun hasRegion(): Boolean = true
@@ -82,11 +86,16 @@ class AppTrips(private val ctx: Context) : CarTrips {
 
     override suspend fun hasRegion() = app.store.settings().onlineMap || try { app.core.regions().isNotEmpty() } catch (_: CoreError) { true }
 
-    override suspend fun routes(from: LatLon, to: Hit?, roundMin: Int?): List<Route> {
+    override suspend fun routes(from: LatLon, to: Hit?, roundMin: Int?) = plan(from, to, roundMin, emptyList())
+
+    override suspend fun withTraffic(from: LatLon, to: Hit?, roundMin: Int?, first: List<Route>) =
+        app.withTraffic(Profile.CAR, first) { plan(from, to, roundMin, it) }
+
+    private suspend fun plan(from: LatLon, to: Hit?, roundMin: Int?, live: List<Live>): List<Route> {
         val s = app.store.settings()
         val now = System.currentTimeMillis() / 1000
-        return if (to == null) app.core.round(RoundReq(from, Profile.CAR, s.taste, now, roundMin!! * 60.0, avoid = s.avoiding(Profile.CAR)), s.onlineMap).routes
-        else app.core.route(RouteReq(from, to.at, Profile.CAR, s.taste, now, avoid = s.avoiding(Profile.CAR)), s.onlineMap, to.countryCode.orEmpty()).routes
+        return if (to == null) app.core.round(RoundReq(from, Profile.CAR, s.taste, now, roundMin!! * 60.0, live = live, avoid = s.avoiding(Profile.CAR)), s.onlineMap).routes
+        else app.core.route(RouteReq(from, to.at, Profile.CAR, s.taste, now, live = live, avoid = s.avoiding(Profile.CAR)), s.onlineMap, to.countryCode.orEmpty()).routes
     }
 }
 
