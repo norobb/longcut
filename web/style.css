@@ -214,10 +214,10 @@ input[type=range]::-moz-range-thumb { width: 1.625rem; height: 2.625rem; backgro
 .folds { display: grid; column-gap: 2rem; margin-top: 2.5rem; border-bottom: 3px solid var(--ink); }
 .folds details { border-top: 3px solid var(--ink); }
 /* Not every summary: the map's credit button is one too. */
-:is(.folds, footer) summary { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 3rem; cursor: pointer; list-style: none; }
-:is(.folds, footer) summary::-webkit-details-marker { display: none; }
-:is(.folds, footer) summary::after { content: ''; flex: none; width: 0.6em; height: 0.6em; margin-right: 0.25em; border: solid currentColor; border-width: 0 3px 3px 0; rotate: 45deg; translate: 0 -0.15em; }
-:is(.folds, footer) details[open] > summary::after { rotate: 225deg; translate: 0 0.15em; }
+:is(.folds, footer, .know) summary { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 3rem; cursor: pointer; list-style: none; }
+:is(.folds, footer, .know) summary::-webkit-details-marker { display: none; }
+:is(.folds, footer, .know) summary::after { content: ''; flex: none; width: 0.6em; height: 0.6em; margin-right: 0.25em; border: solid currentColor; border-width: 0 3px 3px 0; rotate: 45deg; translate: 0 -0.15em; }
+:is(.folds, footer, .know) details[open] > summary::after { rotate: 225deg; translate: 0 0.15em; }
 .folds summary { padding-block: 0.9rem; font-size: clamp(1.35rem, 2.4vw, 1.75rem); font-weight: 700; line-height: 1.15; }
 .folds summary:hover { background: var(--sheet-high); }
 .folds p { max-width: 48ch; padding-bottom: 1.5rem; }
@@ -234,9 +234,13 @@ input[type=range]::-moz-range-thumb { width: 1.625rem; height: 2.625rem; backgro
 .get .btn.solid { margin-top: 0.5rem; background: var(--on-blaze); color: #F1F3EE; box-shadow: none; min-height: 3.5rem; padding-inline: 1.5rem; font-size: 1.2rem; }
 .get :focus-visible { outline-color: var(--on-blaze); }
 
-.know { display: grid; gap: 1rem 2rem; padding-block: clamp(3.5rem, 8vw, 6rem); grid-template-columns: minmax(0, 1fr); }
-.know p { max-width: 52ch; }
-@media (min-width: 60rem) { .know { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .know h2 { grid-row: span 2; } }
+.know { padding-block: 2rem; font-size: 0.95rem; }
+.know h2 { font-size: 1.25rem; margin-bottom: 0.5rem; }
+.know p { max-width: 70ch; margin-top: 0.5rem; }
+.know summary { justify-content: flex-start; min-height: 2.75rem; font-weight: 700; }
+.stores { display: grid; gap: 0 2rem; margin-top: 1.5rem; }
+.stores h3 { font-size: 1.5rem; margin-top: 1rem; }
+@media (min-width: 60rem) { .stores { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
 
 /* norobb: outlines of the wordmark on norobb.github.io (Chillax), so no font has to be fetched from elsewhere */
 .made a { display: inline-block; font-weight: 600; text-decoration: none; min-height: 3rem; }

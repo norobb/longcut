@@ -20,6 +20,7 @@
   <a href="https://github.com/norobb/longcut/releases/latest"><img src="https://img.shields.io/github/v/release/norobb/longcut?label=release&color=FFCB1F" alt="Latest release"></a>
   <a href="https://github.com/norobb/longcut/actions/workflows/ci.yml"><img src="https://github.com/norobb/longcut/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI status"></a>
   <a href="#install"><img src="https://img.shields.io/badge/Android-10%2B%20arm64-2C7548" alt="Android 10 and newer, arm64"></a>
+  <a href="#iphone-alpha"><img src="https://img.shields.io/badge/iOS-17%2B%20alpha-59615B" alt="iOS 17 and newer, alpha"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-59615B" alt="Licence: AGPL-3.0"></a>
 </p>
 
