@@ -5,7 +5,7 @@ use crate::format::Graph;
 use crate::nav::Nav;
 use crate::route::Region;
 use crate::cost::dist;
-use crate::search::{Search, coordinate, unique};
+use crate::search::{Search, coordinate, recover, short_code, unique};
 use crate::share::{self, ShareReq, Trip};
 use crate::{hours, sun};
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
@@ -194,8 +194,20 @@ impl Engine {
             }
             "search" => {
                 let r: SearchReq = arg(c.p)?;
+                // A short plus code is completed near the town it names, else near the asker.
+                let short = || {
+                    let (code, town) = short_code(&r.q)?;
+                    let near = if town.is_empty() {
+                        r.near
+                    } else {
+                        // A town no map here knows is no reason to guess the place from somewhere else.
+                        let ask = SearchReq { q: town.into(), near: r.near, limit: 5 };
+                        self.search(&ask).into_iter().find(|h| h.kind == "place" && !h.partial).map(|h| h.at)
+                    };
+                    recover(code, near?)
+                };
                 // Coordinates need no region; the town name is added if one is there.
-                if let Some(at) = coordinate(&r.q) {
+                if let Some(at) = coordinate(&r.q).or_else(short) {
                     let area = self.all().iter().filter(|l| l.region.contains(at)).find_map(|l| l.search.as_ref()?.reverse(at)).map(|h| h.area).unwrap_or_default();
                     let name = format!("{:.5}, {:.5}", at[0], at[1]);
                     return ok([Hit { id: None, name, area, kind: "coordinate".into(), at, dist_m: r.near.map(|n| dist(n, at)), missing: None, partial: false }]);
@@ -355,6 +367,26 @@ mod tests {
     fn ask(e: &Engine, q: &str, limit: u32) -> Vec<(String, LatLon)> {
         let r = SearchReq { q: q.into(), near: Some([38.8408, 0.1057]), limit };
         e.search(&r).into_iter().map(|h| (h.name, h.at)).collect()
+    }
+
+    #[test]
+    fn a_short_plus_code_is_a_point() {
+        let e = Engine::new(10_000);
+        add(&e, "denia", &[("Dénia", "place", 38.8408, 0.1057)]);
+        add(&e, "paris", &[("Paris", "place", 48.8566, 2.3522)]);
+        let point = |q: &str| {
+            let req = json!({ "m": "search", "p": { "q": q, "near": [38.8408, 0.1057], "limit": 5 } });
+            let got: Value = serde_json::from_slice(&e.call(req.to_string().as_bytes())).unwrap();
+            let first = &got["ok"][0];
+            (first["kind"] == "coordinate").then(|| first["name"].clone())
+        };
+        let full = point("8FC2R4RP+QP");
+        assert!(full.is_some());
+        assert_eq!(point("R4RP+QP"), full);
+        assert_eq!(point("R4RP+QP Dénia, Spain"), full);
+        // Another town, another place; an unknown one, none at all.
+        assert_ne!(point("R4RP+QP Paris"), full);
+        assert_eq!(point("R4RP+QP Atlantis"), None);
     }
 
     #[test]

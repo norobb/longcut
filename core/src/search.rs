@@ -331,14 +331,56 @@ pub fn house_number(w: &str) -> Option<(u16, u8)> {
     Some((digits.parse().ok()?, sfx.first().copied().unwrap_or(0)))
 }
 
-/// Full plus code such as "8FWH4HX8+QR" → the middle of its area. Short ones need a town and are no point yet.
+const PLUS: &str = "23456789CFGHJMPQRVWX";
+
+/// "RJRP+QP Dénia", the short form Google Maps copies → the code without its first 2 or 4 digits, and the town it is
+/// near (empty if none is named).
+pub fn short_code(q: &str) -> Option<(&str, &str)> {
+    let q = q.trim();
+    let (code, rest) = q.split_once(|c: char| c.is_whitespace() || c == ',').unwrap_or((q, ""));
+    let (head, tail) = code.split_once('+')?;
+    let digits = head.chars().chain(tail.chars()).all(|c| PLUS.contains(c.to_ascii_uppercase()));
+    let town = rest.split(',').map(str::trim).find(|s| !s.is_empty()).unwrap_or("");
+    (matches!(head.len(), 4 | 6) && (2..=7).contains(&tail.len()) && digits).then_some((code, town))
+}
+
+/// The place nearest to `near` whose full plus code ends in `code` ("recover nearest" of Open Location Code).
+pub fn recover(code: &str, near: LatLon) -> Option<LatLon> {
+    let missing = 8usize.checked_sub(code.find('+')?)?;
+    // The side of the area the missing digits name, in degrees: 20 for two of them, 1 for four.
+    let cell = 20f64.powi(2 - missing as i32 / 2);
+    let near = [near[0].clamp(-90.0, 89.999_999), (near[1] + 180.0).rem_euclid(360.0) - 180.0];
+    let mut full = String::new();
+    for i in 0..missing / 2 {
+        let size = 20.0 / 20f64.powi(i as i32);
+        for v in [near[0] + 90.0, near[1] + 180.0] {
+            full.push(PLUS.as_bytes()[(v / size) as usize % 20] as char);
+        }
+    }
+    full.push_str(code);
+    let [mut lat, mut lon] = plus_code(&full)?;
+    // The neighbouring area may hold a closer one.
+    if near[0] + cell / 2.0 < lat && lat - cell >= -90.0 {
+        lat -= cell;
+    } else if near[0] - cell / 2.0 > lat && lat + cell <= 90.0 {
+        lat += cell;
+    }
+    if near[1] + cell / 2.0 < lon {
+        lon -= cell;
+    } else if near[1] - cell / 2.0 > lon {
+        lon += cell;
+    }
+    Some([lat, (lon + 180.0).rem_euclid(360.0) - 180.0])
+}
+
+/// Full plus code such as "8FWH4HX8+QR" → the middle of its area. Short ones need a town: `short_code`.
 fn plus_code(q: &str) -> Option<LatLon> {
     let (head, tail) = q.split_once('+')?;
     if head.len() != 8 || !(2..=7).contains(&tail.len()) {
         return None;
     }
     let digits: Vec<f64> = head.chars().chain(tail.chars())
-        .map(|c| "23456789CFGHJMPQRVWX".find(c.to_ascii_uppercase()).map(|i| i as f64)).collect::<Option<_>>()?;
+        .map(|c| PLUS.find(c.to_ascii_uppercase()).map(|i| i as f64)).collect::<Option<_>>()?;
     let (mut lat, mut lon, mut size) = (-90.0, -180.0, 20.0);
     for pair in digits[..10].chunks(2) {
         lat += pair[0] * size;
@@ -1397,6 +1439,32 @@ mod tests {
             "38°61'N 0°E", "38.8408, 0.1057 Dénia", "Jungfernstieg 7", "", "°", "N E", "38..8 0..1", &"1.0 ".repeat(100),
         ] {
             assert_eq!(coordinate(q), None, "{q}");
+        }
+    }
+
+    /// Cases of the reference: test_data/shortCodeTests.csv of google/open-location-code.
+    #[test]
+    fn short_plus_codes() {
+        for (full, lat, lon, short) in [
+            ("9C3W9QCJ+2VX", 51.3852125, -1.217765625, "9QCJ+2VX"),
+            ("9C3W9QCJ+2VX", 51.3550125, -1.217765625, "9QCJ+2VX"),
+            ("9C3W9QCJ+2VX", 51.3701125, -1.232865625, "9QCJ+2VX"),
+            ("9C3W9QCJ+2VX", 51.3701125, -1.202665625, "9QCJ+2VX"),
+            ("8FVC2GGG+GG", 46.976, 8.526, "2GGG+GG"),
+            ("8FRCXGGG+GG", 47.026, 8.526, "XGGG+GG"),
+            ("8FR9GXGG+GG", 46.526, 8.026, "GXGG+GG"),
+            ("8FRCG2GG+GG", 46.526, 7.976, "G2GG+GG"),
+            ("CFX22222+22", 89.6, 0.0, "2222+22"),
+            ("2CXXXXXX+XX", -81.0, 0.0, "XXXXXX+XX"),
+        ] {
+            let (got, want) = (recover(short, [lat, lon]).unwrap(), coordinate(full).unwrap());
+            assert!((got[0] - want[0]).abs() < 1e-7 && (got[1] - want[1]).abs() < 1e-7, "{short}: {got:?} {want:?}");
+        }
+        assert_eq!(short_code("RJRP+QP Dénia, Spain"), Some(("RJRP+QP", "Dénia")));
+        assert_eq!(short_code(" rjrp+qp, Dénia "), Some(("rjrp+qp", "Dénia")));
+        assert_eq!(short_code("RJRP+QP"), Some(("RJRP+QP", "")));
+        for q in ["C+A", "H2O+ Bar", "8FWH4HX8+QR", "RJRP+Q", "Calle Mayor 5", "AAAA+AA"] {
+            assert_eq!(short_code(q), None, "{q}");
         }
     }
 
