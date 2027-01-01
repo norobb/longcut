@@ -1,5 +1,5 @@
 // The page opens offline after the first visit. Network first, so a new deployment is never held back.
-const CACHE = 'longcut-go-2';
+const CACHE = 'longcut-go-3';
 const SHELL = [
   './', 'app.js', 'cells.js', 'logic.js', 'texts.js', 'worker.js', 'go.css', 'manifest.webmanifest',
   '../style.css', '../js/engine.js', '../js/map.js', '../js/turn.js', '../js/texts.js',
