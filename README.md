@@ -174,6 +174,9 @@ All numbers come from the routes the website ships ([`routes.json`](web/data/new
 
 <br>
 
+- Better ways: the most scenic and the quickest one are found more reliably, and Direct is always offered unless it is the scenic way itself (1.5.3).
+- The time left while driving follows the traffic: jams are counted once, and what you have passed drops out (1.5.3).
+- After a wrong turn in the car you are led onwards rather than back, and the vehicle on the map is three-dimensional (1.5.3).
 - Long trips across countries, such as Dénia to Hamburg, planned with [Live map and routes](#planning-without-a-download). A progress bar shows the roads loading.
 - After a wrong turn on a long trip the app leads you back to the planned way instead of planning it all again.
 - Planning from live roads is faster, and turn restrictions are read correctly there.
