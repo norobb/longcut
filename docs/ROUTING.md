@@ -55,7 +55,7 @@ With an arrival time set, scenic uses λ = 0.03 and that time as its budget. On 
 
 ## Measured
 
-- The beauty model was trained on 212,212 photo ratings from ScenicOrNot and tested on 100 km blocks it had not seen. Rank correlation with people: hand-written rule 0.486, linear model 0.626, boosted trees 0.641. In towns: 0.262, 0.330, 0.370.[^model]
+- The beauty model was trained on 212,212 rated photos from ScenicOrNot and tested on 100 km blocks it had not seen. Rank correlation with people: hand-written rule 0.486, linear model 0.626, boosted trees 0.641. In towns: 0.262, 0.330, 0.370.[^model]
 - From Dénia castle to the Marineta beach, "scenic" first took 23 minutes against 22 direct, along the same streets. Since discomfort grows with the square and detours through pretty places compete, the same request takes 26 minutes and passes 1.3 km of water instead of 0.85 km.[^journal]
 - The constrained search is checked against exhaustive search on generated small graphs, 4,000 cases per run.[^journal]
 

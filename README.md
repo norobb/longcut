@@ -281,7 +281,7 @@ Tried only briefly on a real device. Use files from 1.3.1 on. What differs from 
 
 One Rust core does the work: the phone calls it through JNI or FFI, the website through WebAssembly, JSON in and out. Every stretch of street has a time and a beauty between 0 and 1. Ugliness counts squared, so a very pretty street is worth a much longer way than a mediocre one. Scenic takes the way with the least discomfort that still fits a time budget.
 
-- The beauty model learned from **212,212 photo ratings**. On areas it had never seen it agrees with people better than a hand-written rule (rank correlation 0.641 against 0.486).
+- The beauty model learned from how people rated **212,212 photos**. On areas it had never seen it agrees with people better than a hand-written rule (rank correlation 0.641 against 0.486).
 - The constrained search is checked against exhaustive search on small graphs, **4,000 cases** per run.
 - **On a phone** the three signs take about 10 to 120 ms for walks of up to 8 km, and about 1 s for a 17 km bike ride ([measured](docs/ROUTING.md#measured)).
 
