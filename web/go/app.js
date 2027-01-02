@@ -153,8 +153,9 @@ function actions() {
   $('#go').hidden = !!list?.[0]?.online && !canLocate;
   $('#share').disabled = !current?.code;
   const app = $('#app-link');
-  app.hidden = !current?.code || !/android/i.test(navigator.userAgent);
-  if (current?.code) app.href = `longcut://go/#${current.code}`;
+  // The app on this device gets the whole way; only what is passed on is cut.
+  app.hidden = !current?.whole || !/android/i.test(navigator.userAgent);
+  if (current?.whole) app.href = `longcut://go/#${current.whole}`;
 }
 
 const whys = (route) => route.why.map((w) => t.why[w.k]?.(dist(w.m))).filter(Boolean);
@@ -524,29 +525,33 @@ async function select(i) {
 }
 
 let coded = 0;
+let hiding = false;    // what the person ticked; a way too short to cut only shows it unticked
 /** The code of the link: the whole way, or without its ends while "hide" is ticked. */
 async function encode() {
   const trip = current, token = ++coded;
   if (!trip) return;
   const can = !!L.kept(trip.route.line);
   $('#hide').disabled = !can;
-  if (!can) $('#hide').checked = false;
+  const hide = ($('#hide').checked = can && hiding);
   $('#hide-short').hidden = can;
-  const hide = $('#hide').checked;
   trip.code = null;
   // A link shown for copying belongs to the old code.
   $('#link').hidden = true;
   $('#share-state').textContent = '';
   actions();
   const req = L.linkRequest(trip.route, trip.profile, trip.title, hide);
+  const share = (r) => call('share', r).then((res) => res.code).catch(() => null);
   // A received link stays as it came unless its ends are to be hidden.
-  const res = trip.received && !hide ? { code: trip.received } : await call('share', req).catch(() => null);
+  const whole = trip.received ?? await share(L.linkRequest(trip.route, trip.profile, trip.title, false));
+  const code = hide ? await share(req) : whole;
   if (token !== coded || current !== trip) return;
-  trip.code = res?.code;
-  trip.linkTitle = req.title;
+  Object.assign(trip, { code, whole, linkTitle: req.title });
   actions();
 }
-$('#hide').addEventListener('change', encode);
+$('#hide').addEventListener('change', () => {
+  hiding = $('#hide').checked;
+  encode();
+});
 
 async function compute() {
   const token = ++asked;
