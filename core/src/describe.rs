@@ -31,11 +31,14 @@ struct Part<'a> {
 pub fn route(r: &Region, ctx: &Ctx, kind: Kind, pieces: &[Piece], jams: &std::collections::HashMap<u32, f32>) -> Route {
     let mut line: Vec<LatLon> = vec![];
     let mut parts: Vec<Part> = vec![];
+    // A way that ends right at a junction has a last piece without length; the time to turn into it still counts.
+    let mut wait = 0.0;
     for p in pieces {
         let e = &r.g.edges()[p.edge as usize];
         let pts = cut(&r.g.line(p.edge, false).into_iter().map(deg).collect::<Vec<_>>(), p.from as f64, p.to as f64);
         let share = (p.from - p.to).abs() as f64;
         if share == 0.0 {
+            wait += p.t as f64;
             continue;
         }
         // The last point of the previous one is the same as the first one here.
@@ -48,7 +51,7 @@ pub fn route(r: &Region, ctx: &Ctx, kind: Kind, pieces: &[Piece], jams: &std::co
             rev: p.rev,
             i0,
             m: e.len_dm as f64 / 10.0 * share,
-            t: p.t as f64,
+            t: p.t as f64 + std::mem::take(&mut wait),
             jam: jams.get(&(p.edge | if p.rev { REV } else { 0 })).filter(|j| j.is_finite()).map_or(0.0, |&j| j as f64 * share),
             share,
             beauty: ctx.beauty(e, dir) as f64,
@@ -56,6 +59,9 @@ pub fn route(r: &Region, ctx: &Ctx, kind: Kind, pieces: &[Piece], jams: &std::co
             shade: ctx.shade(e, dir) as f64,
             back: !parts.is_empty() && p.from > 0.0 && p.from < 1.0,
         });
+    }
+    if let Some(last) = parts.last_mut() {
+        last.t += wait;
     }
     let at = running(&line);
     let len_m: f64 = parts.iter().map(|p| p.m).sum();
