@@ -369,8 +369,10 @@ fn day(rules: &[Rule], day: i64, country: &str, at: LatLon) -> Option<Vec<(i64, 
     }
     match holiday(day, country, at) {
         Some(special) => hours_of(rules, day, special),
-        // Maybe a holiday: only what holds either way is known.
-        None => hours_of(rules, day, true).filter(|h| hours_of(rules, day, false).as_ref() == Some(h)),
+        // Maybe a holiday: hours that mention holidays are known only as far as both readings agree.
+        None if rules.iter().any(|r| r.holiday) => hours_of(rules, day, true).filter(|h| hours_of(rules, day, false).as_ref() == Some(h)),
+        // Others are read as on any day, or a single state's holiday would blank every shop and open every park gate.
+        None => hours_of(rules, day, false),
     }
 }
 
@@ -642,6 +644,10 @@ mod tests {
         // Where both ways give the same day, the answer is known after all, as on this Sunday.
         assert_eq!(ask(shop, "DE", MUNICH, at(2027, 10, 31, 12, 0)), C);
         assert_eq!(ask("Mo-Su,PH 09:00-18:00", "DE", MUNICH, at(2027, 1, 6, 12, 0)), O);
+        // Hours without a word on holidays keep counting on a day that only may be one, so a gate stays shut at night.
+        assert_eq!(ask("06:00-22:00", "DE", MUNICH, at(2027, 11, 1, 3, 0)), C);
+        assert_eq!(ask("Mo-Sa 09:00-18:00", "US", [40.71, -74.0], at(2027, 11, 2, 12, 0)), O);
+        assert_eq!(ask("Mo-Sa 09:00-18:00", "DE", HAMBURG, at(2027, 5, 6, 12, 0)), U);
         assert_eq!(ask("Mo-Fr 09:00-18:00; PH off", "FR", HAMBURG, at(2027, 7, 6, 12, 0)), O);
         assert_eq!(ask("Mo-Sa 09:00-20:00; Su off; PH off", "NL", HAMBURG, at(2027, 7, 6, 12, 0)), O);
     }
