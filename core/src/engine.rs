@@ -201,7 +201,8 @@ impl Engine {
                         r.near
                     } else {
                         // A town no map here knows is no reason to guess the place from somewhere else.
-                        let ask = SearchReq { q: town.into(), near: r.near, limit: 5 };
+                        // Many, as nearer streets named after a far town come before it.
+                        let ask = SearchReq { q: town.into(), near: r.near, limit: 50 };
                         self.search(&ask).into_iter().find(|h| h.kind == "place" && !h.partial).map(|h| h.at)
                     };
                     recover(code, near?)
@@ -372,7 +373,10 @@ mod tests {
     #[test]
     fn a_short_plus_code_is_a_point() {
         let e = Engine::new(10_000);
-        add(&e, "denia", &[("Dénia", "place", 38.8408, 0.1057)]);
+        // Streets of Dénia named after Paris, all nearer than Paris itself.
+        let mut denia = vec![("Dénia", "place", 38.8408, 0.1057)];
+        denia.extend((0..6).map(|i| ("Calle Paris", "street", 38.85 + f64::from(i) * 0.01, 0.1057)));
+        add(&e, "denia", &denia);
         add(&e, "paris", &[("Paris", "place", 48.8566, 2.3522)]);
         let point = |q: &str| {
             let req = json!({ "m": "search", "p": { "q": q, "near": [38.8408, 0.1057], "limit": 5 } });
@@ -385,7 +389,8 @@ mod tests {
         assert_eq!(point("R4RP+QP"), full);
         assert_eq!(point("R4RP+QP Dénia, Spain"), full);
         // Another town, another place; an unknown one, none at all.
-        assert_ne!(point("R4RP+QP Paris"), full);
+        let paris = point("R4RP+QP Paris");
+        assert!(paris.is_some() && paris != full, "{paris:?}");
         assert_eq!(point("R4RP+QP Atlantis"), None);
     }
 
