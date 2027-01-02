@@ -149,24 +149,24 @@ Grand Central to The Met, on foot, at noon:
 - **Time of day:** sun position computed offline, for shade in summer, sunsets at viewpoints and lit streets at night.
 - **Closed parks and gates:** where the map knows the opening hours, the route goes around. A note says so if your start or destination lies inside.
 - **Foot, bike, e-scooter, car.** The scooter is pushed where riding is banned and walking allowed (riding rules modelled for Germany and Spain, elsewhere pushing is assumed).
-- **Avoid** toll roads, motorways, ferries or unpaved roads.
+- **Avoid** toll roads, motorways, ferries, unpaved roads or stairs.
 
 ### &#8214; On the road
 
 - **Guidance** on screen, by voice (everything, warnings only or off) and by vibration. Map tilted with buildings or flat, turning with you or north up.
 - **Swipe the sign** to see the turns ahead, take another way or add a stop without ending the guidance.
 - **Natural voice**, female or male, downloaded once (129 MB) and spoken on the phone. No Catalan.[^voice]
-- **Android Auto:** search, destinations, places nearby, speed limits, fuel, chargers, parking and food along the route.
+- **Android Auto:** search, destinations, places nearby, speed limits, fuel, chargers, parking and food along the route. Route choice follows live traffic when it is on; voice and settings stay in reach during guidance.
 - **Traffic when driving**, off until switched on: accidents, jams, roadworks and closures on German motorways, in Spain, Catalonia, France (national roads), the Netherlands and New York, more with a [TomTom key](docs/LIVE-PLANNING.md) (free). A quicker way is offered, never taken by itself.
 - **Speed camera warnings** for fixed cameras. Off out of the box in Germany, France, Switzerland and Italy, where they are banned.
 - **Your car on the map:** arrow, city car, estate, sports car, camper van or snail, in six colours.
 
 ### &#124; Places and sharing
 
-- **Search** places, addresses, shops with opening hours and coordinates, offline first. Home, work, school and places under your own names.
+- **Search** places, addresses, shops with opening hours and coordinates, offline first. Home, work, school and places under your own names. Short plus codes with a town work too.
 - **Search in whole sentences**, "where can I eat fish in Dénia tonight", and **AI wishes** that become a route. Your own key.
 - **Press and hold the map:** save or share a point, see what is around, or remember where you parked.
-- **Trip links:** whoever opens one is guided along exactly the same route, in the app or [in the browser](https://norobb.github.io/longcut/go/).
+- **Trip links:** whoever opens one is guided along exactly the same route, in the app or [in the browser](https://norobb.github.io/longcut/go/). The browser navigator can hide start and destination before sharing, save GPX and read pasted trip, `geo:` and map links.
 - **Import** KML, KMZ, GPX, GeoJSON and CSV, Google Takeout among them. Export as GPX, with start and end cut off.
 - **Google Maps links:** share one with Longcut or paste it into the search, short ones too. Android can also open them directly after a setting ([how](docs/GOOGLE-MAPS-LINKS.md)).
 - **Contacts and calendar:** addresses from your contacts without access to the address book; with a Google sign-in, the next events that have an address.
